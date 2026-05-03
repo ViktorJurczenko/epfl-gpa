@@ -1,13 +1,13 @@
 import { useState } from "react";
 
-interface AccordionProp {
+interface AccordionProps {
     items: string[];
     header: string;
     selectedItem: string;
     setSelectedItem: (item: string) => void;
 }
 
-function AccordionSelect({ items, header, selectedItem, setSelectedItem }: AccordionProp) {
+function AccordionSelect({ items, header, selectedItem, setSelectedItem }: AccordionProps) {
     // Track if the accordion is clicked or not
     const [open, setOpen] = useState(-1);
 
@@ -19,7 +19,6 @@ function AccordionSelect({ items, header, selectedItem, setSelectedItem }: Accor
     const toggleSelected = (index: number) => {
         setSelectedItem(selectedItem === items[index] ? header : items[index])
     }
-
 
     return (
         <div className="accordion">
@@ -36,14 +35,14 @@ function AccordionSelect({ items, header, selectedItem, setSelectedItem }: Accor
                     </button>
                 </h2>
             </div>
-            {items.map((item, index) => (
-                <div
-                    id={`collapse-${index}`}
-                    className={`accordion-collapse collapse ${open === 1 ? "show" : ""}`}
-                    aria-labelledby={`heading-${index}`}
-                >
-                    <div className="accordion-body">
-                        <ul className="list-group">
+            <div
+                id={`collapse-${1}`}
+                className={`accordion-collapse collapse ${open === 1 ? "show" : ""}`}
+                aria-labelledby={`heading-${1}`}
+            >
+                <div className="accordion-body">
+                    <ul className="list-group">
+                        {items.map((item, index) => (
                             <li
                                 className={
                                     selectedItem === items[index]
@@ -55,10 +54,10 @@ function AccordionSelect({ items, header, selectedItem, setSelectedItem }: Accor
                             >
                                 {item}
                             </li>
-                        </ul>
-                    </div>
+                        ))}
+                    </ul>
                 </div>
-            ))}
+            </div>
         </div>
     );
 }
