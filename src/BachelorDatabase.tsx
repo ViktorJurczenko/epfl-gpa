@@ -98,15 +98,19 @@ const bachelorDatabase: Bachelor = {
       { name: "Probility - Statistics", credits: 6 },
       { name: "Software Construction", credits: 8 },
       { name: "Computer Architecture", credits: 8 },
+      { name: "Electromagnetism", credits: 4 },
     ],
     BA4: [
-      { name: "Computer Systems", credits: 6 },
+      { name: "Computer Systems", credits: 8 },
       { name: "Algorithm I", credits: 8 },
+      { name: "IML", credits: 6 },
+      { name: "Signal Processing", credits: 8 },
+      { name: "Analysis IV", credits: 4 },
     ],
     BA5: [
-      { name: "Machine Learning", credits: 6 },
-      { name: "Cybersecurity", credits: 6 },
-      { name: "Project in Computer Science", credits: 8 },
+      { name: "Stochastic models", credits: 6 },
+      { name: "Software in Enterprise", credits: 8 },
+      { name: "Making intelligent Things A", credits: 12}
     ],
     BA6: [
       { name: "Bachelor Thesis", credits: 12 },

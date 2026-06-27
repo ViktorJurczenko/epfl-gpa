@@ -47,7 +47,7 @@ function AutoCompleteField({ suggestions, placeholder = 'Search...', setSelected
       setFilteredSuggestions(suggestions.slice(0, 6));
       setShowList(true);
     }
-  }, [inputValue, suggestions]);
+  }, [displayed, suggestions]);
 
   // Close accordion when clicking outside
   useEffect(() => {

@@ -117,7 +117,7 @@ function App() {
     }
 
     const average = totalWeightedSum / totalCredits;
-    setWeightedAverage(parseFloat(average.toFixed(2)));
+    setWeightedAverage(parseFloat(average.toFixed(3)));
   };
 
   // Remove a semester entry
