@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import TextField from './TextField';
 import ListSelect from './ListSelect';
 
@@ -13,13 +13,24 @@ interface AutoCompleteAccordionProps {
 function AutoCompleteField({ suggestions, placeholder = 'Search...', setSelectedItem, onSelect }: AutoCompleteAccordionProps) {
   const [inputValue, setInputValue] = useState('');
   const [displayed, setDisplayed] = useState('');
-  const [filteredSuggestions, setFilteredSuggestions] = useState<string[]>([]);
   const [showList, setShowList] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
+
+  // Filter suggestions based on input (derived from displayed + suggestions)
+  const filteredSuggestions = useMemo(() => {
+    if (displayed.length > 0) {
+      // Create a case-insensitive regex pattern
+      const regexPattern = new RegExp(displayed, 'i');
+      // Filter suggestions that match the regex
+      return suggestions.filter(s => regexPattern.test(s)).slice(0, 6);
+    }
+    return suggestions.slice(0, 6);
+  }, [displayed, suggestions]);
 
    const handleInputChange = (value: string) => {
     setInputValue(value);
     setDisplayed(value);
+    setShowList(true);
   };
 
   const handleItemSelect = (item: string) => {
@@ -31,23 +42,6 @@ function AutoCompleteField({ suggestions, placeholder = 'Search...', setSelected
       onSelect(item);
     }
   };
-
-  // Filter suggestions based on input
-  useEffect(() => {
-    if (displayed.length > 0) {
-      // Create a case-insensitive regex pattern
-      const regexPattern = new RegExp(displayed, 'i');
-      // Filter suggestions that match the regex
-      const filtered = suggestions.filter(s =>
-        regexPattern.test(s)
-      );
-      setFilteredSuggestions(filtered.slice(0, 6));
-      setShowList(true);
-    } else {
-      setFilteredSuggestions(suggestions.slice(0, 6));
-      setShowList(true);
-    }
-  }, [displayed, suggestions]);
 
   // Close accordion when clicking outside
   useEffect(() => {
@@ -69,7 +63,7 @@ function AutoCompleteField({ suggestions, placeholder = 'Search...', setSelected
     const handleKey = (e: KeyboardEvent) => {
       if (!filteredSuggestions.length) return;
 
-      let currentIndex = filteredSuggestions.indexOf(inputValue);
+      const currentIndex = filteredSuggestions.indexOf(inputValue);
 
       // Handle ArrowDown: Move to next suggestion
       if (e.key === 'ArrowDown') {

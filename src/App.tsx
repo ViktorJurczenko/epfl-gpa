@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import AutoCompleteField from './AutoCompleteField';
 import AccordionSelect from './AccordionSelect';
 import IncrementField from './IncrementField';
@@ -31,38 +31,74 @@ function App() {
   const [semesterEntries, setSemesterEntries] = useState<SemesterEntry[]>([]);
   const [weightedAverage, setWeightedAverage] = useState<number | null>(null);
 
-  // Load courses for the selected Bachelor and semester
-  useEffect(() => {
-    if (selectedBachelor && selectedSemester) {
-      const courses = bachelorDatabase[selectedBachelor]?.[selectedSemester] || [];
-      const initializedCourses: CourseWithGrade[] = courses.map(course => ({
-        ...course,
-        grade: 4.0, // Default grade
-        disabled: false,
-      }));
-
-      // Check if this semester entry already exists
-      const existingEntryIndex = semesterEntries.findIndex(
-        entry => entry.bachelor === selectedBachelor && entry.semester === selectedSemester
-      );
-
-      if (existingEntryIndex >= 0) {
-        // Update existing entry
-        const updatedEntries = [...semesterEntries];
-        updatedEntries[existingEntryIndex].courses = initializedCourses;
-        setSemesterEntries(updatedEntries);
-      } else {
-        // Add new entry
-        const newEntry: SemesterEntry = {
-          bachelor: selectedBachelor,
-          semester: selectedSemester,
-          courses: initializedCourses,
-        };
-        setSemesterEntries([...semesterEntries, newEntry]);
-      }
-      computeWeightedAverage([...semesterEntries, { bachelor: selectedBachelor, semester: selectedSemester, courses: initializedCourses }]);
+  // Compute the weighted average across all entries
+  const computeWeightedAverage = (entries: SemesterEntry[]) => {
+    if (entries.length === 0) {
+      setWeightedAverage(null);
+      return;
     }
-  }, [selectedBachelor, selectedSemester]);
+
+    let totalWeightedSum = 0;
+    let totalCredits = 0;
+
+    entries.forEach(entry => {
+      entry.courses.forEach(course => {
+        if(!course.disabled) {
+          totalWeightedSum += course.grade * course.credits;
+          totalCredits += course.credits;
+        }
+      });
+    });
+
+    if (totalCredits === 0) {
+      setWeightedAverage(null);
+      return;
+    }
+
+    const average = totalWeightedSum / totalCredits;
+    setWeightedAverage(parseFloat(average.toFixed(3)));
+  };
+
+  // Load courses for a given Bachelor + semester, adding or refreshing its entry
+  const loadSemester = (bachelor: string, semester: string) => {
+    if (!bachelor || !semester) return;
+
+    const courses = bachelorDatabase[bachelor]?.[semester] || [];
+    const initializedCourses: CourseWithGrade[] = courses.map(course => ({
+      ...course,
+      grade: 4.0, // Default grade
+      disabled: false,
+    }));
+
+    // Check if this semester entry already exists
+    const existingEntryIndex = semesterEntries.findIndex(
+      entry => entry.bachelor === bachelor && entry.semester === semester
+    );
+
+    const updatedEntries =
+      existingEntryIndex >= 0
+        ? // Update existing entry
+          semesterEntries.map((entry, index) =>
+            index === existingEntryIndex ? { ...entry, courses: initializedCourses } : entry
+          )
+        : // Add new entry
+          [...semesterEntries, { bachelor, semester, courses: initializedCourses }];
+
+    setSemesterEntries(updatedEntries);
+    computeWeightedAverage(updatedEntries);
+  };
+
+  // Select a Bachelor and (re)load its courses if a semester is already chosen
+  const handleSelectBachelor = (bachelor: string) => {
+    setSelectedBachelor(bachelor);
+    loadSemester(bachelor, selectedSemester);
+  };
+
+  // Select a semester and (re)load its courses if a Bachelor is already chosen
+  const handleSelectSemester = (semester: string) => {
+    setSelectedSemester(semester);
+    loadSemester(selectedBachelor, semester);
+  };
 
   // Toggle the disabled status of a course
   const toggleCourseDisabled = (bachelor: string, semester: string, courseIndex: number) => {
@@ -92,34 +128,6 @@ function App() {
     computeWeightedAverage(updatedEntries);
   };
 
-  // Compute the weighted average across all entries
-  const computeWeightedAverage = (entries: SemesterEntry[]) => {
-    if (entries.length === 0) {
-      setWeightedAverage(null);
-      return;
-    }
-
-    let totalWeightedSum = 0;
-    let totalCredits = 0;
-
-    entries.forEach(entry => {
-      entry.courses.forEach(course => {
-        if(!course.disabled) {
-          totalWeightedSum += course.grade * course.credits;
-          totalCredits += course.credits;
-        }
-      });
-    });
-
-    if (totalCredits === 0) {
-      setWeightedAverage(null);
-      return;
-    }
-
-    const average = totalWeightedSum / totalCredits;
-    setWeightedAverage(parseFloat(average.toFixed(3)));
-  };
-
   // Remove a semester entry
   const handleRemoveSemester = (bachelor: string, semester: string) => {
     const updatedEntries = semesterEntries.filter(
@@ -140,7 +148,7 @@ function App() {
           suggestions={epflBachelors}
           placeholder="Search for a Bachelor..."
           selectedItem={selectedBachelor}
-          setSelectedItem={setSelectedBachelor}
+          setSelectedItem={handleSelectBachelor}
         />
         {selectedBachelor && (
           <p className="mt-2">Selected Bachelor: <strong>{selectedBachelor}</strong></p>
@@ -154,7 +162,7 @@ function App() {
           items={semesters}
           header="Select a semester"
           selectedItem={selectedSemester}
-          setSelectedItem={setSelectedSemester}
+          setSelectedItem={handleSelectSemester}
         />
       </div>
 
