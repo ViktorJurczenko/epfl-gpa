@@ -364,12 +364,12 @@ const bachelorDatabase: Bachelor = {
       { name: "Analysis I", credits: 6 },
       { name: "General physics: mechanics", credits: 6 },
       { name: "Linear Algebra", credits: 6 },
+      { name: "Introduction to programming", credits: 5 },
     ],
     BA2: [
       { name: "Advanced information, computation, communication II", credits: 7 },
       { name: "Analysis II", credits: 6 },
       { name: "Fundamentals of digital systems", credits: 7 },
-      { name: "Introduction to programming", credits: 5 },
       { name: "Practice of object-oriented programming", credits: 9 },
       { name: "Sustainability (Propedeutic BA2)", credits: 2 },
     ],
