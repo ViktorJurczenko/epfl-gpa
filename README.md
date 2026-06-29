@@ -1,73 +1,34 @@
-# React + TypeScript + Vite
+# EPFL GPA — Calculations and Predictions
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+A small React + TypeScript app for EPFL Bachelor students to track grades and compute a weighted average across semesters.
 
-Currently, two official plugins are available:
+## What it does
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+- Pick a Bachelor program, then add any of its semesters (BA1–BA6).
+- Each semester loads its mandatory courses automatically; electives can be found and added through a search bar.
+- Enter a grade per course, or temporarily disable one to exclude it from the average without deleting it.
+- See a running average per semester and an overall weighted average (by ECTS credits) across everything added.
 
-## React Compiler
+Course data is sourced from the official EPFL study plans (edu.epfl.ch/studyplan) and lives in `src/BachelorDatabase.tsx`.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Project structure
 
-## Expanding the ESLint configuration
+- `src/App.tsx` — main calculator screen and grade-averaging logic.
+- `src/HomePage.tsx` — landing page shown before the calculator.
+- `src/AutoCompleteField.tsx` — generic fuzzy-search combobox, used for both the Bachelor picker and elective search.
+- `src/fuzzyMatch.ts` — the fuzzy-matching/scoring logic behind that search.
+- `src/SemesterAdder.tsx`, `src/IncrementField.tsx` — small, focused input components.
+- `src/Button.tsx` — generic button primitive (variant/size/className) that every button in the app renders through.
+- `src/ToggleCourseButton.tsx` — the one button whose label/color depends on state (course enabled vs. disabled).
+- `src/BachelorDatabase.tsx` — the EPFL program/semester/course data.
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+## Running locally
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+```bash
+npm install
+npm run dev      # start the dev server
+npm run build    # type-check and build for production
+npm run lint      # run ESLint
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
-
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
-
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-```
+Built with Vite, React 19, TypeScript, and Bootstrap 5.
