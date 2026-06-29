@@ -1,121 +1,250 @@
-import { useState, useEffect, useMemo, useRef } from 'react';
-import TextField from './TextField';
-import ListSelect from './ListSelect';
+import { useState, useRef, useEffect, useMemo, useId } from 'react';
+import type { ReactNode, KeyboardEvent } from 'react';
+import { fuzzySearch } from './fuzzyMatch';
 
-interface AutoCompleteAccordionProps {
-  suggestions: string[];
+interface AutoCompleteFieldProps<T> {
+  items: T[];
+  getLabel: (item: T) => string;
+  getKey?: (item: T) => string;
+  getDescription?: (item: T) => string;
   placeholder?: string;
-  selectedItem: string;
-  setSelectedItem: (s: string) => void;
-  onSelect?: (value: string) => void;
+  onSelect: (item: T) => void;
+  /** Close the suggestion list after a selection. Default true (single-select picker). */
+  closeOnSelect?: boolean;
+  /** What happens to the typed query after a selection. Default 'label'. */
+  selectQueryBehavior?: 'label' | 'clear' | 'keep';
+  /** Render an explicit action control (e.g. "+") on each suggestion row. */
+  actionIcon?: ReactNode;
+  actionLabel?: string;
+  maxResults?: number;
+  emptyMessage?: string;
+  disabled?: boolean;
+  autoFocus?: boolean;
 }
 
-function AutoCompleteField({ suggestions, placeholder = 'Search...', setSelectedItem, onSelect }: AutoCompleteAccordionProps) {
-  const [inputValue, setInputValue] = useState('');
-  const [displayed, setDisplayed] = useState('');
-  const [showList, setShowList] = useState(false);
+// Builds contiguous matched/unmatched runs so highlighting only wraps the
+// characters that actually matched, instead of one <span> per character.
+function renderHighlighted(label: string, indices: number[]): ReactNode {
+  if (indices.length === 0) return label;
+  const matchedAt = new Set(indices);
+  const segments: { text: string; matched: boolean }[] = [];
+
+  let current = '';
+  let currentMatched = false;
+  for (let i = 0; i < label.length; i++) {
+    const matched = matchedAt.has(i);
+    if (current.length === 0) {
+      current = label[i];
+      currentMatched = matched;
+    } else if (matched === currentMatched) {
+      current += label[i];
+    } else {
+      segments.push({ text: current, matched: currentMatched });
+      current = label[i];
+      currentMatched = matched;
+    }
+  }
+  if (current.length > 0) segments.push({ text: current, matched: currentMatched });
+
+  return segments.map((seg, i) =>
+    seg.matched ? (
+      <mark key={i} className="bg-warning-subtle px-0 rounded-1">
+        {seg.text}
+      </mark>
+    ) : (
+      <span key={i}>{seg.text}</span>
+    )
+  );
+}
+
+function AutoCompleteField<T>({
+  items,
+  getLabel,
+  getKey,
+  getDescription,
+  placeholder = 'Search...',
+  onSelect,
+  closeOnSelect = true,
+  selectQueryBehavior = 'label',
+  actionIcon,
+  actionLabel = 'Add',
+  maxResults = 8,
+  emptyMessage = 'No matches found',
+  disabled = false,
+  autoFocus = false,
+}: AutoCompleteFieldProps<T>) {
+  const [query, setQuery] = useState('');
+  const [open, setOpen] = useState(false);
+  const [activeIndex, setActiveIndex] = useState(-1);
   const containerRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const listboxId = useId();
+  const keyOf = getKey ?? getLabel;
 
-  // Filter suggestions based on input (derived from displayed + suggestions)
-  const filteredSuggestions = useMemo(() => {
-    if (displayed.length > 0) {
-      // Create a case-insensitive regex pattern
-      const regexPattern = new RegExp(displayed, 'i');
-      // Filter suggestions that match the regex
-      return suggestions.filter(s => regexPattern.test(s)).slice(0, 6);
-    }
-    return suggestions.slice(0, 6);
-  }, [displayed, suggestions]);
+  const results = useMemo(
+    () => fuzzySearch(query, items, getLabel, maxResults),
+    [query, items, getLabel, maxResults]
+  );
 
-   const handleInputChange = (value: string) => {
-    setInputValue(value);
-    setDisplayed(value);
-    setShowList(true);
-  };
+  // Derive the displayed highlight index from state + the current result
+  // set instead of syncing it back via an effect, which would otherwise
+  // trigger an extra render pass on every keystroke.
+  const activeOptionIndex =
+    results.length === 0 ? -1 : Math.min(Math.max(activeIndex, 0), results.length - 1);
 
-  const handleItemSelect = (item: string) => {
-    setInputValue(item);
-    setDisplayed(item);
-    setSelectedItem(item);
-    setShowList(false);
-    if (onSelect) {
-      onSelect(item);
-    }
-  };
-
-  // Close accordion when clicking outside
+  // Close the dropdown when clicking outside this widget. Scoped to this
+  // instance's own container, so multiple AutoCompleteFields on the same
+  // page (e.g. one per semester) never interfere with one another.
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
-      if (
-        containerRef.current &&
-        !containerRef.current.contains(event.target as Node)
-      ) {
-        setShowList(false);
+      if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
+        setOpen(false);
       }
     };
     document.addEventListener('mousedown', handleClickOutside);
-    return () => {
-      document.removeEventListener('mousedown', handleClickOutside);
-    };
+    return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  useEffect(() => {
-    const handleKey = (e: KeyboardEvent) => {
-      if (!filteredSuggestions.length) return;
+  const handleSelect = (item: T) => {
+    onSelect(item);
+    if (closeOnSelect) setOpen(false);
+    if (selectQueryBehavior === 'label') setQuery(getLabel(item));
+    else if (selectQueryBehavior === 'clear') setQuery('');
+    inputRef.current?.focus();
+  };
 
-      const currentIndex = filteredSuggestions.indexOf(inputValue);
+  const clearQuery = () => {
+    setQuery('');
+    setActiveIndex(-1);
+    inputRef.current?.focus();
+  };
 
-      // Handle ArrowDown: Move to next suggestion
-      if (e.key === 'ArrowDown') {
-        e.preventDefault(); // Prevent cursor movement
-        if (currentIndex === -1) {
-          // If inputValue is not in suggestions, start from the first suggestion
-          setInputValue(filteredSuggestions[0]);
-        } else if (currentIndex < filteredSuggestions.length - 1) {
-          setInputValue(filteredSuggestions[currentIndex + 1]);
-        }
+  // All keyboard handling lives on the input itself (not a global document
+  // listener), so each instance only reacts to keys typed into its own
+  // field. ArrowUp/ArrowDown move a numeric activeIndex rather than trying
+  // to match the current text against a suggestion, which stays correct
+  // even with duplicate labels or rapid typing.
+  const handleKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
+    if (!open) {
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        e.preventDefault();
+        setOpen(true);
       }
-      // Handle ArrowUp: Move to previous suggestion
-      else if (e.key === 'ArrowUp') {
-        e.preventDefault(); // Prevent cursor movement
-        if (currentIndex === -1) {
-          // If inputValue is not in suggestions, start from the last suggestion
-          setInputValue(filteredSuggestions[filteredSuggestions.length - 1]);
-        } else if (currentIndex > 0) {
-          setInputValue(filteredSuggestions[currentIndex - 1]);
-        }
-      }
-      // Handle Enter: Select the current inputValue
-      else if (e.key === 'Enter') {
-        e.preventDefault(); // Prevent form submission or newline
-        if (filteredSuggestions.includes(inputValue)) {
-          handleItemSelect(inputValue);
-        }
-      }
-    };
+      return;
+    }
 
-    document.addEventListener('keydown', handleKey);
-    return () => {
-      document.removeEventListener('keydown', handleKey);
-    };
-  }, [inputValue, filteredSuggestions, handleItemSelect]);
+    switch (e.key) {
+      case 'ArrowDown':
+        e.preventDefault();
+        if (results.length > 0) setActiveIndex((activeOptionIndex + 1) % results.length);
+        break;
+      case 'ArrowUp':
+        e.preventDefault();
+        if (results.length > 0) setActiveIndex((activeOptionIndex - 1 + results.length) % results.length);
+        break;
+      case 'Enter':
+        e.preventDefault();
+        if (activeOptionIndex >= 0 && activeOptionIndex < results.length) {
+          handleSelect(results[activeOptionIndex].item);
+        }
+        break;
+      case 'Escape':
+        e.preventDefault();
+        if (query.length > 0) clearQuery();
+        else setOpen(false);
+        break;
+      case 'Tab':
+        setOpen(false);
+        break;
+      default:
+        break;
+    }
+  };
 
   return (
     <div className="position-relative" ref={containerRef}>
-      <TextField
-        value={displayed}
-        onChange={handleInputChange}
-        placeholder={placeholder}
-        onFocus={() => setShowList(true)}
-      />
-      {showList && (
-        <div className="position-absolute w-100">
-          <ListSelect
-            items={filteredSuggestions}
-            selectedItem={inputValue}
-            setSelectedItem={setInputValue}
-          />
-        </div>
+      <div className="input-group">
+        <input
+          ref={inputRef}
+          type="text"
+          role="combobox"
+          aria-expanded={open}
+          aria-controls={listboxId}
+          aria-autocomplete="list"
+          aria-activedescendant={open && activeOptionIndex >= 0 ? `${listboxId}-opt-${activeOptionIndex}` : undefined}
+          className="form-control"
+          value={query}
+          placeholder={placeholder}
+          disabled={disabled}
+          autoFocus={autoFocus}
+          onChange={(e) => {
+            setQuery(e.target.value);
+            setOpen(true);
+            setActiveIndex(0);
+          }}
+          onFocus={() => setOpen(true)}
+          onKeyDown={handleKeyDown}
+        />
+        {query.length > 0 && (
+          <button
+            type="button"
+            className="btn btn-outline-secondary"
+            aria-label="Clear search"
+            onClick={clearQuery}
+          >
+            &times;
+          </button>
+        )}
+      </div>
+      {open && !disabled && (
+        <ul
+          id={listboxId}
+          role="listbox"
+          className="list-group position-absolute w-100 shadow-sm"
+          style={{ zIndex: 1050, maxHeight: '280px', overflowY: 'auto' }}
+        >
+          {results.length === 0 ? (
+            <li className="list-group-item text-muted small">{emptyMessage}</li>
+          ) : (
+            results.map((result, i) => (
+              <li
+                id={`${listboxId}-opt-${i}`}
+                role="option"
+                aria-selected={i === activeOptionIndex}
+                key={keyOf(result.item)}
+                className={`list-group-item d-flex justify-content-between align-items-center ${
+                  i === activeOptionIndex ? 'active' : ''
+                }`}
+                onMouseEnter={() => setActiveIndex(i)}
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => handleSelect(result.item)}
+                style={{ cursor: 'pointer' }}
+              >
+                <span>
+                  {renderHighlighted(getLabel(result.item), result.indices)}
+                  {getDescription && (
+                    <span className={`ms-2 small ${i === activeOptionIndex ? '' : 'text-muted'}`}>
+                      {getDescription(result.item)}
+                    </span>
+                  )}
+                </span>
+                {actionIcon && (
+                  <button
+                    type="button"
+                    className="btn btn-sm btn-outline-primary ms-2"
+                    aria-label={actionLabel}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleSelect(result.item);
+                    }}
+                  >
+                    {actionIcon}
+                  </button>
+                )}
+              </li>
+            ))
+          )}
+        </ul>
       )}
     </div>
   );
