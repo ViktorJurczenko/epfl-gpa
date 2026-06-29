@@ -1,4 +1,6 @@
 import Button from './Button';
+import { MinusIcon, PlusIcon } from './Icons';
+import { gradeTier } from './gradeTier';
 
 interface IncrementFieldProps {
   value: number;
@@ -8,6 +10,9 @@ interface IncrementFieldProps {
   step?: number;
 }
 
+// Pill-shaped stepper: a rounded capsule holding circular +/- buttons around
+// a centered value. The value's color follows gradeTier so quality reads at
+// a glance, matching the average badges in the card header and summary bar.
 function IncrementField({ value, setValue, min = 1.0, max = 6.0, step = 0.25 }: IncrementFieldProps) {
   const handleIncrement = () => {
     const newValue = Math.min(value + step, max);
@@ -20,13 +25,29 @@ function IncrementField({ value, setValue, min = 1.0, max = 6.0, step = 0.25 }: 
   };
 
   return (
-    <div className="d-flex align-items-center gap-2">
-      <Button variant="outline-secondary" size="sm" onClick={handleIncrement} disabled={value >= max}>
-        <span>&#9650;</span> {/* Up arrow */}
+    <div className="d-inline-flex align-items-center gap-1 bg-body-secondary rounded-pill p-1">
+      <Button
+        variant="outline-secondary"
+        className="rounded-circle p-0 border-0 d-flex align-items-center justify-content-center"
+        style={{ width: '26px', height: '26px' }}
+        ariaLabel="Decrease grade"
+        onClick={handleDecrement}
+        disabled={value <= min}
+      >
+        <MinusIcon />
       </Button>
-      <span className="fs-5 fw-bold">{value.toFixed(2)}</span>
-      <Button variant="outline-secondary" size="sm" onClick={handleDecrement} disabled={value <= min}>
-        <span>&#9660;</span> {/* Down arrow */}
+      <span className={`fw-semibold text-${gradeTier(value)}`} style={{ minWidth: '50px', textAlign: 'center' }}>
+        {value.toFixed(2)}
+      </span>
+      <Button
+        variant="outline-secondary"
+        className="rounded-circle p-0 border-0 d-flex align-items-center justify-content-center"
+        style={{ width: '26px', height: '26px' }}
+        ariaLabel="Increase grade"
+        onClick={handleIncrement}
+        disabled={value >= max}
+      >
+        <PlusIcon />
       </Button>
     </div>
   );
