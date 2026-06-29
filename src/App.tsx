@@ -266,7 +266,7 @@ function App() {
         {semesterEntries.length === 0 ? (
           <p>No semesters added yet. Select a Bachelor and semester to get started.</p>
         ) : (
-          <div className="row g-3 align-items-start">
+          <div className="row g-3">
             {sortedSemesterEntries.map((entry) => {
               const allCourses = bachelorDatabase[entry.bachelor]?.[entry.semester] || [];
               const addedNames = new Set(entry.courses.map(c => c.name));
@@ -276,7 +276,7 @@ function App() {
 
               return (
                 <div key={`${entry.bachelor}-${entry.semester}`} className="col-lg-6">
-                  <div className="card">
+                  <div className="card h-100">
                     <div className="card-header d-flex justify-content-between align-items-center">
                       <div>
                         <div className="small text-secondary">{entry.bachelor}</div>
@@ -299,11 +299,14 @@ function App() {
                         </Button>
                       </div>
                     </div>
-                    <div className="card-body">
+                    <div className="card-body d-flex flex-column">
                       {/* Borderless list rows instead of a table: course name/credits on
                           the left, the grade stepper and a toggle/remove icon on the
-                          right, with a hairline divider between rows. */}
-                      <div>
+                          right, with a hairline divider between rows. Cards in a row match
+                          height (h-100 above), so this list grows to fill that height and
+                          spreads its rows evenly instead of leaving empty space at the
+                          bottom when a semester has far fewer courses than its pair. */}
+                      <div className="flex-grow-1 d-flex flex-column justify-content-evenly">
                         {entry.courses.map((course, courseIndex) => (
                           <div
                             key={courseIndex}
