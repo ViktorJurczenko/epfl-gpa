@@ -266,7 +266,7 @@ function App() {
         {semesterEntries.length === 0 ? (
           <p>No semesters added yet. Select a Bachelor and semester to get started.</p>
         ) : (
-          <div className="row g-3">
+          <div className="row g-3 align-items-start">
             {sortedSemesterEntries.map((entry) => {
               const allCourses = bachelorDatabase[entry.bachelor]?.[entry.semester] || [];
               const addedNames = new Set(entry.courses.map(c => c.name));
@@ -276,7 +276,7 @@ function App() {
 
               return (
                 <div key={`${entry.bachelor}-${entry.semester}`} className="col-lg-6">
-                  <div className="card h-100">
+                  <div className="card">
                     <div className="card-header d-flex justify-content-between align-items-center">
                       <div>
                         <div className="small text-secondary">{entry.bachelor}</div>
@@ -307,18 +307,18 @@ function App() {
                         {entry.courses.map((course, courseIndex) => (
                           <div
                             key={courseIndex}
-                            className={`d-flex justify-content-between align-items-center flex-wrap gap-2 py-2 ${
+                            className={`d-flex justify-content-between align-items-center gap-2 py-2 ${
                               courseIndex < entry.courses.length - 1 ? 'border-bottom' : ''
                             } ${course.disabled ? 'opacity-50' : ''}`} // Fade out disabled courses
                           >
-                            <div>
+                            <div className="me-2" style={{ minWidth: 0 }}>
                               <div>
                                 {course.name}
                                 {course.optional && <span className="badge text-bg-info ms-2">Elective</span>}
                               </div>
                               <div className="small text-secondary">{course.credits} ECTS</div>
                             </div>
-                            <div className="d-flex align-items-center gap-2">
+                            <div className="d-flex align-items-center gap-2 flex-shrink-0">
                               <IncrementField
                                 value={course.grade}
                                 setValue={(newGrade) => handleGradeChange(entry.bachelor, entry.semester, courseIndex, newGrade)}
