@@ -1,6 +1,6 @@
 import Button from './Button';
 import { MinusIcon, PlusIcon } from './Icons';
-import { gradeTier } from './gradeTier';
+import { gradeTierTextClass } from './gradeTier';
 
 interface IncrementFieldProps {
   value: number;
@@ -36,7 +36,7 @@ function IncrementField({ value, setValue, min = 1.0, max = 6.0, step = 0.25 }: 
       >
         <MinusIcon />
       </Button>
-      <span className={`fw-semibold text-${gradeTier(value)}`} style={{ minWidth: '50px', textAlign: 'center' }}>
+      <span className={`fw-semibold ${gradeTierTextClass(value)}`} style={{ minWidth: '50px', textAlign: 'center' }}>
         {value.toFixed(2)}
       </span>
       <Button
