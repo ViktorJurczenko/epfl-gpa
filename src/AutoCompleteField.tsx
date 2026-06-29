@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect, useMemo, useId } from 'react';
 import type { ReactNode, KeyboardEvent } from 'react';
 import { fuzzySearch } from './fuzzyMatch';
+import Button from './Button';
 
 interface AutoCompleteFieldProps<T> {
   items: T[];
@@ -186,14 +187,9 @@ function AutoCompleteField<T>({
           onKeyDown={handleKeyDown}
         />
         {query.length > 0 && (
-          <button
-            type="button"
-            className="btn btn-outline-secondary"
-            aria-label="Clear search"
-            onClick={clearQuery}
-          >
+          <Button variant="outline-secondary" ariaLabel="Clear search" onClick={clearQuery}>
             &times;
-          </button>
+          </Button>
         )}
       </div>
       {open && !disabled && (
@@ -229,17 +225,18 @@ function AutoCompleteField<T>({
                   )}
                 </span>
                 {actionIcon && (
-                  <button
-                    type="button"
-                    className="btn btn-sm btn-outline-primary ms-2"
-                    aria-label={actionLabel}
+                  <Button
+                    variant="outline-primary"
+                    size="sm"
+                    className="ms-2"
+                    ariaLabel={actionLabel}
                     onClick={(e) => {
                       e.stopPropagation();
                       handleSelect(result.item);
                     }}
                   >
                     {actionIcon}
-                  </button>
+                  </Button>
                 )}
               </li>
             ))
