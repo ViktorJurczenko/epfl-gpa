@@ -8,6 +8,8 @@ import ToggleCourseButton from './ToggleCourseButton';
 import SummaryBar from './SummaryBar';
 import bachelorDatabase from './BachelorDatabase';
 import type { Course } from './BachelorDatabase';
+import { TrashIcon } from './Icons';
+import { gradeTier } from './gradeTier';
 
 // List of EPFL Bachelor programs
 const epflBachelors: string[] = Object.keys(bachelorDatabase);
@@ -276,77 +278,70 @@ function App() {
                 <div key={`${entry.bachelor}-${entry.semester}`} className="col-lg-6">
                   <div className="card h-100">
                     <div className="card-header d-flex justify-content-between align-items-center">
-                      <h4 className="h6 mb-0">{entry.bachelor} - {entry.semester}</h4>
-                      <div className="d-flex align-items-center gap-3">
-                        <span className="small">
-                          Avg:{' '}
-                          {semesterAverage !== null ? <strong>{semesterAverage}</strong> : <span className="text-muted">—</span>}
+                      <div>
+                        <div className="small text-secondary">{entry.bachelor}</div>
+                        <div className="fw-semibold">{entry.semester}</div>
+                      </div>
+                      <div className="d-flex align-items-center gap-2">
+                        <span
+                          className={`badge rounded-pill text-bg-${semesterAverage !== null ? gradeTier(semesterAverage) : 'secondary'}`}
+                        >
+                          {semesterAverage !== null ? semesterAverage : '—'}
                         </span>
                         <Button
-                          variant="danger"
-                          size="sm"
+                          variant="outline-danger"
+                          className="rounded-circle p-0 border-0 d-flex align-items-center justify-content-center"
+                          style={{ width: '30px', height: '30px' }}
+                          ariaLabel="Remove semester"
                           onClick={() => handleRemoveSemester(entry.bachelor, entry.semester)}
                         >
-                          Remove Semester
+                          <TrashIcon size={15} />
                         </Button>
                       </div>
                     </div>
                     <div className="card-body">
-                      <div className="table-responsive">
-                        {/* Fixed column widths (shared across every semester's table) keep the
-                            Credits and Grade/buttons columns vertically aligned from one
-                            semester block to the next, regardless of how long each course's
-                            name is. */}
-                        <table className="table table-bordered" style={{ tableLayout: 'fixed' }}>
-                          <colgroup>
-                            <col style={{ width: '55%' }} />
-                            <col style={{ width: '15%' }} />
-                            <col style={{ width: '30%' }} />
-                          </colgroup>
-                          <thead>
-                            <tr>
-                              <th>Course</th>
-                              <th>Credits</th>
-                              <th>Grade</th>
-                            </tr>
-                          </thead>
-                          <tbody>
-                            {entry.courses.map((course, courseIndex) => (
-                              <tr
-                                key={courseIndex}
-                                className={course.disabled ? "opacity-50" : ""} // Fade out disabled courses
-                              >
-                                <td>
-                                  {course.name}
-                                  {course.optional && <span className="badge text-bg-info ms-2">Elective</span>}
-                                </td>
-                                <td>{course.credits}</td>
-                                <td>
-                                  <div className="d-flex align-items-center gap-2 flex-wrap">
-                                    <IncrementField
-                                      value={course.grade}
-                                      setValue={(newGrade) => handleGradeChange(entry.bachelor, entry.semester, courseIndex, newGrade)}
-                                    />
-                                    {course.optional ? (
-                                      <Button
-                                        variant="outline-danger"
-                                        size="sm"
-                                        onClick={() => handleRemoveCourse(entry.bachelor, entry.semester, courseIndex)}
-                                      >
-                                        Remove
-                                      </Button>
-                                    ) : (
-                                      <ToggleCourseButton
-                                        disabled={course.disabled}
-                                        onToggle={() => toggleCourseDisabled(entry.bachelor, entry.semester, courseIndex)}
-                                      />
-                                    )}
-                                  </div>
-                                </td>
-                              </tr>
-                            ))}
-                          </tbody>
-                        </table>
+                      {/* Borderless list rows instead of a table: course name/credits on
+                          the left, the grade stepper and a toggle/remove icon on the
+                          right, with a hairline divider between rows. */}
+                      <div>
+                        {entry.courses.map((course, courseIndex) => (
+                          <div
+                            key={courseIndex}
+                            className={`d-flex justify-content-between align-items-center flex-wrap gap-2 py-2 ${
+                              courseIndex < entry.courses.length - 1 ? 'border-bottom' : ''
+                            } ${course.disabled ? 'opacity-50' : ''}`} // Fade out disabled courses
+                          >
+                            <div>
+                              <div>
+                                {course.name}
+                                {course.optional && <span className="badge text-bg-info ms-2">Elective</span>}
+                              </div>
+                              <div className="small text-secondary">{course.credits} ECTS</div>
+                            </div>
+                            <div className="d-flex align-items-center gap-2">
+                              <IncrementField
+                                value={course.grade}
+                                setValue={(newGrade) => handleGradeChange(entry.bachelor, entry.semester, courseIndex, newGrade)}
+                              />
+                              {course.optional ? (
+                                <Button
+                                  variant="outline-danger"
+                                  className="rounded-circle p-0 border-0 d-flex align-items-center justify-content-center"
+                                  style={{ width: '28px', height: '28px' }}
+                                  ariaLabel="Remove course"
+                                  onClick={() => handleRemoveCourse(entry.bachelor, entry.semester, courseIndex)}
+                                >
+                                  <TrashIcon size={14} />
+                                </Button>
+                              ) : (
+                                <ToggleCourseButton
+                                  disabled={course.disabled}
+                                  onToggle={() => toggleCourseDisabled(entry.bachelor, entry.semester, courseIndex)}
+                                />
+                              )}
+                            </div>
+                          </div>
+                        ))}
                       </div>
 
                       {/* Elective search: optional courses are hidden until found and added here */}
