@@ -28,7 +28,7 @@ Course data is sourced from the official EPFL study plans (edu.epfl.ch/studyplan
 npm install
 npm run dev      # start the dev server
 npm run build    # type-check and build for production
-npm run lint      # run ESLint
+npm run lint     # run ESLint
 ```
 
 Built with Vite, React 19, TypeScript, and Bootstrap 5.
