@@ -18,8 +18,8 @@ Course data is sourced from the official EPFL study plans (edu.epfl.ch/studyplan
 - `src/AutoCompleteField.tsx` — generic fuzzy-search combobox, used for both the Bachelor picker and elective search.
 - `src/fuzzyMatch.ts` — the fuzzy-matching/scoring logic behind that search.
 - `src/SemesterAdder.tsx`, `src/IncrementField.tsx` — small, focused input components.
-- `src/Button.tsx` — generic button primitive (variant/size/className) that every button in the app renders through.
-- `src/ToggleCourseButton.tsx` — the one button whose label/color depends on state (course enabled vs. disabled).
+- `src/Button.tsx` — generic button primitive (variant/size/className/style) that every button in the app renders through.
+- `src/ToggleCourseButton.tsx` — the one button whose icon/color depends on state (course enabled vs. disabled).
 - `src/BachelorDatabase.tsx` — the EPFL program/semester/course data.
 
 ## Running locally
