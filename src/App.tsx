@@ -9,7 +9,7 @@ import SummaryBar from './SummaryBar';
 import bachelorDatabase from './BachelorDatabase';
 import type { Course } from './BachelorDatabase';
 import { TrashIcon } from './Icons';
-import { gradeTier } from './gradeTier';
+import { gradeTierBadgeClass } from './gradeTier';
 
 // List of EPFL Bachelor programs
 const epflBachelors: string[] = Object.keys(bachelorDatabase);
@@ -284,7 +284,7 @@ function App() {
                       </div>
                       <div className="d-flex align-items-center gap-2">
                         <span
-                          className={`badge rounded-pill text-bg-${semesterAverage !== null ? gradeTier(semesterAverage) : 'secondary'}`}
+                          className={`badge rounded-pill ${semesterAverage !== null ? gradeTierBadgeClass(semesterAverage) : 'text-bg-secondary'}`}
                         >
                           {semesterAverage !== null ? semesterAverage : '—'}
                         </span>
