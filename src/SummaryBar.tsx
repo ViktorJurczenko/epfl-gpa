@@ -1,4 +1,4 @@
-import { gradeTier } from './gradeTier';
+import { gradeTierTextClass } from './gradeTier';
 
 interface SummaryBarProps {
   /** Number of semester entries currently added. */
@@ -35,7 +35,7 @@ function SummaryBar({ semesterCount, totalCredits, average }: SummaryBarProps) {
         <div className="card h-100 border-dark">
           <div className="card-body py-3">
             <div className="text-muted small">Overall Average</div>
-            <div className={`fs-3 fw-semibold ${average !== null ? `text-${gradeTier(average)}` : ''}`}>
+            <div className={`fs-3 fw-semibold ${average !== null ? gradeTierTextClass(average) : ''}`}>
               {average !== null ? average : '—'}
             </div>
           </div>
