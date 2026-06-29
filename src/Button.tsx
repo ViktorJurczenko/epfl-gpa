@@ -1,4 +1,4 @@
-import type { MouseEvent, ReactNode } from 'react';
+import type { CSSProperties, MouseEvent, ReactNode } from 'react';
 
 // Every plain button in the app renders through this one component, so a
 // single file controls what a button fundamentally looks like. Call sites
@@ -22,6 +22,8 @@ interface ButtonProps {
   disabled?: boolean;
   /** Extra utility classes for one-off spacing/shape needs (e.g. "ms-2", "rounded-pill"). */
   className?: string;
+  /** Escape hatch for sizing that has no Bootstrap utility equivalent (e.g. a fixed-px circular icon button). */
+  style?: CSSProperties;
   ariaLabel?: string;
   type?: 'button' | 'submit';
 }
@@ -33,6 +35,7 @@ function Button({
   children,
   disabled = false,
   className = '',
+  style,
   ariaLabel,
   type = 'button',
 }: ButtonProps) {
@@ -44,6 +47,7 @@ function Button({
     <button
       type={type}
       className={classes}
+      style={style}
       onClick={onClick}
       disabled={disabled}
       aria-label={ariaLabel}
