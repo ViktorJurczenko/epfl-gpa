@@ -1,4 +1,5 @@
 import Button from './Button';
+import { EyeIcon, EyeOffIcon } from './Icons';
 
 interface ToggleCourseButtonProps {
   /** Whether the course is currently excluded from the average. */
@@ -6,13 +7,20 @@ interface ToggleCourseButtonProps {
   onToggle: () => void;
 }
 
-// The Disable/Enable button is the one button in the app whose label and
-// color both depend on state, so that logic gets its own small wrapper
-// around Button instead of living inline at the call site.
+// Compact icon toggle for the list-row layout: an open eye means the course
+// counts toward the average, a crossed-out eye means it's excluded. Swapping
+// the icon (rather than a color change alone) keeps the state readable
+// without relying on color perception.
 function ToggleCourseButton({ disabled, onToggle }: ToggleCourseButtonProps) {
   return (
-    <Button variant={disabled ? 'success' : 'warning'} size="sm" onClick={onToggle}>
-      {disabled ? 'Enable' : 'Disable'}
+    <Button
+      variant="outline-secondary"
+      className="rounded-circle p-0 border-0 d-flex align-items-center justify-content-center"
+      style={{ width: '28px', height: '28px' }}
+      ariaLabel={disabled ? 'Enable course' : 'Disable course'}
+      onClick={onToggle}
+    >
+      {disabled ? <EyeOffIcon size={14} /> : <EyeIcon size={14} />}
     </Button>
   );
 }
