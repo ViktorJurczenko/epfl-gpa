@@ -1,0 +1,9 @@
+/* Bootstrap's text-bg-* badge helpers don't exist for the "emphasis" shades,
+   so this fills the one gap the critical (<3) grade tier needs: a solid
+   badge in a darker red than text-bg-danger. Built on Bootstrap's own
+   emphasis color variable rather than a hardcoded hex, so it stays in sync
+   with the theme. */
+.text-bg-critical {
+  color: #fff !important;
+  background-color: var(--bs-danger-text-emphasis) !important;
+}
