@@ -285,6 +285,18 @@ function App() {
     );
   }
 
+  // Extract display name from name.surname@epfl.ch.
+  // Split the local part on "." to get first and last name segments,
+  // then capitalise the first letter of each (handles hyphenated names like
+  // "jean-pierre" correctly -- only the first character is uppercased).
+  const displayName = user?.email
+    ? user.email
+        .split('@')[0]              // "jean-pierre.dupont"
+        .split('.')                 // ["jean-pierre", "dupont"]
+        .map(part => part.charAt(0).toUpperCase() + part.slice(1))
+        .join(' ')                  // "Jean-Pierre Dupont"
+    : null;
+
   // page === 'calculator'
   return (
     <div className="container mt-4">
@@ -292,13 +304,25 @@ function App() {
         <Button variant="link" className="ps-0 text-decoration-none" onClick={() => setPage('home')}>
           &larr; Back to home
         </Button>
-        {/* Show the signed-in email so the user knows whose session is active. */}
         {user && (
           <span className="small text-secondary">{user.email}</span>
         )}
       </div>
       <div className="d-flex justify-content-between align-items-center mb-4">
-        <h1 className="mb-0">EPFL Grade Average Calculator</h1>
+        <div>
+          {displayName ? (
+            // Signed-in: personalised greeting derived from the EPFL email.
+            <>
+              <h1 className="mb-0">Welcome, {displayName}</h1>
+              <p className="text-secondary mb-0" style={{ fontSize: '0.9rem' }}>
+                EPFL Grade Average Calculator
+              </p>
+            </>
+          ) : (
+            // Guest: generic title.
+            <h1 className="mb-0">EPFL Grade Average Calculator</h1>
+          )}
+        </div>
         <Button variant="outline-primary" onClick={handleCreateScenario}>
           + Create Scenario
         </Button>

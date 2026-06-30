@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import AutoCompleteField from './AutoCompleteField';
 import SemesterAdder from './SemesterAdder';
 import IncrementField from './IncrementField';
@@ -27,11 +27,15 @@ interface CalculatorProps {
 
 // The full Bachelor-picker + semester-grid + summary calculator. Controlled
 // entirely via props so App.tsx can point it at either the main calculation
-// state or a scenario draft's state — this component has no idea which one
+// state or a scenario draft's state -- this component has no idea which one
 // it's editing, which is what lets the same UI serve both.
 function Calculator({ selectedBachelor, setSelectedBachelor, semesterEntries, setSemesterEntries }: CalculatorProps) {
+  // When false (default), show the compact "Program: X [Change]" row if a
+  // bachelor is already selected. When true, expand the full search picker.
+  const [changingBachelor, setChangingBachelor] = useState(false);
+
   // Derived from semesterEntries instead of tracked as its own state, so
-  // every handler below only has to update semesterEntries — this always
+  // every handler below only has to update semesterEntries -- this always
   // stays correct automatically, with no separate "remember to resync" step.
   const weightedAverage = useMemo(
     () => computeAverageForCourses(semesterEntries.flatMap(entry => entry.courses)),
@@ -50,7 +54,7 @@ function Calculator({ selectedBachelor, setSelectedBachelor, semesterEntries, se
   );
 
   // Load courses for a given Bachelor + semester, adding or refreshing its entry.
-  // Only mandatory courses are loaded by default — optional/elective courses are
+  // Only mandatory courses are loaded by default -- optional/elective courses are
   // hidden until the user finds and adds them via the elective search bar.
   const loadSemester = (bachelor: string, semester: string) => {
     if (!bachelor || !semester) return;
@@ -81,18 +85,19 @@ function Calculator({ selectedBachelor, setSelectedBachelor, semesterEntries, se
   };
 
   // Select a Bachelor. Switching to a different Bachelor clears every
-  // semester added so far — mixing semesters from two different programs
-  // into one average doesn't make sense, so changing program starts fresh.
+  // semester added so far -- mixing semesters from two programs doesn't
+  // make sense, so changing program starts fresh.
   const handleSelectBachelor = (bachelor: string) => {
     if (bachelor !== selectedBachelor) {
       setSemesterEntries([]);
     }
     setSelectedBachelor(bachelor);
+    setChangingBachelor(false); // Collapse the picker once a choice is made
   };
 
   // Add a semester (BA1-BA6) for the currently selected Bachelor via its "+"
   // button. A no-op if no Bachelor is selected yet, or if that semester has
-  // already been added — re-running loadSemester on an existing entry would
+  // already been added -- re-running loadSemester on an existing entry would
   // reset any grades the user already entered.
   const handleAddSemester = (semester: string) => {
     if (!selectedBachelor) return;
@@ -104,7 +109,7 @@ function Calculator({ selectedBachelor, setSelectedBachelor, semesterEntries, se
   };
 
   // Toggle the disabled status of a course. Maps to a new course object
-  // rather than mutating updatedCourses[courseIndex] in place — that array
+  // rather than mutating updatedCourses[courseIndex] in place -- that array
   // is only a shallow copy, so its entries are still the *same* course
   // objects referenced by the previous state, and mutating one of them
   // would silently corrupt that previous state too.
@@ -173,8 +178,7 @@ function Calculator({ selectedBachelor, setSelectedBachelor, semesterEntries, se
 
   // Display order only: group entries by Bachelor (master list order) and
   // then by semester (BA1 -> BA6), so the list stays consistently aligned
-  // even if a semester is removed and later added back — it slots back into
-  // its original position instead of jumping to the end as the newest entry.
+  // even if a semester is removed and later added back.
   const sortedSemesterEntries = [...semesterEntries].sort((a, b) => {
     const bachelorDiff = epflBachelors.indexOf(a.bachelor) - epflBachelors.indexOf(b.bachelor);
     if (bachelorDiff !== 0) return bachelorDiff;
@@ -189,20 +193,52 @@ function Calculator({ selectedBachelor, setSelectedBachelor, semesterEntries, se
         average={weightedAverage}
       />
 
-      {/* Setup: pick a Bachelor, then add its semesters. Grouped into one
-          card so the two dependent setup steps read as a single unit,
-          separate from the results below. */}
+      {/* Setup: pick a Bachelor, then add its semesters. */}
       <div className="card mb-4">
         <div className="card-body">
-          <h3 className="h5">Select Bachelor</h3>
-          <AutoCompleteField
-            items={epflBachelors}
-            getLabel={(b) => b}
-            placeholder="Search for a Bachelor..."
-            onSelect={handleSelectBachelor}
-          />
-          {selectedBachelor && (
-            <p className="mt-2 mb-0">Selected Bachelor: <strong>{selectedBachelor}</strong></p>
+
+          {/* Bachelor selection -- collapsed once a program is chosen. */}
+          {selectedBachelor && !changingBachelor ? (
+            // Compact mode: show the chosen program with a "Change" escape hatch.
+            <div className="d-flex align-items-center justify-content-between">
+              <div>
+                <span className="text-secondary small">Bachelor program: </span>
+                <strong>{selectedBachelor}</strong>
+              </div>
+              <Button
+                variant="link"
+                className="p-0"
+                style={{ fontSize: '0.875rem' }}
+                onClick={() => setChangingBachelor(true)}
+              >
+                Change
+              </Button>
+            </div>
+          ) : (
+            // Full picker: shown when no program is selected yet, or when
+            // the user clicks "Change" to switch to a different one.
+            <>
+              <h3 className="h5">Select Bachelor</h3>
+              <AutoCompleteField
+                items={epflBachelors}
+                getLabel={(b) => b}
+                placeholder="Search for a Bachelor..."
+                onSelect={handleSelectBachelor}
+              />
+              {selectedBachelor && (
+                <p className="mt-2 mb-0">
+                  Selected: <strong>{selectedBachelor}</strong>
+                  <Button
+                    variant="link"
+                    className="ms-2 p-0"
+                    style={{ fontSize: '0.875rem' }}
+                    onClick={() => setChangingBachelor(false)}
+                  >
+                    Cancel
+                  </Button>
+                </p>
+              )}
+            </>
           )}
 
           <hr />
@@ -222,9 +258,7 @@ function Calculator({ selectedBachelor, setSelectedBachelor, semesterEntries, se
         </div>
       </div>
 
-      {/* Semester Entries with Courses and Grades. Laid out as a two-column
-          card grid on wider screens (one column on mobile/tablet) so
-          several semesters don't turn into one long single-column page. */}
+      {/* Semester Entries with Courses and Grades. */}
       <div className="mb-4">
         <h3 className="h5 mb-3">Added Semesters and Grades</h3>
         {semesterEntries.length === 0 ? (
@@ -250,7 +284,7 @@ function Calculator({ selectedBachelor, setSelectedBachelor, semesterEntries, se
                         <span
                           className={`badge rounded-pill ${semesterAverage !== null ? gradeTierBadgeClass(semesterAverage) : 'text-bg-secondary'}`}
                         >
-                          {semesterAverage !== null ? semesterAverage : '—'}
+                          {semesterAverage !== null ? semesterAverage : '--'}
                         </span>
                         <Button
                           variant="outline-danger"
@@ -264,19 +298,13 @@ function Calculator({ selectedBachelor, setSelectedBachelor, semesterEntries, se
                       </div>
                     </div>
                     <div className="card-body d-flex flex-column">
-                      {/* Borderless list rows instead of a table: course name/credits on
-                          the left, the grade stepper and a toggle/remove icon on the
-                          right, with a hairline divider between rows. Cards in a row match
-                          height (h-100 above), so this list grows to fill that height and
-                          spreads its rows evenly instead of leaving empty space at the
-                          bottom when a semester has far fewer courses than its pair. */}
                       <div className="flex-grow-1 d-flex flex-column justify-content-evenly">
                         {entry.courses.map((course, courseIndex) => (
                           <div
                             key={courseIndex}
                             className={`d-flex justify-content-between align-items-center gap-2 py-2 ${
                               courseIndex < entry.courses.length - 1 ? 'border-bottom' : ''
-                            } ${course.disabled ? 'opacity-50' : ''}`} // Fade out disabled courses
+                            } ${course.disabled ? 'opacity-50' : ''}`}
                           >
                             <div className="me-2" style={{ minWidth: 0 }}>
                               <div>
@@ -311,7 +339,6 @@ function Calculator({ selectedBachelor, setSelectedBachelor, semesterEntries, se
                         ))}
                       </div>
 
-                      {/* Elective search: optional courses are hidden until found and added here */}
                       {allElectives.length > 0 && (
                         <div className="mt-3">
                           <label className="form-label small text-muted mb-1">Add an elective</label>
