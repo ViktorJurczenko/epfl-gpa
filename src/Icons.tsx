@@ -39,6 +39,14 @@ export function TrashIcon({ size = 16 }: IconProps) {
   );
 }
 
+export function EditIcon({ size = 16 }: IconProps) {
+  return (
+    <svg width={size} height={size} {...commonProps}>
+      <path d="M12 20h9M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4Z" />
+    </svg>
+  );
+}
+
 export function EyeIcon({ size = 16 }: IconProps) {
   return (
     <svg width={size} height={size} {...commonProps}>
