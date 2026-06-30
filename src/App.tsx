@@ -11,10 +11,10 @@ import { gradeTierBadgeClass } from './gradeTier';
 import { computeAverageForCourses } from './gradeMath';
 import { createScenario, nextDefaultScenarioName } from './scenarios';
 import type { Scenario } from './scenarios';
-import type { SemesterEntry } from './types';
+import type { SemesterEntry, CourseWithGrade } from './types';
 
 function App() {
-  // -- Auth -------------------------------------------------------------
+  // -- Auth ----------------------------------------------------------------
   // Null while loading or when no session exists; a User object when signed in.
   const [user, setUser] = useState<User | null>(null);
 
@@ -24,52 +24,134 @@ function App() {
       setUser(session?.user ?? null);
     });
 
-    // Listen for sign-in, sign-out, and token-refresh events for the
-    // lifetime of the app so the UI always reflects the current session.
+    // Keep the UI in sync with sign-in, sign-out, and token-refresh events.
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
       setUser(session?.user ?? null);
     });
 
-    // Unsubscribe when the App component unmounts (rare, but clean).
     return () => subscription.unsubscribe();
   }, []);
 
   const handleSignOut = async () => {
     await supabase.auth.signOut();
-    // onAuthStateChange above will set user to null automatically.
+    // onAuthStateChange will set user to null, which triggers the load
+    // effect below to clear all state automatically.
     setPage('home');
   };
 
-  // -- Navigation -------------------------------------------------------
-  // Four screens controlled by a single state flag -- no router needed at
-  // this scale. Each branch in the render block returns a full-screen view.
-  //
+  // -- Navigation ----------------------------------------------------------
   //   'home'       -- landing page (two-option or welcome-back layout)
   //   'auth'       -- EPFL sign-in / sign-up form
   //   'calculator' -- main calculation view
   //   'scenario'   -- disposable "what-if" Calculator draft
   const [page, setPage] = useState<'home' | 'auth' | 'calculator' | 'scenario'>('home');
 
-  // -- Main calculation state -------------------------------------------
+  // -- Main calculation state ----------------------------------------------
   const [selectedBachelor, setSelectedBachelor] = useState<string>('');
   const [semesterEntries, setSemesterEntries] = useState<SemesterEntry[]>([]);
 
-  // -- Saved scenarios --------------------------------------------------
-  // In-memory only for now. Persistence (reading/writing to Supabase) will
-  // be added once the auth layer is in place and the data model is finalised.
+  // -- Saved scenarios -----------------------------------------------------
   const [scenarios, setScenarios] = useState<Scenario[]>([]);
 
-  // -- Scenario draft state ---------------------------------------------
-  // A second Calculator's worth of state used while creating or editing a
-  // scenario, so the main calculation state is never touched during a draft.
+  // -- DB sync guard -------------------------------------------------------
+  // Set to true after the initial data load completes so the debounced sync
+  // effect below does not fire before the data has been fetched from the DB.
+  const [dataLoaded, setDataLoaded] = useState(false);
+
+  // -- Load (or clear) data when the signed-in user changes ----------------
+  // Using user?.id as the dependency means this only re-runs when the actual
+  // user changes (sign-in / sign-out), NOT on every auth token refresh.
+  const userId = user?.id ?? null;
+
+  useEffect(() => {
+    if (!userId) {
+      // Signed out or guest -- reset everything to empty.
+      setDataLoaded(false);
+      setSemesterEntries([]);
+      setSelectedBachelor('');
+      setScenarios([]);
+      return;
+    }
+
+    // Signed in -- fetch semester entries and scenarios in parallel.
+    setDataLoaded(false);
+
+    Promise.all([
+      supabase
+        .from('semester_entries')
+        .select('*')
+        .order('created_at', { ascending: true }),
+      supabase
+        .from('scenarios')
+        .select('*')
+        .order('created_at', { ascending: true }),
+    ]).then(([entriesResult, scenariosResult]) => {
+      // Map DB rows back to the app's SemesterEntry shape.
+      const entries: SemesterEntry[] = (entriesResult.data ?? []).map(row => ({
+        bachelor: row.bachelor,
+        semester: row.semester,
+        // `courses` is stored as JSON -- cast to the runtime type.
+        courses: row.courses as unknown as CourseWithGrade[],
+      }));
+      setSemesterEntries(entries);
+      // Pre-select the bachelor from the first loaded entry.
+      if (entries.length > 0) setSelectedBachelor(entries[0].bachelor);
+
+      // Map DB rows back to the app's Scenario shape.
+      setScenarios((scenariosResult.data ?? []).map(row => ({
+        id: row.id,
+        name: row.name,
+        bachelor: row.bachelor,
+        // `semester_entries` is stored as JSON -- cast to runtime type.
+        semesterEntries: row.semester_entries as unknown as SemesterEntry[],
+        createdAt: new Date(row.created_at).getTime(),
+      })));
+
+      // Allow the sync effect to fire from here on.
+      setDataLoaded(true);
+    });
+  }, [userId]);
+
+  // -- Debounce-sync semester entries to DB --------------------------------
+  // Strategy: delete all current rows for the user, then re-insert the full
+  // current state. Simple and correct for small datasets.
+  // The 1.5 s debounce prevents a write on every keystroke while typing grades.
+  useEffect(() => {
+    if (!user || !dataLoaded) return;
+
+    const timer = setTimeout(async () => {
+      // Remove everything first, then re-insert current state.
+      const { error } = await supabase
+        .from('semester_entries')
+        .delete()
+        .eq('user_id', user.id);
+
+      if (!error && semesterEntries.length > 0) {
+        await supabase.from('semester_entries').insert(
+          semesterEntries.map(e => ({
+            user_id: user.id,
+            bachelor: e.bachelor,
+            semester: e.semester,
+            courses: e.courses,
+          }))
+        );
+      }
+    }, 1500);
+
+    return () => clearTimeout(timer);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [semesterEntries, userId, dataLoaded]);
+
+  // -- Scenario draft state ------------------------------------------------
+  // A second Calculator's worth of state for creating / editing a scenario
+  // without touching the main calculation state.
   const [draftBachelor, setDraftBachelor] = useState<string>('');
   const [draftEntries, setDraftEntries] = useState<SemesterEntry[]>([]);
-  // The id of the scenario being edited, or null for a brand-new draft.
-  // Determines whether the save modal offers "Overwrite".
+  // The id of the scenario being edited, or null when starting a new draft.
   const [editingScenarioId, setEditingScenarioId] = useState<string | null>(null);
   const [showSaveModal, setShowSaveModal] = useState(false);
 
-  // -- Scenario handlers ------------------------------------------------
+  // -- Scenario handlers ---------------------------------------------------
 
   const handleCreateScenario = () => {
     setDraftBachelor('');
@@ -86,7 +168,7 @@ function App() {
     setPage('scenario');
   };
 
-  // Leaving the draft without saving discards it -- nothing to persist yet.
+  // Discard the draft and return to the main calculator.
   const handleCancelScenario = () => {
     setShowSaveModal(false);
     setPage('calculator');
@@ -94,17 +176,35 @@ function App() {
 
   const handleDeleteScenario = (id: string) => {
     setScenarios(scenarios.filter(s => s.id !== id));
+    // Persist the deletion immediately if signed in.
+    if (user) {
+      supabase
+        .from('scenarios')
+        .delete()
+        .eq('id', id)
+        .eq('user_id', user.id);
+    }
   };
 
-  // Save the draft as a brand-new scenario (always available).
+  // Save the draft as a brand-new scenario.
   const handleSaveAsNew = (name: string) => {
     const newScenario = createScenario(name, draftBachelor, draftEntries);
     setScenarios([...scenarios, newScenario]);
     setShowSaveModal(false);
     setPage('calculator');
+    // Persist if signed in.
+    if (user) {
+      supabase.from('scenarios').insert({
+        id: newScenario.id,
+        user_id: user.id,
+        name: newScenario.name,
+        bachelor: newScenario.bachelor,
+        semester_entries: newScenario.semesterEntries,
+      });
+    }
   };
 
-  // Overwrite an existing scenario in-place (only available when re-editing one).
+  // Overwrite an existing scenario with the current draft content.
   const handleOverwrite = (name: string) => {
     setScenarios(
       scenarios.map(s =>
@@ -115,9 +215,17 @@ function App() {
     );
     setShowSaveModal(false);
     setPage('calculator');
+    // Persist if signed in.
+    if (user && editingScenarioId) {
+      supabase
+        .from('scenarios')
+        .update({ name, bachelor: draftBachelor, semester_entries: draftEntries })
+        .eq('id', editingScenarioId)
+        .eq('user_id', user.id);
+    }
   };
 
-  // -- Render -----------------------------------------------------------
+  // -- Render --------------------------------------------------------------
 
   if (page === 'home') {
     return (
@@ -140,7 +248,6 @@ function App() {
   }
 
   if (page === 'scenario') {
-    // Defined only when re-editing a previously saved scenario.
     const editingScenario = scenarios.find(s => s.id === editingScenarioId);
 
     return (
@@ -159,7 +266,6 @@ function App() {
           setSemesterEntries={setDraftEntries}
         />
 
-        {/* Save button at the bottom of the page, after the draft is ready. */}
         <div className="text-center mb-4">
           <Button variant="success" size="lg" onClick={() => setShowSaveModal(true)}>
             Save current scenario
@@ -205,7 +311,7 @@ function App() {
         setSemesterEntries={setSemesterEntries}
       />
 
-      {/* Saved scenarios list -- only rendered once at least one exists. */}
+      {/* Saved scenarios list -- only shown when at least one exists. */}
       {scenarios.length > 0 && (
         <div className="mb-4">
           <h3 className="h5 mb-3">Saved Scenarios</h3>
