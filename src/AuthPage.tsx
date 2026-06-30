@@ -28,7 +28,7 @@ function AuthPage({ onBack, onSuccess }: AuthPageProps) {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   // Shown after a successful signUp call while the user waits for their
-  // confirmation email — the form is replaced by a "check your inbox" message.
+  // confirmation email -- the form is replaced by a "check your inbox" message.
   const [confirmSent, setConfirmSent] = useState(false);
 
   // Switch between sign-in and sign-up, clearing any displayed error.
@@ -43,7 +43,7 @@ function AuthPage({ onBack, onSuccess }: AuthPageProps) {
 
     const trimmedEmail = email.trim().toLowerCase();
 
-    // Client-side EPFL email format check — catches typos before hitting the network.
+    // Client-side EPFL email format check -- catches typos before hitting the network.
     if (!EPFL_EMAIL_RE.test(trimmedEmail)) {
       setErrorMessage('Please enter a valid EPFL email address (name.surname@epfl.ch).');
       return;
@@ -89,102 +89,109 @@ function AuthPage({ onBack, onSuccess }: AuthPageProps) {
   // Waiting-for-confirmation screen, shown after a successful sign-up call.
   if (confirmSent) {
     return (
-      <div
-        className="d-flex flex-column align-items-center justify-content-center text-center px-3"
-        style={{ minHeight: '100vh' }}
-      >
-        <div style={{ maxWidth: '28rem' }}>
-          <h2 className="fw-bold mb-3">Check your inbox</h2>
-          <p className="text-secondary mb-4">
-            We sent a confirmation link to <strong>{email}</strong>.
-            Click it to activate your account, then come back here to sign in.
-          </p>
-          <Button
-            variant="outline-secondary"
-            onClick={() => { setConfirmSent(false); switchMode('signin'); }}
-          >
-            Back to Sign In
+      <div style={{ minHeight: '100vh', position: 'relative' }}>
+        <div style={{ position: 'absolute', top: '1.25rem', left: '1.25rem' }}>
+          <Button variant="link" className="ps-0 text-decoration-none"
+            onClick={() => { setConfirmSent(false); switchMode('signin'); }}>
+            Back
           </Button>
+        </div>
+        <div className="d-flex flex-column align-items-center justify-content-center text-center px-3"
+          style={{ minHeight: '100vh' }}>
+          <div style={{ maxWidth: '28rem' }}>
+            <h2 className="fw-bold mb-3">Check your inbox</h2>
+            <p className="text-secondary mb-4">
+              We sent a confirmation link to <strong>{email}</strong>.
+              Click it to activate your account, then come back here to sign in.
+            </p>
+          </div>
         </div>
       </div>
     );
   }
 
   return (
-    <div
-      className="d-flex flex-column align-items-center justify-content-center px-3"
-      style={{ minHeight: '100vh' }}
-    >
-      <div style={{ width: '100%', maxWidth: '22rem' }}>
-        <Button variant="link" className="ps-0 mb-3 text-decoration-none" onClick={onBack}>
-          ← Back
+    <div style={{ minHeight: '100vh', position: 'relative' }}>
+
+      {/* Back button pinned to the top-left corner of the page. */}
+      <div style={{ position: 'absolute', top: '1.25rem', left: '1.25rem' }}>
+        <Button variant="link" className="ps-0 text-decoration-none" onClick={onBack}>
+          Back
         </Button>
+      </div>
 
-        <h1 className="fw-bold mb-1" style={{ fontSize: '2rem' }}>
-          {mode === 'signin' ? 'Sign In' : 'Create Account'}
-        </h1>
-        <p className="text-secondary mb-4" style={{ fontSize: '0.95rem' }}>
-          EPFL members only — use your <code>name.surname@epfl.ch</code> address.
-        </p>
+      {/* Form centered in the remaining space. */}
+      <div className="d-flex flex-column align-items-center justify-content-center px-3"
+        style={{ minHeight: '100vh' }}>
+        <div style={{ width: '100%', maxWidth: '22rem' }}>
 
-        <form onSubmit={handleSubmit} noValidate>
-          <div className="mb-3">
-            <label htmlFor="auth-email" className="form-label fw-medium">EPFL Email</label>
-            <input
-              id="auth-email"
-              type="email"
-              className="form-control"
-              placeholder="name.surname@epfl.ch"
-              value={email}
-              onChange={e => setEmail(e.target.value)}
-              autoFocus
-              autoComplete="email"
-              required
-            />
-          </div>
+          <h1 className="fw-bold mb-1" style={{ fontSize: '2rem' }}>
+            {mode === 'signin' ? 'Sign In' : 'Create Account'}
+          </h1>
+          <p className="text-secondary mb-4" style={{ fontSize: '0.95rem' }}>
+            EPFL members only -- use your <code>name.surname@epfl.ch</code> address.
+          </p>
 
-          <div className="mb-4">
-            <label htmlFor="auth-password" className="form-label fw-medium">Password</label>
-            <input
-              id="auth-password"
-              type="password"
-              className="form-control"
-              placeholder="At least 8 characters"
-              value={password}
-              onChange={e => setPassword(e.target.value)}
-              autoComplete={mode === 'signin' ? 'current-password' : 'new-password'}
-              required
-            />
-          </div>
-
-          {errorMessage && (
-            <div className="alert alert-danger py-2 mb-3" role="alert">
-              {errorMessage}
+          <form onSubmit={handleSubmit} noValidate>
+            <div className="mb-3">
+              <label htmlFor="auth-email" className="form-label fw-medium">EPFL Email</label>
+              <input
+                id="auth-email"
+                type="email"
+                className="form-control"
+                placeholder="name.surname@epfl.ch"
+                value={email}
+                onChange={e => setEmail(e.target.value)}
+                autoFocus
+                autoComplete="email"
+                required
+              />
             </div>
-          )}
 
-          <Button
-            variant="primary"
-            type="submit"
-            className="w-100 fw-semibold"
-            disabled={loading}
-          >
-            {loading ? 'Please wait…' : mode === 'signin' ? 'Sign In' : 'Create Account'}
-          </Button>
-        </form>
+            <div className="mb-4">
+              <label htmlFor="auth-password" className="form-label fw-medium">Password</label>
+              <input
+                id="auth-password"
+                type="password"
+                className="form-control"
+                placeholder="At least 8 characters"
+                value={password}
+                onChange={e => setPassword(e.target.value)}
+                autoComplete={mode === 'signin' ? 'current-password' : 'new-password'}
+                required
+              />
+            </div>
 
-        {/* Toggle between sign-in and sign-up without navigating away. */}
-        <p className="text-center mt-3 text-secondary" style={{ fontSize: '0.9rem' }}>
-          {mode === 'signin' ? "Don't have an account? " : 'Already have an account? '}
-          <Button
-            variant="link"
-            className="p-0"
-            style={{ fontSize: '0.9rem', verticalAlign: 'baseline' }}
-            onClick={() => switchMode(mode === 'signin' ? 'signup' : 'signin')}
-          >
-            {mode === 'signin' ? 'Create one' : 'Sign in'}
-          </Button>
-        </p>
+            {errorMessage && (
+              <div className="alert alert-danger py-2 mb-3" role="alert">
+                {errorMessage}
+              </div>
+            )}
+
+            <Button
+              variant="primary"
+              type="submit"
+              className="w-100 fw-semibold"
+              disabled={loading}
+            >
+              {loading ? 'Please wait...' : mode === 'signin' ? 'Sign In' : 'Create Account'}
+            </Button>
+          </form>
+
+          {/* Toggle between sign-in and sign-up without navigating away. */}
+          <p className="text-center mt-3 text-secondary" style={{ fontSize: '0.9rem' }}>
+            {mode === 'signin' ? "Don't have an account? " : 'Already have an account? '}
+            <Button
+              variant="link"
+              className="p-0"
+              style={{ fontSize: '0.9rem', verticalAlign: 'baseline' }}
+              onClick={() => switchMode(mode === 'signin' ? 'signup' : 'signin')}
+            >
+              {mode === 'signin' ? 'Create one' : 'Sign in'}
+            </Button>
+          </p>
+
+        </div>
       </div>
     </div>
   );
