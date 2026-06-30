@@ -2,10 +2,11 @@ import type { CSSProperties, MouseEvent, ReactNode } from 'react';
 
 // Every plain button in the app renders through this one component, so a
 // single file controls what a button fundamentally looks like. Call sites
-// never write raw <button> markup or className strings — they just pick a
+// never write raw <button> markup or className strings -- they just pick a
 // variant/size and supply an onClick.
 export type ButtonVariant =
   | 'dark'
+  | 'primary'           // solid blue -- used for primary CTAs like "Sign In"
   | 'success'
   | 'warning'
   | 'danger'
@@ -17,7 +18,7 @@ export type ButtonVariant =
 interface ButtonProps {
   variant: ButtonVariant;
   size?: 'sm' | 'lg';
-  onClick: (event: MouseEvent<HTMLButtonElement>) => void;
+  onClick?: (event: MouseEvent<HTMLButtonElement>) => void;
   children: ReactNode;
   disabled?: boolean;
   /** Extra utility classes for one-off spacing/shape needs (e.g. "ms-2", "rounded-pill"). */
