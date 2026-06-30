@@ -26,3 +26,18 @@ export function nextDefaultScenarioName(existingNames: string[]): string {
   while (used.has(`Scenario ${n}`)) n++;
   return `Scenario ${n}`;
 }
+
+/** Build a new Scenario with id and createdAt already filled in. */
+export function createScenario(
+  name: string,
+  bachelor: string,
+  semesterEntries: import('./types').SemesterEntry[],
+): Scenario {
+  return {
+    id: createScenarioId(),
+    name,
+    bachelor,
+    semesterEntries,
+    createdAt: Date.now(),
+  };
+}

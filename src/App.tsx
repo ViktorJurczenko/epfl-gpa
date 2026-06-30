@@ -1,40 +1,76 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import type { User } from '@supabase/supabase-js';
+import { supabase } from './supabaseClient';
 import HomePage from './HomePage';
+import AuthPage from './AuthPage';
 import Calculator from './Calculator';
 import Button from './Button';
 import ScenarioNameModal from './ScenarioNameModal';
 import { TrashIcon, EditIcon } from './Icons';
 import { gradeTierBadgeClass } from './gradeTier';
 import { computeAverageForCourses } from './gradeMath';
-import { createScenarioId, nextDefaultScenarioName } from './scenarios';
+import { createScenario, nextDefaultScenarioName } from './scenarios';
 import type { Scenario } from './scenarios';
 import type { SemesterEntry } from './types';
 
 function App() {
-  // Three-screen flow: a landing page, the main calculator, and a scenario
-  // draft (a second, disposable Calculator used to explore "what if" cases
-  // before optionally saving them). No router is in use elsewhere in this
-  // project, so a plain state flag is enough.
-  const [page, setPage] = useState<'home' | 'calculator' | 'scenario'>('home');
+  // -- Auth -------------------------------------------------------------
+  // Null while loading or when no session exists; a User object when signed in.
+  const [user, setUser] = useState<User | null>(null);
 
-  // Main calculation state.
+  useEffect(() => {
+    // Restore any existing session on first load (e.g. after a page refresh).
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      setUser(session?.user ?? null);
+    });
+
+    // Listen for sign-in, sign-out, and token-refresh events for the
+    // lifetime of the app so the UI always reflects the current session.
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      setUser(session?.user ?? null);
+    });
+
+    // Unsubscribe when the App component unmounts (rare, but clean).
+    return () => subscription.unsubscribe();
+  }, []);
+
+  const handleSignOut = async () => {
+    await supabase.auth.signOut();
+    // onAuthStateChange above will set user to null automatically.
+    setPage('home');
+  };
+
+  // -- Navigation -------------------------------------------------------
+  // Four screens controlled by a single state flag -- no router needed at
+  // this scale. Each branch in the render block returns a full-screen view.
+  //
+  //   'home'       -- landing page (two-option or welcome-back layout)
+  //   'auth'       -- EPFL sign-in / sign-up form
+  //   'calculator' -- main calculation view
+  //   'scenario'   -- disposable "what-if" Calculator draft
+  const [page, setPage] = useState<'home' | 'auth' | 'calculator' | 'scenario'>('home');
+
+  // -- Main calculation state -------------------------------------------
   const [selectedBachelor, setSelectedBachelor] = useState<string>('');
   const [semesterEntries, setSemesterEntries] = useState<SemesterEntry[]>([]);
 
-  // Saved scenarios. In-memory only for now — persistence is planned for
-  // when accounts are introduced, not before.
+  // -- Saved scenarios --------------------------------------------------
+  // In-memory only for now. Persistence (reading/writing to Supabase) will
+  // be added once the auth layer is in place and the data model is finalised.
   const [scenarios, setScenarios] = useState<Scenario[]>([]);
 
-  // Scenario draft state: a second Calculator's worth of state, used while
-  // creating a new scenario or re-editing a previously saved one.
+  // -- Scenario draft state ---------------------------------------------
+  // A second Calculator's worth of state used while creating or editing a
+  // scenario, so the main calculation state is never touched during a draft.
   const [draftBachelor, setDraftBachelor] = useState<string>('');
   const [draftEntries, setDraftEntries] = useState<SemesterEntry[]>([]);
-  // The id of the scenario currently being edited, or null while drafting a
-  // brand new one. Determines whether the save modal offers "Overwrite".
+  // The id of the scenario being edited, or null for a brand-new draft.
+  // Determines whether the save modal offers "Overwrite".
   const [editingScenarioId, setEditingScenarioId] = useState<string | null>(null);
   const [showSaveModal, setShowSaveModal] = useState(false);
 
-  // Start a fresh scenario draft from a blank Calculator.
+  // -- Scenario handlers ------------------------------------------------
+
   const handleCreateScenario = () => {
     setDraftBachelor('');
     setDraftEntries([]);
@@ -42,7 +78,7 @@ function App() {
     setPage('scenario');
   };
 
-  // Reopen a previously saved scenario into the draft Calculator for editing.
+  // Load a saved scenario into the draft Calculator for editing.
   const handleOpenScenario = (scenario: Scenario) => {
     setDraftBachelor(scenario.bachelor);
     setDraftEntries(scenario.semesterEntries);
@@ -50,8 +86,7 @@ function App() {
     setPage('scenario');
   };
 
-  // Leaving the scenario draft without saving discards it — there's nothing
-  // to persist anyway since scenarios only exist in memory until saved.
+  // Leaving the draft without saving discards it -- nothing to persist yet.
   const handleCancelScenario = () => {
     setShowSaveModal(false);
     setPage('calculator');
@@ -61,19 +96,15 @@ function App() {
     setScenarios(scenarios.filter(s => s.id !== id));
   };
 
+  // Save the draft as a brand-new scenario (always available).
   const handleSaveAsNew = (name: string) => {
-    const newScenario: Scenario = {
-      id: createScenarioId(),
-      name,
-      bachelor: draftBachelor,
-      semesterEntries: draftEntries,
-      createdAt: Date.now(),
-    };
+    const newScenario = createScenario(name, draftBachelor, draftEntries);
     setScenarios([...scenarios, newScenario]);
     setShowSaveModal(false);
     setPage('calculator');
   };
 
+  // Overwrite an existing scenario in-place (only available when re-editing one).
   const handleOverwrite = (name: string) => {
     setScenarios(
       scenarios.map(s =>
@@ -86,14 +117,30 @@ function App() {
     setPage('calculator');
   };
 
+  // -- Render -----------------------------------------------------------
+
   if (page === 'home') {
-    return <HomePage onEnter={() => setPage('calculator')} />;
+    return (
+      <HomePage
+        onEnterGuest={() => setPage('calculator')}
+        onGoToAuth={() => setPage('auth')}
+        userEmail={user?.email ?? null}
+        onSignOut={handleSignOut}
+      />
+    );
+  }
+
+  if (page === 'auth') {
+    return (
+      <AuthPage
+        onBack={() => setPage('home')}
+        onSuccess={() => setPage('calculator')}
+      />
+    );
   }
 
   if (page === 'scenario') {
-    // Set only when re-editing a scenario that was already saved at least
-    // once — drives whether the save modal offers "Overwrite" and what name
-    // it prefills.
+    // Defined only when re-editing a previously saved scenario.
     const editingScenario = scenarios.find(s => s.id === editingScenarioId);
 
     return (
@@ -112,8 +159,7 @@ function App() {
           setSemesterEntries={setDraftEntries}
         />
 
-        {/* "Save current scenario" sits at the end of the page, once the
-            draft below it is in the shape the user wants to keep. */}
+        {/* Save button at the bottom of the page, after the draft is ready. */}
         <div className="text-center mb-4">
           <Button variant="success" size="lg" onClick={() => setShowSaveModal(true)}>
             Save current scenario
@@ -133,11 +179,18 @@ function App() {
     );
   }
 
+  // page === 'calculator'
   return (
     <div className="container mt-4">
-      <Button variant="link" className="ps-0 mb-2 text-decoration-none" onClick={() => setPage('home')}>
-        &larr; Back to home
-      </Button>
+      <div className="d-flex justify-content-between align-items-center mb-2">
+        <Button variant="link" className="ps-0 text-decoration-none" onClick={() => setPage('home')}>
+          &larr; Back to home
+        </Button>
+        {/* Show the signed-in email so the user knows whose session is active. */}
+        {user && (
+          <span className="small text-secondary">{user.email}</span>
+        )}
+      </div>
       <div className="d-flex justify-content-between align-items-center mb-4">
         <h1 className="mb-0">EPFL Grade Average Calculator</h1>
         <Button variant="outline-primary" onClick={handleCreateScenario}>
@@ -152,9 +205,7 @@ function App() {
         setSemesterEntries={setSemesterEntries}
       />
 
-      {/* Saved scenarios live at the bottom of the main calculator page, each
-          showing its GPA so different "what if" cases can be compared at a
-          glance. Only rendered once at least one scenario has been saved. */}
+      {/* Saved scenarios list -- only rendered once at least one exists. */}
       {scenarios.length > 0 && (
         <div className="mb-4">
           <h3 className="h5 mb-3">Saved Scenarios</h3>
@@ -177,7 +228,7 @@ function App() {
                       <span
                         className={`badge rounded-pill ${average !== null ? gradeTierBadgeClass(average) : 'text-bg-secondary'}`}
                       >
-                        {average !== null ? average : '—'}
+                        {average !== null ? average : '--'}
                       </span>
                       <Button
                         variant="outline-secondary"
