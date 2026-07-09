@@ -52,6 +52,10 @@ function Button({
       onClick={onClick}
       disabled={disabled}
       aria-label={ariaLabel}
+      // Reuse ariaLabel as a native hover tooltip -- most buttons in this app
+      // are icon-only (trash, edit, +/-, eye), so this is what tells a
+      // hovering user what the icon does without adding a visible label.
+      title={ariaLabel}
     >
       {children}
     </button>

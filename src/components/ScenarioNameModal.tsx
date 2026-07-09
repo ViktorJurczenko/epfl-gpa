@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import Button from './Button';
+import Button from './ui/Button';
+import { useTranslation } from '../lib/i18n';
 
 interface ScenarioNameModalProps {
   /** Name to prefill the input with: the next default name for a brand new
@@ -19,6 +20,7 @@ interface ScenarioNameModalProps {
 // rendering rather than Bootstrap's JS — the project doesn't load Bootstrap's
 // JS bundle anywhere else, so this avoids being the one place that needs it.
 function ScenarioNameModal({ defaultName, isEditingExisting, onSaveAsNew, onOverwrite, onCancel }: ScenarioNameModalProps) {
+  const { t } = useTranslation();
   const [name, setName] = useState(defaultName);
   const trimmedName = name.trim();
 
@@ -29,11 +31,11 @@ function ScenarioNameModal({ defaultName, isEditingExisting, onSaveAsNew, onOver
         <div className="modal-dialog modal-dialog-centered">
           <div className="modal-content">
             <div className="modal-header">
-              <h5 className="modal-title">Save Scenario</h5>
-              <button type="button" className="btn-close" aria-label="Close" onClick={onCancel} />
+              <h5 className="modal-title">{t('scenarioModal.title')}</h5>
+              <button type="button" className="btn-close" aria-label={t('scenarioModal.close')} onClick={onCancel} />
             </div>
             <div className="modal-body">
-              <label className="form-label" htmlFor="scenario-name-input">Scenario name</label>
+              <label className="form-label" htmlFor="scenario-name-input">{t('scenarioModal.nameLabel')}</label>
               <input
                 id="scenario-name-input"
                 type="text"
@@ -45,15 +47,15 @@ function ScenarioNameModal({ defaultName, isEditingExisting, onSaveAsNew, onOver
             </div>
             <div className="modal-footer">
               <Button variant="outline-secondary" onClick={onCancel}>
-                Cancel
+                {t('scenarioModal.cancel')}
               </Button>
               {isEditingExisting && (
                 <Button variant="outline-danger" disabled={!trimmedName} onClick={() => onOverwrite(trimmedName)}>
-                  Overwrite
+                  {t('scenarioModal.overwrite')}
                 </Button>
               )}
               <Button variant="success" disabled={!trimmedName} onClick={() => onSaveAsNew(trimmedName)}>
-                {isEditingExisting ? 'Save as New' : 'Save'}
+                {isEditingExisting ? t('scenarioModal.saveAsNew') : t('scenarioModal.save')}
               </Button>
             </div>
           </div>

@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
-import { supabase } from './supabaseClient';
-import Button from './Button';
+import { supabase } from '../services/supabaseClient';
+import Button from '../components/ui/Button';
+import { TOP_LEFT_CLEARANCE } from '../components/ui/SettingsButton';
+import { useTranslation } from '../lib/i18n';
 
 // EPFL email addresses follow the pattern name.surname@epfl.ch.
 // Both segments must start with a letter and may contain hyphens
@@ -22,6 +24,7 @@ type AuthMode = 'signin' | 'signup';
 // Sign-up sends a confirmation email; the user must click the link before
 // they can sign in. Sign-in goes through immediately if the password is correct.
 function AuthPage({ onBack, onSuccess }: AuthPageProps) {
+  const { t } = useTranslation();
   const [mode, setMode] = useState<AuthMode>('signin');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -45,13 +48,13 @@ function AuthPage({ onBack, onSuccess }: AuthPageProps) {
 
     // Client-side EPFL email format check -- catches typos before hitting the network.
     if (!EPFL_EMAIL_RE.test(trimmedEmail)) {
-      setErrorMessage('Please enter a valid EPFL email address (name.surname@epfl.ch).');
+      setErrorMessage(t('auth.invalidEmail'));
       return;
     }
 
     // Supabase's minimum is 6 characters; enforce 8 for basic safety.
     if (password.length < 8) {
-      setErrorMessage('Password must be at least 8 characters.');
+      setErrorMessage(t('auth.passwordTooShort'));
       return;
     }
 
@@ -64,7 +67,9 @@ function AuthPage({ onBack, onSuccess }: AuthPageProps) {
       });
       if (error) {
         // Supabase returns "Invalid login credentials" for wrong password/email;
-        // we surface it as-is since it doesn't reveal which field is wrong.
+        // we surface it as-is since it doesn't reveal which field is wrong. This
+        // message comes from Supabase itself, so it stays in English regardless
+        // of the app's language setting.
         setErrorMessage(error.message);
       } else {
         // The onAuthStateChange listener in App.tsx will update the user state.
@@ -90,19 +95,19 @@ function AuthPage({ onBack, onSuccess }: AuthPageProps) {
   if (confirmSent) {
     return (
       <div style={{ minHeight: '100vh', position: 'relative' }}>
-        <div style={{ position: 'absolute', top: '1.25rem', left: '1.25rem' }}>
+        <div style={{ position: 'absolute', top: '1.25rem', left: TOP_LEFT_CLEARANCE }}>
           <Button variant="link" className="ps-0 text-decoration-none"
             onClick={() => { setConfirmSent(false); switchMode('signin'); }}>
-            Back
+            &larr; {t('auth.back')}
           </Button>
         </div>
         <div className="d-flex flex-column align-items-center justify-content-center text-center px-3"
           style={{ minHeight: '100vh' }}>
           <div style={{ maxWidth: '28rem' }}>
-            <h2 className="fw-bold mb-3">Check your inbox</h2>
+            <h2 className="fw-bold mb-3">{t('auth.checkInbox')}</h2>
             <p className="text-secondary mb-4">
-              We sent a confirmation link to <strong>{email}</strong>.
-              Click it to activate your account, then come back here to sign in.
+              {t('auth.confirmSentBefore')} <strong>{email}</strong>.{' '}
+              {t('auth.confirmSentAfter')}
             </p>
           </div>
         </div>
@@ -113,10 +118,11 @@ function AuthPage({ onBack, onSuccess }: AuthPageProps) {
   return (
     <div style={{ minHeight: '100vh', position: 'relative' }}>
 
-      {/* Back button pinned to the top-left corner of the page. */}
-      <div style={{ position: 'absolute', top: '1.25rem', left: '1.25rem' }}>
+      {/* Back button pinned to the top-left corner of the page, shifted right
+          by TOP_LEFT_CLEARANCE so it doesn't sit under the fixed gear icon. */}
+      <div style={{ position: 'absolute', top: '1.25rem', left: TOP_LEFT_CLEARANCE }}>
         <Button variant="link" className="ps-0 text-decoration-none" onClick={onBack}>
-          Back
+          &larr; {t('auth.back')}
         </Button>
       </div>
 
@@ -126,15 +132,15 @@ function AuthPage({ onBack, onSuccess }: AuthPageProps) {
         <div style={{ width: '100%', maxWidth: '22rem' }}>
 
           <h1 className="fw-bold mb-1" style={{ fontSize: '2rem' }}>
-            {mode === 'signin' ? 'Sign In' : 'Create Account'}
+            {mode === 'signin' ? t('auth.signIn') : t('auth.createAccount')}
           </h1>
           <p className="text-secondary mb-4" style={{ fontSize: '0.95rem' }}>
-            EPFL members only -- use your <code>name.surname@epfl.ch</code> address.
+            {t('auth.membersOnlyBefore')} <code>name.surname@epfl.ch</code> {t('auth.membersOnlyAfter')}
           </p>
 
           <form onSubmit={handleSubmit} noValidate>
             <div className="mb-3">
-              <label htmlFor="auth-email" className="form-label fw-medium">EPFL Email</label>
+              <label htmlFor="auth-email" className="form-label fw-medium">{t('auth.emailLabel')}</label>
               <input
                 id="auth-email"
                 type="email"
@@ -149,12 +155,12 @@ function AuthPage({ onBack, onSuccess }: AuthPageProps) {
             </div>
 
             <div className="mb-4">
-              <label htmlFor="auth-password" className="form-label fw-medium">Password</label>
+              <label htmlFor="auth-password" className="form-label fw-medium">{t('auth.passwordLabel')}</label>
               <input
                 id="auth-password"
                 type="password"
                 className="form-control"
-                placeholder="At least 8 characters"
+                placeholder={t('auth.passwordPlaceholder')}
                 value={password}
                 onChange={e => setPassword(e.target.value)}
                 autoComplete={mode === 'signin' ? 'current-password' : 'new-password'}
@@ -174,20 +180,20 @@ function AuthPage({ onBack, onSuccess }: AuthPageProps) {
               className="w-100 fw-semibold"
               disabled={loading}
             >
-              {loading ? 'Please wait...' : mode === 'signin' ? 'Sign In' : 'Create Account'}
+              {loading ? t('auth.pleaseWait') : mode === 'signin' ? t('auth.signIn') : t('auth.createAccount')}
             </Button>
           </form>
 
           {/* Toggle between sign-in and sign-up without navigating away. */}
           <p className="text-center mt-3 text-secondary" style={{ fontSize: '0.9rem' }}>
-            {mode === 'signin' ? "Don't have an account? " : 'Already have an account? '}
+            {mode === 'signin' ? t('auth.noAccount') : t('auth.hasAccount')}{' '}
             <Button
               variant="link"
               className="p-0"
               style={{ fontSize: '0.9rem', verticalAlign: 'baseline' }}
               onClick={() => switchMode(mode === 'signin' ? 'signup' : 'signin')}
             >
-              {mode === 'signin' ? 'Create one' : 'Sign in'}
+              {mode === 'signin' ? t('auth.createOne') : t('auth.signInLink')}
             </Button>
           </p>
 

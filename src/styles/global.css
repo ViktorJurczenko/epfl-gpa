@@ -1,0 +1,108 @@
+/* Global design overrides -- imported after Bootstrap so these rules win.
+   Applies Inter as the base font, tones down the blue link-buttons to a
+   neutral gray, and adds subtle shadow/rounding to cards and form controls.
+
+   Colors that need to flip between light/dark are defined as custom
+   properties below, keyed off Bootstrap 5.3's [data-bs-theme] attribute
+   (set on <html> by App.tsx's theme toggle) -- everything else in this file
+   references those variables instead of hardcoded hex, so this same
+   stylesheet works in both modes. */
+
+:root,
+[data-bs-theme="light"] {
+  --app-bg: #f9fafb;
+  --app-border: #e5e7eb;
+  --app-muted: #6b7280;
+  --app-muted-hover: #111827;
+  --app-input-border: #d1d5db;
+  --app-shadow: 0 1px 3px rgba(0, 0, 0, 0.06), 0 1px 2px rgba(0, 0, 0, 0.04);
+}
+
+[data-bs-theme="dark"] {
+  --app-bg: #16181d;
+  --app-border: #2d3138;
+  --app-muted: #9ca3af;
+  --app-muted-hover: #f3f4f6;
+  --app-input-border: #3f4451;
+  --app-shadow: 0 1px 3px rgba(0, 0, 0, 0.3), 0 1px 2px rgba(0, 0, 0, 0.24);
+}
+
+/* === Typography === */
+body {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica Neue, Arial, sans-serif;
+  background-color: var(--app-bg);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* === Link buttons (Back, Change, Cancel, Sign out) === */
+/* Bootstrap's default btn-link is blue and underlined on hover. Override to a
+   muted gray -- these are navigation controls, not calls to action. */
+.btn-link {
+  color: var(--app-muted);
+  text-decoration: none;
+  font-weight: 500;
+}
+.btn-link:hover,
+.btn-link:focus {
+  color: var(--app-muted-hover);
+  text-decoration: none;
+}
+
+/* === Cards === */
+.card {
+  border-radius: 0.75rem;
+  border-color: var(--app-border);
+  box-shadow: var(--app-shadow);
+}
+/* Bootstrap sets card-header border-radius to 0 by default;
+   re-apply rounding so it matches the parent card corners. */
+.card-header {
+  background-color: var(--app-bg);
+  border-bottom-color: var(--app-border);
+  border-top-left-radius: 0.75rem !important;
+  border-top-right-radius: 0.75rem !important;
+}
+
+/* === Forms === */
+.form-control {
+  border-radius: 0.5rem;
+  border-color: var(--app-input-border);
+}
+.form-control:focus {
+  border-color: #6366f1;
+  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.12);
+}
+
+/* === Buttons === */
+/* Slightly more rounded than Bootstrap's default 0.375rem. */
+.btn {
+  border-radius: 0.5rem;
+}
+.btn-lg {
+  border-radius: 0.625rem;
+}
+
+/* === Dividers === */
+hr {
+  border-color: var(--app-border);
+  opacity: 1;
+}
+
+/* === Alerts === */
+.alert {
+  border-radius: 0.625rem;
+}
+
+/* === Scenario buttons === */
+/* "New scenario" pill in the top bar: muted gray at rest, white text on hover. */
+.btn-scenario {
+  color: var(--app-muted);
+  border-color: var(--app-input-border);
+}
+.btn-scenario:hover,
+.btn-scenario:focus {
+  color: #fff;
+  background-color: #9ca3af;
+  border-color: #9ca3af;
+}

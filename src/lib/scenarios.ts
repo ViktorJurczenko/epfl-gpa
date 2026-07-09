@@ -1,9 +1,8 @@
 import type { SemesterEntry } from './types';
 
 // A saved snapshot of a calculation: which Bachelor, which semesters/courses/
-// grades, and the name it was saved under. Kept in memory only for now (no
-// localStorage or back end) — persistence is planned for when accounts are
-// introduced, not before.
+// grades, and the name it was saved under. Persisted to the Supabase
+// `scenarios` table for signed-in users; lives only in React state for guests.
 export interface Scenario {
   id: string;
   name: string;
@@ -31,7 +30,7 @@ export function nextDefaultScenarioName(existingNames: string[]): string {
 export function createScenario(
   name: string,
   bachelor: string,
-  semesterEntries: import('./types').SemesterEntry[],
+  semesterEntries: SemesterEntry[],
 ): Scenario {
   return {
     id: createScenarioId(),

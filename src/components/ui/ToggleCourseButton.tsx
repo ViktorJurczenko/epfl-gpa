@@ -1,5 +1,6 @@
 import Button from './Button';
 import { EyeIcon, EyeOffIcon } from './Icons';
+import { useTranslation } from '../../lib/i18n';
 
 interface ToggleCourseButtonProps {
   /** Whether the course is currently excluded from the average. */
@@ -12,12 +13,13 @@ interface ToggleCourseButtonProps {
 // the icon (rather than a color change alone) keeps the state readable
 // without relying on color perception.
 function ToggleCourseButton({ disabled, onToggle }: ToggleCourseButtonProps) {
+  const { t } = useTranslation();
   return (
     <Button
       variant="outline-secondary"
       className="rounded-circle p-0 border-0 d-flex align-items-center justify-content-center"
       style={{ width: '28px', height: '28px' }}
-      ariaLabel={disabled ? 'Enable course' : 'Disable course'}
+      ariaLabel={disabled ? t('course.enable') : t('course.disable')}
       onClick={onToggle}
     >
       {disabled ? <EyeOffIcon size={14} /> : <EyeIcon size={14} />}

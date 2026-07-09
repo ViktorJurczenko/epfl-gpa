@@ -1,16 +1,20 @@
 import { useMemo, useState } from 'react';
-import AutoCompleteField from './AutoCompleteField';
+import AutoCompleteField from './ui/AutoCompleteField';
 import SemesterAdder from './SemesterAdder';
-import IncrementField from './IncrementField';
-import Button from './Button';
-import ToggleCourseButton from './ToggleCourseButton';
+import IncrementField from './ui/IncrementField';
+import Button from './ui/Button';
+import ToggleCourseButton from './ui/ToggleCourseButton';
 import SummaryBar from './SummaryBar';
-import bachelorDatabase from './BachelorDatabase';
-import type { Course } from './BachelorDatabase';
-import { TrashIcon } from './Icons';
-import { gradeTierBadgeClass } from './gradeTier';
-import { computeAverageForCourses } from './gradeMath';
-import type { CourseWithGrade, SemesterEntry } from './types';
+import BlocPanel from './BlocPanel';
+import bachelorDatabase from '../data/BachelorDatabase';
+import type { Course } from '../data/BachelorDatabase';
+import { getBlocForCourse, formatBlocChip } from '../data/BlocDatabase';
+import { getGroupForCourse } from '../data/RequirementsDatabase';
+import { TrashIcon, CalendarIcon } from './ui/Icons';
+import { gradeTierBadgeClass } from '../lib/gradeTier';
+import { computeAverageForCourses } from '../lib/gradeMath';
+import { useTranslation } from '../lib/i18n';
+import type { CourseWithGrade, SemesterEntry } from '../lib/types';
 
 // List of EPFL Bachelor programs
 const epflBachelors: string[] = Object.keys(bachelorDatabase);
@@ -30,6 +34,7 @@ interface CalculatorProps {
 // state or a scenario draft's state -- this component has no idea which one
 // it's editing, which is what lets the same UI serve both.
 function Calculator({ selectedBachelor, setSelectedBachelor, semesterEntries, setSemesterEntries }: CalculatorProps) {
+  const { t } = useTranslation();
   // When false (default), show the compact "Program: X [Change]" row if a
   // bachelor is already selected. When true, expand the full search picker.
   const [changingBachelor, setChangingBachelor] = useState(false);
@@ -202,7 +207,7 @@ function Calculator({ selectedBachelor, setSelectedBachelor, semesterEntries, se
             // Compact mode: show the chosen program with a "Change" escape hatch.
             <div className="d-flex align-items-center justify-content-between">
               <div>
-                <span className="text-secondary small">Bachelor program: </span>
+                <span className="text-secondary small">{t('calc.bachelorProgram')} </span>
                 <strong>{selectedBachelor}</strong>
               </div>
               <Button
@@ -211,30 +216,30 @@ function Calculator({ selectedBachelor, setSelectedBachelor, semesterEntries, se
                 style={{ fontSize: '0.875rem' }}
                 onClick={() => setChangingBachelor(true)}
               >
-                Change
+                {t('calc.change')}
               </Button>
             </div>
           ) : (
             // Full picker: shown when no program is selected yet, or when
             // the user clicks "Change" to switch to a different one.
             <>
-              <h3 className="h5">Select Bachelor</h3>
+              <h3 className="h5">{t('calc.selectBachelor')}</h3>
               <AutoCompleteField
                 items={epflBachelors}
                 getLabel={(b) => b}
-                placeholder="Search for a Bachelor..."
+                placeholder={t('calc.searchBachelorPlaceholder')}
                 onSelect={handleSelectBachelor}
               />
               {selectedBachelor && (
                 <p className="mt-2 mb-0">
-                  Selected: <strong>{selectedBachelor}</strong>
+                  {t('calc.selected')} <strong>{selectedBachelor}</strong>
                   <Button
                     variant="link"
                     className="ms-2 p-0"
                     style={{ fontSize: '0.875rem' }}
                     onClick={() => setChangingBachelor(false)}
                   >
-                    Cancel
+                    {t('calc.cancel')}
                   </Button>
                 </p>
               )}
@@ -243,7 +248,7 @@ function Calculator({ selectedBachelor, setSelectedBachelor, semesterEntries, se
 
           <hr />
 
-          <h3 className="h5">Select Semester</h3>
+          <h3 className="h5">{t('calc.selectSemester')}</h3>
           {selectedBachelor ? (
             <SemesterAdder
               semesters={semesters}
@@ -253,16 +258,30 @@ function Calculator({ selectedBachelor, setSelectedBachelor, semesterEntries, se
               onAdd={handleAddSemester}
             />
           ) : (
-            <p className="text-muted mb-0">Select a Bachelor first.</p>
+            <p className="text-muted mb-0">{t('calc.selectBachelorFirst')}</p>
           )}
         </div>
       </div>
 
+      {/* Bloc averages panel — also folds in each bloc's formal pass/fail
+          status where the program has one modeled (RequirementsDatabase.ts).
+          Only visible once semesters with blocs/requirements are added. */}
+      {selectedBachelor && semesterEntries.length > 0 && (
+        <BlocPanel bachelor={selectedBachelor} semesterEntries={semesterEntries} />
+      )}
+
       {/* Semester Entries with Courses and Grades. */}
       <div className="mb-4">
-        <h3 className="h5 mb-3">Added Semesters and Grades</h3>
+        <h3 className="h5 mb-3">{t('calc.addedSemestersTitle')}</h3>
         {semesterEntries.length === 0 ? (
-          <p>No semesters added yet. Select a Bachelor and semester to get started.</p>
+          <div
+            className="text-center py-5 text-secondary"
+            style={{ border: '1.5px dashed var(--app-input-border)', borderRadius: '0.75rem' }}
+          >
+            <CalendarIcon size={28} />
+            <p className="mb-0 mt-2">{t('calc.noSemestersTitle')}</p>
+            <p className="small mb-0">{t('calc.noSemestersSubtitle')}</p>
+          </div>
         ) : (
           <div className="row g-3">
             {sortedSemesterEntries.map((entry) => {
@@ -281,16 +300,20 @@ function Calculator({ selectedBachelor, setSelectedBachelor, semesterEntries, se
                         <div className="fw-semibold">{entry.semester}</div>
                       </div>
                       <div className="d-flex align-items-center gap-2">
-                        <span
-                          className={`badge rounded-pill ${semesterAverage !== null ? gradeTierBadgeClass(semesterAverage) : 'text-bg-secondary'}`}
-                        >
-                          {semesterAverage !== null ? semesterAverage : '--'}
-                        </span>
+                        <div className="d-flex align-items-center gap-1">
+                          <span className="text-secondary" style={{ fontSize: '0.7rem' }}>{t('calc.average')}</span>
+                          <span
+                            className={`badge rounded-pill ${semesterAverage !== null ? gradeTierBadgeClass(semesterAverage) : 'text-bg-secondary'}`}
+                            title={t('calc.averageTooltip')}
+                          >
+                            {semesterAverage !== null ? semesterAverage : '--'}
+                          </span>
+                        </div>
                         <Button
                           variant="outline-danger"
                           className="rounded-circle p-0 border-0 d-flex align-items-center justify-content-center"
                           style={{ width: '30px', height: '30px' }}
-                          ariaLabel="Remove semester"
+                          ariaLabel={t('calc.removeSemester')}
                           onClick={() => handleRemoveSemester(entry.bachelor, entry.semester)}
                         >
                           <TrashIcon size={15} />
@@ -307,9 +330,20 @@ function Calculator({ selectedBachelor, setSelectedBachelor, semesterEntries, se
                             } ${course.disabled ? 'opacity-50' : ''}`}
                           >
                             <div className="me-2" style={{ minWidth: 0 }}>
-                              <div>
-                                {course.name}
-                                {course.optional && <span className="badge text-bg-info ms-2">Elective</span>}
+                              <div className="d-flex align-items-center gap-1 flex-wrap">
+                                <span>{course.name}</span>
+                                {(() => {
+                                  const bloc = getBlocForCourse(entry.bachelor, course.name);
+                                  return bloc ? (
+                                    <span
+                                      className="badge rounded-pill bg-body-secondary border"
+                                      style={{ fontSize: '0.7rem', fontWeight: 500, letterSpacing: '0.01em' }}
+                                    >
+                                      {formatBlocChip(bloc)}
+                                    </span>
+                                  ) : null;
+                                })()}
+                                {course.optional && <span className="badge text-bg-info">{t('calc.elective')}</span>}
                               </div>
                               <div className="small text-secondary">{course.credits} ECTS</div>
                             </div>
@@ -323,7 +357,7 @@ function Calculator({ selectedBachelor, setSelectedBachelor, semesterEntries, se
                                   variant="outline-danger"
                                   className="rounded-circle p-0 border-0 d-flex align-items-center justify-content-center"
                                   style={{ width: '28px', height: '28px' }}
-                                  ariaLabel="Remove course"
+                                  ariaLabel={t('calc.removeCourse')}
                                   onClick={() => handleRemoveCourse(entry.bachelor, entry.semester, courseIndex)}
                                 >
                                   <TrashIcon size={14} />
@@ -341,19 +375,22 @@ function Calculator({ selectedBachelor, setSelectedBachelor, semesterEntries, se
 
                       {allElectives.length > 0 && (
                         <div className="mt-3">
-                          <label className="form-label small text-muted mb-1">Add an elective</label>
+                          <label className="form-label small text-muted mb-1">{t('calc.addElectiveLabel')}</label>
                           <AutoCompleteField
                             items={availableElectives}
                             getLabel={(c) => c.name}
                             getKey={(c) => c.name}
-                            getDescription={(c) => `${c.credits} ECTS`}
-                            placeholder="Search optional courses to add..."
+                            getDescription={(c) => {
+                              const group = getGroupForCourse(entry.bachelor, c.name);
+                              return group ? `${c.credits} ECTS · ${t('calc.countsToward')} ${group}` : `${c.credits} ECTS`;
+                            }}
+                            placeholder={t('calc.searchElectivePlaceholder')}
                             onSelect={(course) => handleAddOptionalCourse(entry.bachelor, entry.semester, course)}
                             closeOnSelect={false}
                             selectQueryBehavior="keep"
                             actionIcon="+"
-                            actionLabel="Add elective"
-                            emptyMessage={availableElectives.length === 0 ? "All electives added" : "No matches found"}
+                            actionLabel={t('calc.addElectiveAction')}
+                            emptyMessage={availableElectives.length === 0 ? t('calc.allElectivesAdded') : t('calc.noMatchesFound')}
                           />
                         </div>
                       )}

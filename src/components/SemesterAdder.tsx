@@ -1,4 +1,5 @@
-import Button from './Button';
+import Button from './ui/Button';
+import { useTranslation } from '../lib/i18n';
 
 interface SemesterAdderProps {
   /** Ordered list of selectable semesters, e.g. ["BA1", ..., "BA6"]. */
@@ -16,6 +17,7 @@ interface SemesterAdderProps {
 // instead, since removing them is handled separately by each semester
 // entry's own "Remove Semester" button.
 function SemesterAdder({ semesters, addedSemesters, onAdd, disabled = false }: SemesterAdderProps) {
+  const { t } = useTranslation();
   const addedSet = new Set(addedSemesters);
 
   return (
@@ -25,16 +27,16 @@ function SemesterAdder({ semesters, addedSemesters, onAdd, disabled = false }: S
         return (
           <div
             key={semester}
-            className={`d-flex align-items-center gap-2 border rounded px-3 py-2 ${added ? 'bg-light' : ''}`}
+            className={`d-flex align-items-center gap-2 border rounded px-3 py-2 ${added ? 'bg-body-secondary' : ''}`}
           >
             <span className={added ? 'text-muted' : ''}>{semester}</span>
             {added ? (
-              <span className="badge text-bg-success">Added</span>
+              <span className="badge text-bg-success">{t('semesterAdder.added')}</span>
             ) : (
               <Button
                 variant="outline-primary"
                 size="sm"
-                ariaLabel={`Add ${semester}`}
+                ariaLabel={t('semesterAdder.add', { semester })}
                 onClick={() => onAdd(semester)}
                 disabled={disabled}
               >

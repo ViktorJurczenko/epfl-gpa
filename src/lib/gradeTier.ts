@@ -1,4 +1,4 @@
-import './gradeTier.css';
+import '../styles/gradeTier.css';
 
 // EPFL grades run 1.0-6.0 with 4.0 as the pass mark. Mapping a grade to a
 // Bootstrap contextual color lets the stepper value and the semester/overall

@@ -1,4 +1,5 @@
-import { gradeTierTextClass } from './gradeTier';
+import { gradeTierTextClass } from '../lib/gradeTier';
+import { useTranslation } from '../lib/i18n';
 
 interface SummaryBarProps {
   /** Number of semester entries currently added. */
@@ -13,12 +14,14 @@ interface SummaryBarProps {
 // that matter most — especially the overall average — are visible without
 // scrolling past every semester block added below.
 function SummaryBar({ semesterCount, totalCredits, average }: SummaryBarProps) {
+  const { t } = useTranslation();
+
   return (
     <div className="row text-center g-3 mb-4">
       <div className="col-4">
         <div className="card h-100">
           <div className="card-body py-3">
-            <div className="text-muted small">Semesters</div>
+            <div className="text-muted small">{t('summary.semesters')}</div>
             <div className="fs-3 fw-semibold">{semesterCount}</div>
           </div>
         </div>
@@ -26,7 +29,7 @@ function SummaryBar({ semesterCount, totalCredits, average }: SummaryBarProps) {
       <div className="col-4">
         <div className="card h-100">
           <div className="card-body py-3">
-            <div className="text-muted small">Credits</div>
+            <div className="text-muted small">{t('summary.credits')}</div>
             <div className="fs-3 fw-semibold">{totalCredits}</div>
           </div>
         </div>
@@ -34,7 +37,7 @@ function SummaryBar({ semesterCount, totalCredits, average }: SummaryBarProps) {
       <div className="col-4">
         <div className="card h-100 border-dark">
           <div className="card-body py-3">
-            <div className="text-muted small">Overall Average</div>
+            <div className="text-muted small">{t('summary.overallAverage')}</div>
             <div className={`fs-3 fw-semibold ${average !== null ? gradeTierTextClass(average) : ''}`}>
               {average !== null ? average : '—'}
             </div>

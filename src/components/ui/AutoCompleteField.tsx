@@ -1,7 +1,8 @@
 import { useState, useRef, useEffect, useMemo, useId } from 'react';
 import type { ReactNode, KeyboardEvent } from 'react';
-import { fuzzySearch } from './fuzzyMatch';
+import { fuzzySearch } from '../../lib/fuzzyMatch';
 import Button from './Button';
+import { useTranslation } from '../../lib/i18n';
 
 interface AutoCompleteFieldProps<T> {
   items: T[];
@@ -63,17 +64,23 @@ function AutoCompleteField<T>({
   getLabel,
   getKey,
   getDescription,
-  placeholder = 'Search...',
+  placeholder,
   onSelect,
   closeOnSelect = true,
   selectQueryBehavior = 'label',
   actionIcon,
-  actionLabel = 'Add',
+  actionLabel,
   maxResults = 8,
-  emptyMessage = 'No matches found',
+  emptyMessage,
   disabled = false,
   autoFocus = false,
 }: AutoCompleteFieldProps<T>) {
+  const { t } = useTranslation();
+  // Callers usually pass their own translated copy for these; fall back to
+  // this component's own (translated) defaults when they don't.
+  const resolvedPlaceholder = placeholder ?? t('autocomplete.searchDefault');
+  const resolvedActionLabel = actionLabel ?? t('autocomplete.addDefault');
+  const resolvedEmptyMessage = emptyMessage ?? t('autocomplete.noMatchesDefault');
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(-1);
@@ -175,7 +182,7 @@ function AutoCompleteField<T>({
           aria-activedescendant={open && activeOptionIndex >= 0 ? `${listboxId}-opt-${activeOptionIndex}` : undefined}
           className="form-control"
           value={query}
-          placeholder={placeholder}
+          placeholder={resolvedPlaceholder}
           disabled={disabled}
           autoFocus={autoFocus}
           onChange={(e) => {
@@ -187,7 +194,7 @@ function AutoCompleteField<T>({
           onKeyDown={handleKeyDown}
         />
         {query.length > 0 && (
-          <Button variant="outline-secondary" ariaLabel="Clear search" onClick={clearQuery}>
+          <Button variant="outline-secondary" ariaLabel={t('autocomplete.clearSearch')} onClick={clearQuery}>
             &times;
           </Button>
         )}
@@ -200,7 +207,7 @@ function AutoCompleteField<T>({
           style={{ zIndex: 1050, maxHeight: '280px', overflowY: 'auto' }}
         >
           {results.length === 0 ? (
-            <li className="list-group-item text-muted small">{emptyMessage}</li>
+            <li className="list-group-item text-muted small">{resolvedEmptyMessage}</li>
           ) : (
             results.map((result, i) => (
               <li
@@ -229,7 +236,7 @@ function AutoCompleteField<T>({
                     variant="outline-primary"
                     size="sm"
                     className="ms-2"
-                    ariaLabel={actionLabel}
+                    ariaLabel={resolvedActionLabel}
                     onClick={(e) => {
                       e.stopPropagation();
                       handleSelect(result.item);

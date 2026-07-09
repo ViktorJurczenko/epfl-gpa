@@ -1,19 +1,37 @@
 import { useState, useEffect } from 'react';
 import type { User } from '@supabase/supabase-js';
-import { supabase } from './supabaseClient';
-import HomePage from './HomePage';
-import AuthPage from './AuthPage';
-import Calculator from './Calculator';
-import Button from './Button';
-import ScenarioNameModal from './ScenarioNameModal';
-import { TrashIcon, EditIcon } from './Icons';
-import { gradeTierBadgeClass } from './gradeTier';
-import { computeAverageForCourses } from './gradeMath';
-import { createScenario, nextDefaultScenarioName } from './scenarios';
-import type { Scenario } from './scenarios';
-import type { SemesterEntry, CourseWithGrade } from './types';
+import { supabase } from './services/supabaseClient';
+import HomePage from './pages/HomePage';
+import AuthPage from './pages/AuthPage';
+import Calculator from './components/Calculator';
+import Button from './components/ui/Button';
+import ScenarioNameModal from './components/ScenarioNameModal';
+import { TrashIcon, EditIcon } from './components/ui/Icons';
+import SettingsButton, { TOP_LEFT_CLEARANCE } from './components/ui/SettingsButton';
+import { LanguageProvider, useTranslation } from './lib/i18n';
+import { gradeTierBadgeClass } from './lib/gradeTier';
+import { computeAverageForCourses, computeBlocAverages, computeRequirementStatuses } from './lib/gradeMath';
+import { formatBlocChip } from './data/BlocDatabase';
+import { createScenario, nextDefaultScenarioName } from './lib/scenarios';
+import type { Scenario } from './lib/scenarios';
+import type { SemesterEntry, CourseWithGrade } from './lib/types';
+import type { Json } from './services/database.types';
 
+// Wraps AppContent in the language provider so every descendant can call
+// useTranslation() -- kept as a thin wrapper rather than folding the
+// provider into AppContent itself, since a component can't consume a
+// context it also provides.
 function App() {
+  return (
+    <LanguageProvider>
+      <AppContent />
+    </LanguageProvider>
+  );
+}
+
+function AppContent() {
+  const { t } = useTranslation();
+
   // -- Auth ----------------------------------------------------------------
   // Null while loading or when no session exists; a User object when signed in.
   const [user, setUser] = useState<User | null>(null);
@@ -57,6 +75,36 @@ function App() {
   // Set to true after the initial data load completes so the debounced sync
   // effect below does not fire before the data has been fetched from the DB.
   const [dataLoaded, setDataLoaded] = useState(false);
+
+  // -- Save status indicator ------------------------------------------------
+  // Surfaces the debounced sync below in the header, since it otherwise
+  // happens silently: 'saving' as soon as a change is pending (during the
+  // debounce window), 'saved' once the write completes, then back to
+  // 'idle' a couple seconds later so it doesn't linger indefinitely.
+  const [saveStatus, setSaveStatus] = useState<'idle' | 'saving' | 'saved'>('idle');
+
+  useEffect(() => {
+    if (saveStatus !== 'saved') return;
+    const timer = setTimeout(() => setSaveStatus('idle'), 2000);
+    return () => clearTimeout(timer);
+  }, [saveStatus]);
+
+  // -- Theme (light/dark) --------------------------------------------------
+  // Bootstrap 5.3's data-bs-theme attribute on <html> drives the actual
+  // color switch (see global.css's [data-bs-theme] variable blocks); this
+  // just tracks which mode is active and persists the choice across visits.
+  // Surfaced via the settings modal (see SettingsButton/SettingsModal)
+  // rather than a standalone toggle.
+  const [theme, setTheme] = useState<'light' | 'dark'>(
+    () => (localStorage.getItem('theme') === 'dark' ? 'dark' : 'light')
+  );
+
+  useEffect(() => {
+    document.documentElement.setAttribute('data-bs-theme', theme);
+    localStorage.setItem('theme', theme);
+  }, [theme]);
+
+  const toggleTheme = () => setTheme(t => (t === 'dark' ? 'light' : 'dark'));
 
   // -- Load (or clear) data when the signed-in user changes ----------------
   // Using user?.id as the dependency means this only re-runs when the actual
@@ -119,6 +167,7 @@ function App() {
   useEffect(() => {
     if (!user || !dataLoaded) return;
 
+    setSaveStatus('saving');
     const timer = setTimeout(async () => {
       // Remove everything first, then re-insert current state.
       const { error } = await supabase
@@ -132,10 +181,11 @@ function App() {
             user_id: user.id,
             bachelor: e.bachelor,
             semester: e.semester,
-            courses: e.courses,
+            courses: e.courses as unknown as Json,
           }))
         );
       }
+      setSaveStatus('saved');
     }, 1500);
 
     return () => clearTimeout(timer);
@@ -199,7 +249,7 @@ function App() {
         user_id: user.id,
         name: newScenario.name,
         bachelor: newScenario.bachelor,
-        semester_entries: newScenario.semesterEntries,
+        semester_entries: newScenario.semesterEntries as unknown as Json,
       });
     }
   };
@@ -219,7 +269,7 @@ function App() {
     if (user && editingScenarioId) {
       supabase
         .from('scenarios')
-        .update({ name, bachelor: draftBachelor, semester_entries: draftEntries })
+        .update({ name, bachelor: draftBachelor, semester_entries: draftEntries as unknown as Json })
         .eq('id', editingScenarioId)
         .eq('user_id', user.id);
     }
@@ -229,21 +279,27 @@ function App() {
 
   if (page === 'home') {
     return (
-      <HomePage
-        onEnterGuest={() => setPage('calculator')}
-        onGoToAuth={() => setPage('auth')}
-        userEmail={user?.email ?? null}
-        onSignOut={handleSignOut}
-      />
+      <>
+        <SettingsButton theme={theme} onToggleTheme={toggleTheme} />
+        <HomePage
+          onEnterGuest={() => setPage('calculator')}
+          onGoToAuth={() => setPage('auth')}
+          userEmail={user?.email ?? null}
+          onSignOut={handleSignOut}
+        />
+      </>
     );
   }
 
   if (page === 'auth') {
     return (
-      <AuthPage
-        onBack={() => setPage('home')}
-        onSuccess={() => setPage('calculator')}
-      />
+      <>
+        <SettingsButton theme={theme} onToggleTheme={toggleTheme} />
+        <AuthPage
+          onBack={() => setPage('home')}
+          onSuccess={() => setPage('calculator')}
+        />
+      </>
     );
   }
 
@@ -252,11 +308,17 @@ function App() {
 
     return (
       <div className="container mt-4">
-        <Button variant="link" className="ps-0 mb-2 text-decoration-none" onClick={handleCancelScenario}>
-          &larr; Cancel scenario
+        <SettingsButton theme={theme} onToggleTheme={toggleTheme} />
+        <Button
+          variant="link"
+          className="ps-0 mb-2 text-decoration-none"
+          style={{ marginLeft: TOP_LEFT_CLEARANCE }}
+          onClick={handleCancelScenario}
+        >
+          &larr; {t('app.cancelScenario')}
         </Button>
         <h1 className="text-center mb-4">
-          {editingScenario ? `Editing "${editingScenario.name}"` : 'New Scenario'}
+          {editingScenario ? t('app.editingScenario', { name: editingScenario.name }) : t('app.newScenarioTitle')}
         </h1>
 
         <Calculator
@@ -268,7 +330,7 @@ function App() {
 
         <div className="text-center mb-4">
           <Button variant="success" size="lg" onClick={() => setShowSaveModal(true)}>
-            Save current scenario
+            {t('app.saveCurrentScenario')}
           </Button>
         </div>
 
@@ -300,32 +362,51 @@ function App() {
   // page === 'calculator'
   return (
     <div className="container mt-4">
-      <div className="d-flex justify-content-between align-items-center mb-2">
-        <Button variant="link" className="ps-0 text-decoration-none" onClick={() => setPage('home')}>
-          &larr; Back to home
-        </Button>
-        {user && (
-          <span className="small text-secondary">{user.email}</span>
-        )}
-      </div>
+      <SettingsButton theme={theme} onToggleTheme={toggleTheme} />
       <div className="d-flex justify-content-between align-items-center mb-4">
-        <div>
-          {displayName ? (
-            // Signed-in: personalised greeting derived from the EPFL email.
-            <>
-              <h1 className="mb-0">Welcome, {displayName}</h1>
-              <p className="text-secondary mb-0" style={{ fontSize: '0.9rem' }}>
-                EPFL Grade Average Calculator
-              </p>
-            </>
-          ) : (
-            // Guest: generic title.
-            <h1 className="mb-0">EPFL Grade Average Calculator</h1>
-          )}
-        </div>
-        <Button variant="outline-primary" onClick={handleCreateScenario}>
-          + Create Scenario
+        <Button
+          variant="link"
+          className="ps-0 text-decoration-none"
+          style={{ marginLeft: TOP_LEFT_CLEARANCE }}
+          onClick={() => setPage('home')}
+        >
+          &larr; {t('app.backToHome')}
         </Button>
+        <div className="d-flex align-items-center gap-3">
+          {user && (
+            <span className="small text-secondary d-flex align-items-center gap-1">
+              {user.email}
+              {saveStatus === 'saving' && (
+                <span className="text-muted" style={{ fontSize: '0.75rem' }}>· {t('app.saving')}</span>
+              )}
+              {saveStatus === 'saved' && (
+                <span className="text-success" style={{ fontSize: '0.75rem' }}>· {t('app.saved')}</span>
+              )}
+            </span>
+          )}
+          <Button
+            variant="outline-secondary"
+            className="rounded-pill btn-scenario"
+            style={{ fontSize: '13px', fontWeight: 500, padding: '5px 14px' }}
+            onClick={handleCreateScenario}
+          >
+            + {t('app.newScenario')}
+          </Button>
+        </div>
+      </div>
+      <div className="mb-4">
+        {displayName ? (
+          // Signed-in: personalised greeting derived from the EPFL email.
+          <>
+            <h1 className="mb-0">{t('app.welcome')} {displayName}</h1>
+            <p className="text-secondary mb-0" style={{ fontSize: '0.9rem' }}>
+              {t('app.subtitle')}
+            </p>
+          </>
+        ) : (
+          // Guest: generic title.
+          <h1 className="mb-0">{t('app.subtitle')}</h1>
+        )}
       </div>
 
       <Calculator
@@ -335,57 +416,97 @@ function App() {
         setSemesterEntries={setSemesterEntries}
       />
 
-      {/* Saved scenarios list -- only shown when at least one exists. */}
-      {scenarios.length > 0 && (
-        <div className="mb-4">
-          <h3 className="h5 mb-3">Saved Scenarios</h3>
-          <div className="card">
-            <div className="card-body p-0">
-              {scenarios.map((scenario, index) => {
+      {/* Saved scenarios list — always show the section so the create button is reachable. */}
+      <div className="mb-4">
+        <h3 className="h5 mb-3">{t('app.savedScenarios')}</h3>
+        <div className="card mb-3">
+          <div className="card-body p-0">
+            {scenarios.map((scenario, index) => {
                 const average = computeAverageForCourses(scenario.semesterEntries.flatMap(e => e.courses));
+                const blocAverages = computeBlocAverages(scenario.bachelor, scenario.semesterEntries);
+                const requirementStatuses = computeRequirementStatuses(scenario.bachelor, scenario.semesterEntries);
+                const passedRequirements = requirementStatuses.filter(r => r.passed).length;
                 return (
                   <div
                     key={scenario.id}
-                    className={`d-flex justify-content-between align-items-center gap-2 p-3 ${
-                      index < scenarios.length - 1 ? 'border-bottom' : ''
-                    }`}
+                    className={`p-3 ${index < scenarios.length - 1 ? 'border-bottom' : ''}`}
                   >
-                    <div className="me-2" style={{ minWidth: 0 }}>
-                      <div className="fw-semibold">{scenario.name}</div>
-                      <div className="small text-secondary">{scenario.bachelor || 'No Bachelor selected'}</div>
+                    <div className="d-flex justify-content-between align-items-center gap-2">
+                      <div className="me-2" style={{ minWidth: 0 }}>
+                        <div className="fw-semibold">{scenario.name}</div>
+                        <div className="small text-secondary">{scenario.bachelor || t('app.noBachelorSelected')}</div>
+                      </div>
+                      <div className="d-flex align-items-center gap-2 flex-shrink-0">
+                        <span
+                          className={`badge rounded-pill ${average !== null ? gradeTierBadgeClass(average) : 'text-bg-secondary'}`}
+                        >
+                          {average !== null ? average : '--'}
+                        </span>
+                        <Button
+                          variant="outline-secondary"
+                          className="rounded-circle p-0 border-0 d-flex align-items-center justify-content-center"
+                          style={{ width: '28px', height: '28px' }}
+                          ariaLabel={t('app.editScenario')}
+                          onClick={() => handleOpenScenario(scenario)}
+                        >
+                          <EditIcon size={14} />
+                        </Button>
+                        <Button
+                          variant="outline-danger"
+                          className="rounded-circle p-0 border-0 d-flex align-items-center justify-content-center"
+                          style={{ width: '28px', height: '28px' }}
+                          ariaLabel={t('app.deleteScenario')}
+                          onClick={() => handleDeleteScenario(scenario.id)}
+                        >
+                          <TrashIcon size={14} />
+                        </Button>
+                      </div>
                     </div>
-                    <div className="d-flex align-items-center gap-2 flex-shrink-0">
-                      <span
-                        className={`badge rounded-pill ${average !== null ? gradeTierBadgeClass(average) : 'text-bg-secondary'}`}
-                      >
-                        {average !== null ? average : '--'}
-                      </span>
-                      <Button
-                        variant="outline-secondary"
-                        className="rounded-circle p-0 border-0 d-flex align-items-center justify-content-center"
-                        style={{ width: '28px', height: '28px' }}
-                        ariaLabel="Edit scenario"
-                        onClick={() => handleOpenScenario(scenario)}
-                      >
-                        <EditIcon size={14} />
-                      </Button>
-                      <Button
-                        variant="outline-danger"
-                        className="rounded-circle p-0 border-0 d-flex align-items-center justify-content-center"
-                        style={{ width: '28px', height: '28px' }}
-                        ariaLabel="Delete scenario"
-                        onClick={() => handleDeleteScenario(scenario.id)}
-                      >
-                        <TrashIcon size={14} />
-                      </Button>
-                    </div>
+                    {(requirementStatuses.length > 0 || blocAverages.length > 0) && (
+                      <div className="d-flex flex-wrap align-items-center gap-2 mt-2">
+                        {requirementStatuses.length > 0 && (
+                          <span className="badge rounded-pill bg-body-secondary border">
+                            {passedRequirements}/{requirementStatuses.length} {t('app.requirementsMet')}
+                          </span>
+                        )}
+                        {blocAverages.map(b => (
+                          <span key={b.blocName} className="d-flex align-items-center gap-1">
+                            <span className="small text-secondary">{formatBlocChip(b.blocName)}</span>
+                            <span
+                              className={`badge rounded-pill ${b.average !== null ? gradeTierBadgeClass(b.average) : 'text-bg-secondary'}`}
+                              style={{ fontSize: '0.72rem' }}
+                            >
+                              {b.average !== null ? b.average : '--'}
+                            </span>
+                          </span>
+                        ))}
+                      </div>
+                    )}
                   </div>
                 );
               })}
+            <div className="p-3">
+              <button
+                onClick={handleCreateScenario}
+                style={{
+                  width: '100%',
+                  fontSize: '13px',
+                  color: 'var(--app-muted)',
+                  background: 'none',
+                  border: '1.5px dashed var(--app-input-border)',
+                  borderRadius: '8px',
+                  padding: '8px',
+                  cursor: 'pointer',
+                  fontFamily: 'inherit',
+                  textAlign: 'center',
+                }}
+              >
+                + {t('app.newScenario')}
+              </button>
             </div>
           </div>
         </div>
-      )}
+      </div>
     </div>
   );
 }
