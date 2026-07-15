@@ -226,13 +226,20 @@ function AppContent() {
 
   const handleDeleteScenario = (id: string) => {
     setScenarios(scenarios.filter(s => s.id !== id));
-    // Persist the deletion immediately if signed in.
+    // Persist the deletion immediately if signed in. supabase-js's query
+    // builder is a thenable -- the request is only actually sent once
+    // something consumes it via .then()/await, so this must not be a bare
+    // fire-and-forget statement (that silently built the request and never
+    // sent it, which is why scenario deletes/saves were never reaching the DB).
     if (user) {
       supabase
         .from('scenarios')
         .delete()
         .eq('id', id)
-        .eq('user_id', user.id);
+        .eq('user_id', user.id)
+        .then(({ error }) => {
+          if (error) console.error('Failed to delete scenario:', error);
+        });
     }
   };
 
@@ -250,6 +257,8 @@ function AppContent() {
         name: newScenario.name,
         bachelor: newScenario.bachelor,
         semester_entries: newScenario.semesterEntries as unknown as Json,
+      }).then(({ error }) => {
+        if (error) console.error('Failed to save scenario:', error);
       });
     }
   };
@@ -271,7 +280,10 @@ function AppContent() {
         .from('scenarios')
         .update({ name, bachelor: draftBachelor, semester_entries: draftEntries as unknown as Json })
         .eq('id', editingScenarioId)
-        .eq('user_id', user.id);
+        .eq('user_id', user.id)
+        .then(({ error }) => {
+          if (error) console.error('Failed to update scenario:', error);
+        });
     }
   };
 
