@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import type { FormEvent } from 'react';
 import Button from './ui/Button';
 import { useTranslation } from '../lib/i18n';
 
@@ -24,12 +25,23 @@ function ScenarioNameModal({ defaultName, isEditingExisting, onSaveAsNew, onOver
   const [name, setName] = useState(defaultName);
   const trimmedName = name.trim();
 
+  // Enter key inside the input should behave like clicking the primary
+  // (success-styled) action -- "Save" for a brand-new scenario, "Save as
+  // New" when re-saving an existing one -- rather than "Overwrite", so
+  // wrapping the input in a <form> and giving only that button
+  // type="submit" lets the browser's native Enter-submits-the-form
+  // behavior drive it, instead of a manual keydown listener.
+  const handleSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    if (trimmedName) onSaveAsNew(trimmedName);
+  };
+
   return (
     <>
       <div className="modal-backdrop show" />
       <div className="modal d-block" role="dialog" aria-modal="true">
         <div className="modal-dialog modal-dialog-centered">
-          <div className="modal-content">
+          <form className="modal-content" onSubmit={handleSubmit}>
             <div className="modal-header">
               <h5 className="modal-title">{t('scenarioModal.title')}</h5>
               <button type="button" className="btn-close" aria-label={t('scenarioModal.close')} onClick={onCancel} />
@@ -46,19 +58,19 @@ function ScenarioNameModal({ defaultName, isEditingExisting, onSaveAsNew, onOver
               />
             </div>
             <div className="modal-footer">
-              <Button variant="outline-secondary" onClick={onCancel}>
+              <Button type="button" variant="outline-secondary" onClick={onCancel}>
                 {t('scenarioModal.cancel')}
               </Button>
               {isEditingExisting && (
-                <Button variant="outline-danger" disabled={!trimmedName} onClick={() => onOverwrite(trimmedName)}>
+                <Button type="button" variant="outline-danger" disabled={!trimmedName} onClick={() => onOverwrite(trimmedName)}>
                   {t('scenarioModal.overwrite')}
                 </Button>
               )}
-              <Button variant="success" disabled={!trimmedName} onClick={() => onSaveAsNew(trimmedName)}>
+              <Button type="submit" variant="success" disabled={!trimmedName}>
                 {isEditingExisting ? t('scenarioModal.saveAsNew') : t('scenarioModal.save')}
               </Button>
             </div>
-          </div>
+          </form>
         </div>
       </div>
     </>
