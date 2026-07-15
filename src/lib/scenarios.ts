@@ -11,9 +11,15 @@ export interface Scenario {
   createdAt: number;
 }
 
-// Generates a unique-enough id without pulling in a uuid dependency.
+// Generates a unique id for a scenario. Must be a valid UUID -- the
+// Supabase `scenarios.id` column is typed `uuid`, and a non-UUID string
+// (the previous Date.now()-based scheme) makes every insert/update to that
+// table fail with "invalid input syntax for type uuid", silently for guests
+// (who never hit the DB) but breaking persistence for signed-in users.
+// crypto.randomUUID() is available in all supported browsers in a secure
+// context (https or localhost), so no extra dependency is needed.
 export function createScenarioId(): string {
-  return `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+  return crypto.randomUUID();
 }
 
 // Default name for a newly saved scenario: "Scenario 1", "Scenario 2", ...
