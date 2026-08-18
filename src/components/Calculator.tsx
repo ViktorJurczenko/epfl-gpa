@@ -12,7 +12,7 @@ import { getBlocForCourse, formatBlocChip } from '../data/BlocDatabase';
 import { getGroupForCourse } from '../data/RequirementsDatabase';
 import { TrashIcon, CalendarIcon } from './ui/Icons';
 import { gradeTierBadgeClass } from '../lib/gradeTier';
-import { computeAverageForCourses } from '../lib/gradeMath';
+import { computeAverageForCourses, computeCycleCredits } from '../lib/gradeMath';
 import { useTranslation } from '../lib/i18n';
 import type { CourseWithGrade, SemesterEntry } from '../lib/types';
 
@@ -21,6 +21,17 @@ const epflBachelors: string[] = Object.keys(bachelorDatabase);
 
 // List of semesters (BA1 to BA6)
 const semesters: string[] = ["BA1", "BA2", "BA3", "BA4", "BA5", "BA6"];
+
+// EPFL's academic calendar pairs semesters two years apart by season (BA1,
+// BA3 and BA5 all fall in autumn; BA2, BA4 and BA6 all fall in spring), so a
+// course scheduled for BA3 is also actually offered during the BA5 term --
+// likewise BA4 during BA6. That lets a student who's now in BA5/BA6 pick up
+// (or retake) a BA3/BA4 course via that later semester's elective search,
+// without having to have added BA3/BA4 itself.
+const ELECTIVE_LOOKBACK_SEMESTER: Record<string, string> = {
+  BA5: 'BA3',
+  BA6: 'BA4',
+};
 
 interface CalculatorProps {
   selectedBachelor: string;
@@ -47,15 +58,11 @@ function Calculator({ selectedBachelor, setSelectedBachelor, semesterEntries, se
     [semesterEntries]
   );
 
-  // Total credits counted toward that average (i.e. excluding disabled
-  // courses), shown in the summary bar so progress is visible at a glance.
-  const totalCredits = useMemo(
-    () =>
-      semesterEntries
-        .flatMap(entry => entry.courses)
-        .filter(course => !course.disabled)
-        .reduce((sum, course) => sum + course.credits, 0),
-    [semesterEntries]
+  // Credits validated so far toward each cycle's pass threshold (60 for
+  // propedeutic, 120 for the Bachelor cycle), shown in the summary bar.
+  const cycleCredits = useMemo(
+    () => computeCycleCredits(selectedBachelor, semesterEntries),
+    [selectedBachelor, semesterEntries]
   );
 
   // Load courses for a given Bachelor + semester, adding or refreshing its entry.
@@ -147,12 +154,27 @@ function Calculator({ selectedBachelor, setSelectedBachelor, semesterEntries, se
     setSemesterEntries(updatedEntries);
   };
 
-  // Add an elective/optional course found via the search bar to a semester entry
+  // Add an elective/optional course found via the search bar to a semester entry.
+  // Checked against every entry of this Bachelor, not just the target one --
+  // now that a course can be reachable from two different semesters' elective
+  // searches (see ELECTIVE_LOOKBACK_SEMESTER), a course already added under
+  // its own semester (e.g. a BA3 course added via the actual BA3 entry)
+  // must not also be addable via BA5's search, which would double-count its
+  // credits toward the average.
   const handleAddOptionalCourse = (bachelor: string, semester: string, course: Course) => {
+    const alreadyAddedInBachelor = semesterEntries
+      .filter(entry => entry.bachelor === bachelor)
+      .some(entry => entry.courses.some(c => c.name === course.name));
+    if (alreadyAddedInBachelor) return;
+
     const updatedEntries = semesterEntries.map(entry => {
       if (entry.bachelor === bachelor && entry.semester === semester) {
-        if (entry.courses.some(c => c.name === course.name)) return entry; // already added
-        const newCourse: CourseWithGrade = { ...course, grade: 4.0, disabled: false };
+        // Force optional: true regardless of the source course's own flag --
+        // a course pulled in from an earlier semester (e.g. a BA3 course
+        // added via BA5's lookback) should behave like any other manually
+        // added elective here (removable, badged), not like an
+        // auto-loaded mandatory course (toggle-only, no removal).
+        const newCourse: CourseWithGrade = { ...course, grade: 4.0, disabled: false, optional: true };
         return { ...entry, courses: [...entry.courses, newCourse] };
       }
       return entry;
@@ -194,7 +216,7 @@ function Calculator({ selectedBachelor, setSelectedBachelor, semesterEntries, se
     <>
       <SummaryBar
         semesterCount={semesterEntries.length}
-        totalCredits={totalCredits}
+        cycleCredits={cycleCredits}
         average={weightedAverage}
       />
 
@@ -286,10 +308,39 @@ function Calculator({ selectedBachelor, setSelectedBachelor, semesterEntries, se
           <div className="row g-3">
             {sortedSemesterEntries.map((entry) => {
               const allCourses = bachelorDatabase[entry.bachelor]?.[entry.semester] || [];
-              const addedNames = new Set(entry.courses.map(c => c.name));
-              const allElectives = allCourses.filter(c => c.optional);
-              const availableElectives = allElectives.filter(c => !addedNames.has(c.name));
+
+              // Courses reachable from a paired earlier semester (BA5 -> BA3,
+              // BA6 -> BA4 -- see ELECTIVE_LOOKBACK_SEMESTER) -- every course
+              // there, not just its electives, since the point is picking up
+              // (or retaking) anything from that term, mandatory or not.
+              const lookbackSemester = ELECTIVE_LOOKBACK_SEMESTER[entry.semester];
+              const lookbackCourses = lookbackSemester
+                ? bachelorDatabase[entry.bachelor]?.[lookbackSemester] || []
+                : [];
+
+              // Deduped by name in case a course somehow appears in both lists.
+              const electiveCandidates = new Map<string, Course>();
+              allCourses.filter(c => c.optional).forEach(c => electiveCandidates.set(c.name, c));
+              lookbackCourses.forEach(c => electiveCandidates.set(c.name, c));
+              const allElectives = Array.from(electiveCandidates.values());
+
+              // Checked against every entry of this Bachelor, not just this
+              // one, so a course already added under its own semester (e.g.
+              // BA3 added directly) doesn't also show up as addable here.
+              const addedNamesForBachelor = new Set(
+                semesterEntries
+                  .filter(e => e.bachelor === entry.bachelor)
+                  .flatMap(e => e.courses.map(c => c.name))
+              );
+              const availableElectives = allElectives.filter(c => !addedNamesForBachelor.has(c.name));
               const semesterAverage = computeAverageForCourses(entry.courses);
+              // Raw total credits of every course in this semester's list --
+              // NOT the validated/passed count (that's the propedeutic/
+              // Bachelor-cycle progress in the summary bar above, which only
+              // counts credits that have actually cleared the pass bar).
+              // This is just "how many credits is this semester's course
+              // list worth", regardless of grade or disabled status.
+              const semesterCredits = entry.courses.reduce((sum, course) => sum + course.credits, 0);
 
               return (
                 <div key={`${entry.bachelor}-${entry.semester}`} className="col-lg-6">
@@ -297,7 +348,18 @@ function Calculator({ selectedBachelor, setSelectedBachelor, semesterEntries, se
                     <div className="card-header d-flex justify-content-between align-items-center">
                       <div>
                         <div className="small text-secondary">{entry.bachelor}</div>
-                        <div className="fw-semibold">{entry.semester}</div>
+                        <div className="d-flex align-items-center gap-2">
+                          <span className="fw-semibold">{entry.semester}</span>
+                          <span className="d-flex align-items-center gap-1">
+                            <span className="text-secondary" style={{ fontSize: '0.7rem' }}>{t('calc.totCredit')}</span>
+                            <span
+                              className="badge rounded-pill text-bg-secondary"
+                              title={t('calc.totCreditToolTip')}
+                            >
+                              {semesterCredits}
+                            </span>
+                          </span>
+                        </div>
                       </div>
                       <div className="d-flex align-items-center gap-2">
                         <div className="d-flex align-items-center gap-1">
@@ -336,7 +398,7 @@ function Calculator({ selectedBachelor, setSelectedBachelor, semesterEntries, se
                                   const bloc = getBlocForCourse(entry.bachelor, course.name);
                                   return bloc ? (
                                     <span
-                                      className="badge rounded-pill bg-body-secondary border"
+                                      className="badge rounded-pill bg-body-secondary text-body border"
                                       style={{ fontSize: '0.7rem', fontWeight: 500, letterSpacing: '0.01em' }}
                                     >
                                       {formatBlocChip(bloc)}
