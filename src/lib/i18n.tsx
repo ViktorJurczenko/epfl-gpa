@@ -61,6 +61,8 @@ const translations = {
     'calc.noSemestersSubtitle': 'Select a Bachelor and semester above to get started.',
     'calc.average': 'Average',
     'calc.averageTooltip': "Weighted average of this semester's active (non-disabled) courses",
+    'calc.totCredit': 'Credits',
+    'calc.totCreditToolTip':"Total Credits of this semester's active (non-disabled) courses",
     'calc.elective': 'Elective',
     'calc.addElectiveLabel': 'Add an elective',
     'calc.searchElectivePlaceholder': 'Search optional courses to add...',
@@ -84,6 +86,10 @@ const translations = {
     // -- Summary bar --
     'summary.semesters': 'Semesters',
     'summary.credits': 'Credits',
+    'summary.propedeuticCycle': 'Propedeutic cycle',
+    'summary.propedeuticTooltip': 'Credits validated (passed, non-disabled) toward the 60 required in the propedeutic cycle (BA1-BA2)',
+    'summary.bachelorCycle': 'Bachelor cycle',
+    'summary.bachelorCycleTooltip': 'Credits validated (passed, non-disabled) toward the 120 required in the Bachelor cycle (BA3-BA6)',
     'summary.overallAverage': 'Overall Average',
 
     // -- Grade stepper --
@@ -105,6 +111,9 @@ const translations = {
     // -- App shell --
     'app.backToHome': 'Back to home',
     'app.newScenario': 'New scenario',
+    'app.newScenarioBlank': 'Blank scenario',
+    'app.newScenarioDuplicate': 'Duplicate current calculation',
+    'app.newScenarioDuplicateDisabled': 'Add a Bachelor and at least one semester first',
     'app.saving': 'Saving…',
     'app.saved': 'Saved',
     'app.welcome': 'Welcome,',
@@ -185,6 +194,8 @@ const translations = {
     'calc.noSemestersSubtitle': 'Choisissez un bachelor et un semestre ci-dessus pour commencer.',
     'calc.average': 'Moyenne',
     'calc.averageTooltip': "Moyenne pondérée des cours actifs (non désactivés) de ce semestre",
+    'calc.totCredit':'Crédits',
+    'calc.totCreditToolTip': "Nombre de crédits des cours actifs (non désactivés) de ce semestre",
     'calc.elective': 'Option',
     'calc.addElectiveLabel': 'Ajouter une option',
     'calc.searchElectivePlaceholder': 'Rechercher des cours à option à ajouter...',
@@ -208,6 +219,10 @@ const translations = {
     // -- Summary bar --
     'summary.semesters': 'Semestres',
     'summary.credits': 'Crédits',
+    'summary.propedeuticCycle': 'Cycle propédeutique',
+    'summary.propedeuticTooltip': 'Crédits validés (réussis, non désactivés) sur les 60 requis pour le cycle propédeutique (BA1-BA2)',
+    'summary.bachelorCycle': 'Cycle bachelor',
+    'summary.bachelorCycleTooltip': 'Crédits validés (réussis, non désactivés) sur les 120 requis pour le cycle bachelor (BA3-BA6)',
     'summary.overallAverage': 'Moyenne générale',
 
     // -- Grade stepper --
@@ -229,6 +244,9 @@ const translations = {
     // -- App shell --
     'app.backToHome': "Retour à l'accueil",
     'app.newScenario': 'Nouveau scénario',
+    'app.newScenarioBlank': 'Scénario vierge',
+    'app.newScenarioDuplicate': 'Dupliquer le calcul actuel',
+    'app.newScenarioDuplicateDisabled': "Ajoutez d'abord un bachelor et au moins un semestre",
     'app.saving': 'Enregistrement…',
     'app.saved': 'Enregistré',
     'app.welcome': 'Bienvenue,',
