@@ -6,6 +6,8 @@ import AuthPage from './pages/AuthPage';
 import Calculator from './components/Calculator';
 import Button from './components/ui/Button';
 import ScenarioNameModal from './components/ScenarioNameModal';
+import NewScenarioMenu from './components/NewScenarioMenu';
+import NewScenarioButtons from './components/NewScenarioButtons';
 import { TrashIcon, EditIcon } from './components/ui/Icons';
 import SettingsButton, { TOP_LEFT_CLEARANCE } from './components/ui/SettingsButton';
 import { LanguageProvider, useTranslation } from './lib/i18n';
@@ -63,6 +65,15 @@ function AppContent() {
   //   'calculator' -- main calculation view
   //   'scenario'   -- disposable "what-if" Calculator draft
   const [page, setPage] = useState<'home' | 'auth' | 'calculator' | 'scenario'>('home');
+
+  // Every page swap here is just a conditional re-render, not a real
+  // navigation -- the browser keeps whatever scroll position it already had.
+  // That's most noticeable going into the scenario view, since its "+ New
+  // scenario" entry points sit near the bottom of a possibly long calculator
+  // page: without this, the scenario view would open still scrolled down.
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [page]);
 
   // -- Main calculation state ----------------------------------------------
   const [selectedBachelor, setSelectedBachelor] = useState<string>('');
@@ -206,6 +217,20 @@ function AppContent() {
   const handleCreateScenario = () => {
     setDraftBachelor('');
     setDraftEntries([]);
+    setEditingScenarioId(null);
+    setPage('scenario');
+  };
+
+  // Seed the scenario draft with the current main calculation instead of
+  // starting blank -- e.g. mid-semester, exploring "what if I get a 5
+  // instead of a 4 on this final" without touching the real tracked grades.
+  // Sharing the semesterEntries array reference with the draft is safe: every
+  // handler in Calculator.tsx replaces it with a new array on any edit
+  // (see toggleCourseDisabled/handleGradeChange) rather than mutating it in
+  // place, so editing the draft afterward can never affect the main state.
+  const handleDuplicateCurrentAsScenario = () => {
+    setDraftBachelor(selectedBachelor);
+    setDraftEntries(semesterEntries);
     setEditingScenarioId(null);
     setPage('scenario');
   };
@@ -396,14 +421,11 @@ function AppContent() {
               )}
             </span>
           )}
-          <Button
-            variant="outline-secondary"
-            className="rounded-pill btn-scenario"
-            style={{ fontSize: '13px', fontWeight: 500, padding: '5px 14px' }}
-            onClick={handleCreateScenario}
-          >
-            + {t('app.newScenario')}
-          </Button>
+          <NewScenarioMenu
+            canDuplicate={selectedBachelor !== '' && semesterEntries.length > 0}
+            onCreateBlank={handleCreateScenario}
+            onDuplicateCurrent={handleDuplicateCurrentAsScenario}
+          />
         </div>
       </div>
       <div className="mb-4">
@@ -498,23 +520,11 @@ function AppContent() {
                 );
               })}
             <div className="p-3">
-              <button
-                onClick={handleCreateScenario}
-                style={{
-                  width: '100%',
-                  fontSize: '13px',
-                  color: 'var(--app-muted)',
-                  background: 'none',
-                  border: '1.5px dashed var(--app-input-border)',
-                  borderRadius: '8px',
-                  padding: '8px',
-                  cursor: 'pointer',
-                  fontFamily: 'inherit',
-                  textAlign: 'center',
-                }}
-              >
-                + {t('app.newScenario')}
-              </button>
+              <NewScenarioButtons
+                canDuplicate={selectedBachelor !== '' && semesterEntries.length > 0}
+                onCreateBlank={handleCreateScenario}
+                onDuplicateCurrent={handleDuplicateCurrentAsScenario}
+              />
             </div>
           </div>
         </div>
