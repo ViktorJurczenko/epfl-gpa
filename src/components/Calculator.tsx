@@ -469,3 +469,4 @@ function Calculator({ selectedBachelor, setSelectedBachelor, semesterEntries, se
 }
 
 export default Calculator;
+
