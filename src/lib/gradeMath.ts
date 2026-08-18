@@ -21,6 +21,102 @@ export function computeAverageForCourses(courses: CourseWithGrade[]): number | n
   return parseFloat((totalWeightedSum / totalCredits).toFixed(3));
 }
 
+// -- Cycle credit progress --------------------------------------------------
+// EPFL's Bachelor is split into two credit-validation cycles: the
+// propedeutic cycle (BA1+BA2) requires 60 credits validated to pass, and
+// the Bachelor cycle proper (BA3-BA6) requires 120.
+//
+// A course outside any block requirement (see RequirementsDatabase.ts)
+// validates its own credits individually: added+enabled and grade >= 4.00,
+// same pass rule as the group requirements below.
+//
+// A course that *is* part of a block, though, is entirely at the mercy of
+// that block's own pass/fail status -- a block is atomic, not per-course.
+// It's passed once every one of its courses is present (added+enabled) and
+// the block's weighted average is >= 4.00; once passed, ALL of its courses'
+// credits validate, including ones individually below 4.00 (compensation
+// between courses in the block). But if the block *isn't* passed -- whether
+// from a low average or simply because it's incomplete so far -- NONE of
+// its courses' credits validate yet, even ones individually >= 4.00: a
+// single strong grade doesn't validate its own credits in isolation if the
+// block it belongs to hasn't cleared as a whole. Group requirements get no
+// such treatment: they already require each course to individually clear
+// 4.00, with no compensation (or entanglement) between courses in the pool.
+const PROPEDEUTIC_SEMESTERS = new Set(['BA1', 'BA2']);
+
+export const PROPEDEUTIC_REQUIRED_CREDITS = 60;
+export const BACHELOR_CYCLE_REQUIRED_CREDITS = 120;
+
+export interface CycleCredits {
+  propedeuticEarned: number;
+  bachelorCycleEarned: number;
+}
+
+interface BlockCourseSets {
+  /** Every course belonging to at least one block requirement, whether or
+   * not that block is currently passed -- for these, individual grade is
+   * irrelevant to validation. */
+  allBlockCourses: Set<string>;
+  /** Subset of the above whose block is currently passed (all courses
+   * present, weighted average >= 4.00) -- only these validate. */
+  passedBlockCourses: Set<string>;
+}
+
+function blockCourseSets(bachelor: string, entries: SemesterEntry[]): BlockCourseSets {
+  const requirements = requirementsDatabase[bachelor];
+  const allBlockCourses = new Set<string>();
+  const passedBlockCourses = new Set<string>();
+  if (!requirements) return { allBlockCourses, passedBlockCourses };
+
+  const byName = new Map(
+    entries.flatMap(e => e.courses).filter(c => !c.disabled).map(c => [c.name, c]),
+  );
+
+  for (const req of requirements) {
+    if (req.kind !== 'block') continue;
+    req.courses.forEach(name => allBlockCourses.add(name));
+
+    const hasEveryCourse = req.courses.every(name => byName.has(name));
+    if (!hasEveryCourse) continue;
+
+    let weightedSum = 0;
+    let totalCredits = 0;
+    for (const name of req.courses) {
+      const course = byName.get(name)!;
+      weightedSum += course.grade * course.credits;
+      totalCredits += course.credits;
+    }
+    const average = totalCredits > 0 ? weightedSum / totalCredits : null;
+
+    if (average !== null && average >= 4) {
+      req.courses.forEach(name => passedBlockCourses.add(name));
+    }
+  }
+
+  return { allBlockCourses, passedBlockCourses };
+}
+
+export function computeCycleCredits(bachelor: string, entries: SemesterEntry[]): CycleCredits {
+  const { allBlockCourses, passedBlockCourses } = blockCourseSets(bachelor, entries);
+  let propedeuticEarned = 0;
+  let bachelorCycleEarned = 0;
+
+  for (const entry of entries) {
+    const isPropedeutic = PROPEDEUTIC_SEMESTERS.has(entry.semester);
+    for (const course of entry.courses) {
+      if (course.disabled) continue;
+      const validated = allBlockCourses.has(course.name)
+        ? passedBlockCourses.has(course.name)
+        : course.grade >= 4;
+      if (!validated) continue;
+      if (isPropedeutic) propedeuticEarned += course.credits;
+      else bachelorCycleEarned += course.credits;
+    }
+  }
+
+  return { propedeuticEarned, bachelorCycleEarned };
+}
+
 export interface BlocAverage {
   blocName: string;
   average: number | null;
