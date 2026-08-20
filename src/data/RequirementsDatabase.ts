@@ -45,6 +45,17 @@ export interface BlockRequirement {
   /** Every one of these must be present (added, non-disabled) and the
    * credit-weighted average across them must be >= 4.00. */
   courses: string[];
+  /** When true, this block's formal pass/fail status still requires every
+   * course present + weighted average >= 4.00 (unchanged), but each
+   * course's credits count toward the bachelor-cycle credit total on its
+   * own (grade >= 4.00) as soon as it's added, without waiting for the
+   * rest of the block to be complete. Used for "SHS & MGT transversal":
+   * unlike every other block, it's spread one course per semester across
+   * all four bachelor-cycle semesters (BA3-BA6) and identical for every
+   * program, so gating its credits on full completion would mean a
+   * student's SHS credits never count until their very last semester --
+   * see computeCycleCredits() in gradeMath.ts. */
+  individualCreditValidation?: boolean;
 }
 
 export interface GroupRequirement {
@@ -89,6 +100,29 @@ function propedeuticRequirements(bachelor: string): Requirement[] {
   return requirements;
 }
 
+// "SHS et MGT transversal" is identical across every program: 8 credits,
+// one 2-credit SHS course per semester across BA3-BA6, weighted average >=
+// 4.00. It's special-cased with `individualCreditValidation: true` (see
+// BlockRequirement above) because, unlike every other block, its four
+// courses are spread one per semester across the *entire* bachelor cycle
+// rather than clustered in a year or two -- gating its credits on the whole
+// block being complete would mean none of it counts toward a student's
+// credit total until their final semester, even though each SHS course is
+// graded and credited independently in practice.
+function shsRequirement(): Requirement {
+  return {
+    kind: 'block',
+    name: 'SHS & MGT transversal',
+    courses: [
+      "SHS: Bachelor cycle BA3",
+      "SHS: Bachelor cycle BA4",
+      "SHS: Bachelor cycle BA5",
+      "SHS: Bachelor cycle BA6",
+    ],
+    individualCreditValidation: true,
+  };
+}
+
 const requirementsDatabase: Record<string, Requirement[]> = {
   // Sourced from the IN section's "Règlement d'application du contrôle des
   // études" 2025-26 (Art. 6-8): https://www.epfl.ch/education/studies/en/rules-and-procedures/study_plans/
@@ -102,16 +136,7 @@ const requirementsDatabase: Record<string, Requirement[]> = {
     { kind: 'block', name: 'Block C', courses: blocDatabase["Computer Science"]["Block C"] },
     // Art. 8 al. 1: "SHS et MGT transversal" block, 8 credits (four 2-credit
     // SHS courses across BA3-BA6), weighted average >= 4.00.
-    {
-      kind: 'block',
-      name: 'SHS & MGT transversal',
-      courses: [
-        "SHS: Bachelor cycle BA3",
-        "SHS: Bachelor cycle BA4",
-        "SHS: Bachelor cycle BA5",
-        "SHS: Bachelor cycle BA6",
-      ],
-    },
+    shsRequirement(),
     // Art. 8 al. 2: "Physique/Bio" group, 4 credits acquired independently
     // (each course graded >= 4.00 on its own -- no averaging). The smallest
     // course in the pool is already worth 4 credits, so passing any single
@@ -171,16 +196,7 @@ const requirementsDatabase: Record<string, Requirement[]> = {
     },
     // Art. 7 al. 2: "SHS et MGT transversal" bloc, 8 credits, weighted
     // average >= 4.00.
-    {
-      kind: 'block',
-      name: 'SHS & MGT transversal',
-      courses: [
-        "SHS: Bachelor cycle BA3",
-        "SHS: Bachelor cycle BA4",
-        "SHS: Bachelor cycle BA5",
-        "SHS: Bachelor cycle BA6",
-      ],
-    },
+    shsRequirement(),
     // Not modeled: Bloc 3 "Branches théoriques" (3rd year, 28 credits),
     // Bloc 4 "Branches pratiques et projets" (3rd year, 24 credits), and
     // Bloc 5 "Projeter ensemble" (8 credits, spans 2nd+3rd year) -- Art. 6
@@ -243,16 +259,7 @@ const requirementsDatabase: Record<string, Requirement[]> = {
     },
     // Art. 8 al. 2: "SHS et MGT transversal" bloc, 8 credits, weighted
     // average >= 4.00.
-    {
-      kind: 'block',
-      name: 'SHS & MGT transversal',
-      courses: [
-        "SHS: Bachelor cycle BA3",
-        "SHS: Bachelor cycle BA4",
-        "SHS: Bachelor cycle BA5",
-        "SHS: Bachelor cycle BA6",
-      ],
-    },
+    shsRequirement(),
     // Not modeled: Bloc 4 "Branches spécifiques C" (3rd year, 42 credits --
     // Art. 7 al. 1) and Bloc 6 "Branches à option" (6 credits -- Art. 7 al.
     // 3) are both elective pools (every course in this app's "Block 4"
@@ -278,16 +285,7 @@ const requirementsDatabase: Record<string, Requirement[]> = {
     { kind: 'block', name: 'Bloc C', courses: blocDatabase["Communication Systems"]["Block C"] },
     // Art. 8 al. 1: "SHS et MGT transversal" bloc, 8 credits, weighted
     // average >= 4.00.
-    {
-      kind: 'block',
-      name: 'SHS & MGT transversal',
-      courses: [
-        "SHS: Bachelor cycle BA3",
-        "SHS: Bachelor cycle BA4",
-        "SHS: Bachelor cycle BA5",
-        "SHS: Bachelor cycle BA6",
-      ],
-    },
+    shsRequirement(),
     // Not modeled: the "projets" group (8 credits, individually-passed --
     // Art. 7 al. 2, centered on the optional COM-307 research project) and
     // the "options" group (36 credits, individually-passed -- Art. 8 al.
@@ -309,16 +307,7 @@ const requirementsDatabase: Record<string, Requirement[]> = {
     // Art. 9: "SHS et MGT transversal" bloc, 8 credits, weighted average
     // >= 4.00. The only bachelor-cycle requirement precise enough to model
     // for this program right now -- see the comment above for what's missing.
-    {
-      kind: 'block',
-      name: 'SHS & MGT transversal',
-      courses: [
-        "SHS: Bachelor cycle BA3",
-        "SHS: Bachelor cycle BA4",
-        "SHS: Bachelor cycle BA5",
-        "SHS: Bachelor cycle BA6",
-      ],
-    },
+    shsRequirement(),
   ],
 
   // See the "Chemistry" entry above -- same section, same rulebook, same
@@ -326,16 +315,7 @@ const requirementsDatabase: Record<string, Requirement[]> = {
   // fixed course list for either program with the data available here).
   "Chemical Engineering": [
     ...propedeuticRequirements("Chemical Engineering"),
-    {
-      kind: 'block',
-      name: 'SHS & MGT transversal',
-      courses: [
-        "SHS: Bachelor cycle BA3",
-        "SHS: Bachelor cycle BA4",
-        "SHS: Bachelor cycle BA5",
-        "SHS: Bachelor cycle BA6",
-      ],
-    },
+    shsRequirement(),
   ],
 
   // Sourced from the EL section's rulebook 2025-26 (Art. 5-8):
@@ -350,16 +330,7 @@ const requirementsDatabase: Record<string, Requirement[]> = {
     { kind: 'block', name: 'Bloc 3 (Tronc commun)', courses: blocDatabase["Electrical and Electronics Engineering"]["Block 3"] },
     // Art. 8: Bloc 5 "SHS et MGT transversal", 8 credits (4 in 2nd year, 4
     // in 3rd year), weighted average >= 4.00.
-    {
-      kind: 'block',
-      name: 'SHS & MGT transversal',
-      courses: [
-        "SHS: Bachelor cycle BA3",
-        "SHS: Bachelor cycle BA4",
-        "SHS: Bachelor cycle BA5",
-        "SHS: Bachelor cycle BA6",
-      ],
-    },
+    shsRequirement(),
     // Not modeled: Bloc 1 "Sciences de base" (2nd year, 27 credits -- Art.
     // 6 al. 1) -- the most plausible course list (this app's "Block 1"
     // bloc) sums to only 25 credits, a 2-credit gap that couldn't be
@@ -385,16 +356,7 @@ const requirementsDatabase: Record<string, Requirement[]> = {
     { kind: 'block', name: "Bloc 5 (Sciences de l'ingénieur II)", courses: blocDatabase["Environmental Sciences and Engineering"]["Block 5"] },
     // Art. 8 al. 2: "SHS et MGT transversal" bloc, 8 credits, weighted
     // average >= 4.00.
-    {
-      kind: 'block',
-      name: 'SHS & MGT transversal',
-      courses: [
-        "SHS: Bachelor cycle BA3",
-        "SHS: Bachelor cycle BA4",
-        "SHS: Bachelor cycle BA5",
-        "SHS: Bachelor cycle BA6",
-      ],
-    },
+    shsRequirement(),
     // Not modeled: Bloc 1 "Sciences de base I" (2nd year, 17 credits --
     // Art. 6 al. 1) and Bloc 4 "Sciences de base et de l'environnement II"
     // (3rd year, 22 credits -- Art. 7 al. 1) -- the most plausible course
@@ -415,16 +377,7 @@ const requirementsDatabase: Record<string, Requirement[]> = {
     { kind: 'block', name: 'Bloc 2 (Sciences du vivant et informatique)', courses: blocDatabase["Life Sciences Engineering"]["Block 2"] },
     // Art. 9: "SHS et MGT transversal" bloc, 8 credits, weighted average
     // >= 4.00.
-    {
-      kind: 'block',
-      name: 'SHS & MGT transversal',
-      courses: [
-        "SHS: Bachelor cycle BA3",
-        "SHS: Bachelor cycle BA4",
-        "SHS: Bachelor cycle BA5",
-        "SHS: Bachelor cycle BA6",
-      ],
-    },
+    shsRequirement(),
     // Not modeled: Bloc 1 "Mathématiques et physique" (2nd year, 30
     // credits -- Art. 7 al. 1) -- the most plausible course list (this
     // app's "Block 1" bloc) sums to only 28 credits, a 2-credit gap that
@@ -446,16 +399,7 @@ const requirementsDatabase: Record<string, Requirement[]> = {
     { kind: 'block', name: 'Bloc 2 (Bases de la science des matériaux)', courses: blocDatabase["Materials Science and Engineering"]["Block 2"] },
     // Art. 8: "SHS et MGT transversal" bloc, 8 credits, weighted average
     // >= 4.00.
-    {
-      kind: 'block',
-      name: 'SHS & MGT transversal',
-      courses: [
-        "SHS: Bachelor cycle BA3",
-        "SHS: Bachelor cycle BA4",
-        "SHS: Bachelor cycle BA5",
-        "SHS: Bachelor cycle BA6",
-      ],
-    },
+    shsRequirement(),
     // Not modeled: Bloc 1 "Sciences de base" (2nd year, 37 credits -- Art.
     // 6 al. 1) -- the most plausible course list (this app's "Block 1"
     // bloc) sums to only 35 credits, a 2-credit gap that couldn't be
@@ -474,16 +418,7 @@ const requirementsDatabase: Record<string, Requirement[]> = {
     { kind: 'block', name: 'Bloc 2', courses: blocDatabase["Mechanical Engineering"]["Block 2"] },
     // Art. 9: Bloc 6 "SHS et MGT transversal", 8 credits, weighted average
     // >= 4.00.
-    {
-      kind: 'block',
-      name: 'SHS & MGT transversal',
-      courses: [
-        "SHS: Bachelor cycle BA3",
-        "SHS: Bachelor cycle BA4",
-        "SHS: Bachelor cycle BA5",
-        "SHS: Bachelor cycle BA6",
-      ],
-    },
+    shsRequirement(),
     // Not modeled: Bloc 1 (2nd year, 33 credits -- Art. 6 al. 1) -- the
     // most plausible course list (this app's "Block 1" bloc) sums to only
     // 32 credits, a 1-credit gap that couldn't be resolved from the data

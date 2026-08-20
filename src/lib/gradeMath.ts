@@ -42,6 +42,16 @@ export function computeAverageForCourses(courses: CourseWithGrade[]): number | n
 // block it belongs to hasn't cleared as a whole. Group requirements get no
 // such treatment: they already require each course to individually clear
 // 4.00, with no compensation (or entanglement) between courses in the pool.
+//
+// One block is the exception: "SHS & MGT transversal" (see
+// RequirementsDatabase.ts's `individualCreditValidation` flag) is spread one
+// course per semester across the entire bachelor cycle rather than
+// clustered like every other block, so it's opted out of the
+// all-or-nothing treatment above -- each of its courses validates its own
+// credits individually (grade >= 4.00), same as an unblocked course, even
+// while the block as a whole remains incomplete or unpassed. The block's
+// own formal pass/fail status (shown as its checkmark/average elsewhere)
+// still requires full completion + weighted average >= 4.00, unchanged.
 const PROPEDEUTIC_SEMESTERS = new Set(['BA1', 'BA2']);
 
 export const PROPEDEUTIC_REQUIRED_CREDITS = 60;
@@ -75,6 +85,17 @@ function blockCourseSets(bachelor: string, entries: SemesterEntry[]): BlockCours
   for (const req of requirements) {
     if (req.kind !== 'block') continue;
     req.courses.forEach(name => allBlockCourses.add(name));
+
+    // SHS-style blocks: each course's credits validate on its own
+    // (grade >= 4.00) without waiting for the rest of the block to be
+    // complete -- see BlockRequirement.individualCreditValidation.
+    if (req.individualCreditValidation) {
+      for (const name of req.courses) {
+        const course = byName.get(name);
+        if (course && course.grade >= 4) passedBlockCourses.add(name);
+      }
+      continue;
+    }
 
     const hasEveryCourse = req.courses.every(name => byName.has(name));
     if (!hasEveryCourse) continue;
