@@ -28,6 +28,7 @@ npm install
 npm run dev      # dev server at http://localhost:5173
 npm run build    # type-check and production build
 npm run lint     # ESLint
+npm test         # unit tests (Vitest)
 ```
 
 Create `.env.local` (gitignored) at the project root:

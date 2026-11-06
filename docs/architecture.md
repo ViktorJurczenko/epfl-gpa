@@ -35,6 +35,7 @@ Calculator ──edits──► SemesterEntry[]  (React state in App.tsx)
 | `src/services/` | `supabaseClient.ts` (the single Supabase client, reads `.env.local`), `database.types.ts` (generated from the schema). |
 | `src/styles/` | `global.css` (light/dark variables on `[data-bs-theme]`), `gradeTier.css`. |
 | `supabase/migrations/` | The database schema and security rules as SQL. |
+| `tests/` | Vitest unit tests, mirroring `src/` (see Tests below). |
 
 ## State
 
@@ -75,6 +76,10 @@ Sources: EPFL's [Bachelor cycle requirements](https://www.epfl.ch/education/stud
 ## Persistence
 
 Guests: nothing is saved (only the theme and language, in `localStorage`). Signed-in users: see [`database.md`](database.md#how-the-app-uses-it).
+
+## Tests
+
+Unit tests use Vitest, which reuses `vite.config.ts`, so tests import the code exactly as the app does. Tests live in `tests/`, which mirrors `src/` (`tests/lib/gradeMath.test.ts` tests `src/lib/gradeMath.ts`) and is type-checked by `npm run build` through `tsconfig.app.json`. Each test file imports `describe`, `it` and `expect` from `vitest` explicitly. Tests cover the pure logic in `src/lib/` through its exported functions, with expected values computed by hand in a comment. `npm test` runs them once; `npx vitest` re-runs them on every save.
 
 ## Translations
 

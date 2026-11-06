@@ -12,17 +12,18 @@ What is being worked on and what comes next. Finished workstreams move to `.clau
 
 | Workstream | Status | Next step |
 |---|---|---|
-| [Tests for the grade logic](#tests-for-the-grade-logic) | active | Add Vitest |
+| [Tests for the grade logic](#tests-for-the-grade-logic) | active | Test `gradeMath.ts` |
 | [Database review and hardening](#database-review-and-hardening) | active | Stop-gap: don't report a failed save as saved |
 | [Modularity](#modularity) | active | Persistence behind a repository |
 | [Catalog as data](#catalog-as-data) | backlog | Decide the format with the user |
 | [Code comments](#code-comments) | backlog | Trim the narrative comments |
+| [Dependency security updates](#dependency-security-updates) | backlog | Run `npm audit fix` |
 
 ### Order of work
 
 Across workstreams, in the order to do them. The reasons: tests before any refactor; the real-data-loss risk before anything cosmetic; the three design decisions before the work that depends on them; the repository before the redesign, so the redesign swaps one implementation.
 
-1. Add Vitest, then test `gradeMath.ts` (*Tests*).
+1. Test `gradeMath.ts` (*Tests*).
 2. Stop-gap: don't report a failed save as saved (*Database*).
 3. Confirm before changing program wipes the semesters; surface scenario write failures (*Database*).
 4. One hardening migration: lock down `rls_auto_enable` and the leftover grants, fix the policy performance warnings and the missing index (*Database*).
@@ -31,7 +32,7 @@ Across workstreams, in the order to do them. The reasons: tests before any refac
 7. Persistence behind a repository (*Modularity*).
 8. Catalog as data: course codes and conversion, catalog integrity test, stale comment (*Catalog*, *Tests*).
 9. Stored-data redesign: safe sync, migrate the existing rows, regenerate the types (*Database*).
-10. The rest: remaining *Tests* and *Modularity* steps, *Code comments*, then 2026-27 data.
+10. The rest: remaining *Tests* and *Modularity* steps, *Code comments*, *Dependency security updates*, then 2026-27 data.
 
 ## Active
 
@@ -65,8 +66,7 @@ Across workstreams, in the order to do them. The reasons: tests before any refac
 
 **Goal:** the grade and credit rules are the core of the app and have no tests. Add Vitest (Vite's test runner) and test `src/lib/` through its public functions against hand-computed EPFL cases, so the coming refactors can be checked. While reading the code, a few rule behaviours turned up that may be wrong: they are listed as decisions, not fixed silently.
 
-- [ ] Add Vitest
-  `npm install -D vitest`, an `npm test` script, a first test file; add `npm test` to CLAUDE.md's done bar.
+- [x] Add Vitest
 - [ ] Test `gradeMath.ts`
   Weighted averages (disabled courses, empty input, 3-decimal rounding); a block passed by compensation, failed, and incomplete; the SHS block's individual validation; groups below, at and above their credit target; the cycle credits per semester.
 - [ ] Test `fuzzyMatch.ts` and `scenarios.ts`
@@ -121,3 +121,15 @@ Across workstreams, in the order to do them. The reasons: tests before any refac
 - [ ] Trim the narrative comments
   Starting with `App.tsx`, `Calculator.tsx`, `gradeMath.ts` and `RequirementsDatabase.ts`; point to the docs instead of repeating them.
 - [ ] A short header comment for every module that lacks one
+
+### Dependency security updates
+
+**Goal:** `npm audit` reports 18 known vulnerabilities (1 low, 9 moderate, 8 high) in the installed packages, all of them already present before Vitest was added (checked against the previous lockfile on 2026-11-06). They are in development tools, not in the code shipped to the site: Vite's dev server and its `launch-editor` (Windows command-execution and file-access issues, relevant while `npm run dev` runs), `zod` under `eslint-plugin-react-hooks`, and Babel, PostCSS, `minimatch`, `brace-expansion`, `js-yaml`, `nanoid` and others. All 8 high and the low one have a fix within the allowed version ranges. 6 moderate ones in the `typescript-eslint` chain (via `minimatch`) don't: npm's only offer is `--force`, which would *downgrade* `typescript-eslint` from 8.58 to 8.36.
+
+**Done so far:** nothing.
+
+**Next:**
+- [ ] Run `npm audit fix`
+  Without `--force`, so only versions allowed by `package.json`'s ranges are installed (no breaking upgrades). Then check what `npm audit` still reports, check that `npm run build`, `npm run lint` and `npm test` still pass, and try `npm run dev` once.
+- [ ] Resolve the `typescript-eslint` chain
+  Not with `--force`. Check whether a newer `typescript-eslint` has fixed its `minimatch` range. If not, decide with the user between an `overrides` entry in `package.json` (forces a patched `minimatch` version) and accepting a lint-only, moderate risk until upstream fixes it.

@@ -6,13 +6,13 @@ Guidance for agents working in this repository. How the code is organized lives 
 
 A web app for EPFL Bachelor students: pick a program, add semesters (BA1-BA6), enter grades, and see the ECTS-weighted average per semester, per bloc and overall, credit progress per cycle (60 propedeutic, 120 Bachelor cycle), and the formal block/group pass requirements. Users can save "what-if" scenarios. Guests keep everything in memory; signed-in users (`@epfl.ch` accounts) sync to Supabase.
 
-- **Stack:** React 19, TypeScript, Vite, Bootstrap 5, Supabase (auth + Postgres). No router, no state library, no test framework yet.
-- **Commands:** `npm run dev` (dev server), `npm run build` (type-check + build), `npm run lint` (ESLint).
+- **Stack:** React 19, TypeScript, Vite, Bootstrap 5, Supabase (auth + Postgres). Vitest for tests. No router, no state library.
+- **Commands:** `npm run dev` (dev server), `npm run build` (type-check + build), `npm run lint` (ESLint), `npm test` (Vitest, runs once).
 - **Env:** `.env.local` (gitignored) holds `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`.
 - **Supabase:** project `EPFL GPA Calculator`, ref `buininrpmmdpljdwlyri` (free tier: it pauses after inactivity and must be restored before the app or any MCP query works). Schema and RLS policies are versioned in `supabase/migrations/`.
 - **Deploy:** Vercel builds the `production` branch. Remotes: `github` (GitHub) and `origin` (EPFL GitLab).
 
-Layout: `src/pages/` (full screens), `src/components/` (with `ui/` primitives), `src/lib/` (pure logic: grade math, i18n, scenarios, types), `src/data/` (the hand-written EPFL catalog, 2025-26), `src/services/` (Supabase client and generated types).
+Layout: `src/pages/` (full screens), `src/components/` (with `ui/` primitives), `src/lib/` (pure logic: grade math, i18n, scenarios, types), `src/data/` (the hand-written EPFL catalog, 2025-26), `src/services/` (Supabase client and generated types), `tests/` (Vitest tests, mirroring `src/`).
 
 ## How to work here
 
@@ -25,7 +25,7 @@ Layout: `src/pages/` (full screens), `src/components/` (with `ui/` primitives), 
   - Types: feat, fix, refactor, perf, test, docs, style, chore.
   - Scopes: calc, data, db, auth, ui, i18n, docs, tooling.
   - Work on `main`; `production` is what Vercel deploys, so merge into it only when asked. Print the full commit message and wait for explicit confirmation before `git commit`. Push only when asked.
-- **Done bar.** A change is done only when `npm run build` and `npm run lint` are clean, new logic has tests once the test setup exists (see PLAN.md), the living docs are updated, and the change has been reviewed with the user.
+- **Done bar.** A change is done only when `npm run build`, `npm run lint` and `npm test` are clean, new logic in `src/lib/` has tests, the living docs are updated, and the change has been reviewed with the user.
 
 ## Conventions
 
