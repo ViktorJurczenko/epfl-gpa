@@ -1,0 +1,90 @@
+# Architecture
+
+How the code is organized, how data flows through it, and the EPFL rules it implements. For the database, see [`database.md`](database.md). For what is planned to change, see [`.claude/PLAN.md`](../.claude/PLAN.md).
+
+## Overview
+
+A single-page React app with no router and no backend code of its own. Everything runs in the browser. Supabase provides accounts and storage for signed-in users.
+
+```
+src/data/  (EPFL catalog, static TS)
+    │  course lists, blocs, requirements
+    ▼
+Calculator ──edits──► SemesterEntry[]  (React state in App.tsx)
+    │                      │
+    │                      ├──► src/lib/gradeMath.ts  (averages, credits, requirements)
+    │                      │          │
+    │                      │          ▼
+    │                      │    SummaryBar, BlocPanel, semester cards, scenario list
+    │                      │
+    │                      └──► Supabase (signed-in only; debounced sync in App.tsx)
+```
+
+## Folders
+
+| Path | Role |
+|---|---|
+| `src/main.tsx` | Mounts `App` and imports the Bootstrap CSS and `global.css`. |
+| `src/App.tsx` | Everything app-wide: the auth state, the "page" state (`home` / `auth` / `calculator` / `scenario`), the main calculation and the scenario draft state, every Supabase read and write, the theme, and the saved-scenarios list rendering. |
+| `src/pages/` | Full screens: `HomePage` (guest or account entry), `AuthPage` (sign in / sign up). |
+| `src/components/Calculator.tsx` | The program picker, the semester adder and the semester cards with their courses. It is *controlled*: it owns no grade data, only receives `semesterEntries` and a setter, so the same component edits either the main calculation or a scenario draft. |
+| `src/components/` (others) | `SummaryBar` (semester count, cycle credits, overall average), `BlocPanel` (bloc averages and requirement status chips), `SemesterAdder`, `ScenarioNameModal`, `NewScenarioMenu` / `NewScenarioButtons`, `SettingsModal` (theme and language toggles). |
+| `src/components/ui/` | Generic pieces with no EPFL knowledge: `Button`, `AutoCompleteField` (fuzzy search combobox), `IncrementField` (grade stepper, 1.00-6.00 by 0.25, click to type), `ToggleCourseButton`, `SettingsButton` (gear that opens `SettingsModal`: theme and language), `Icons`. |
+| `src/lib/` | Logic with no UI: `gradeMath.ts` (all grade/credit rules), `gradeTier.ts` (grade → colour), `fuzzyMatch.ts`, `scenarios.ts` (the `Scenario` type, ids, default names), `types.ts` (`CourseWithGrade`, `SemesterEntry`), `i18n.tsx` (EN/FR dictionary + `useTranslation`). |
+| `src/data/` | The EPFL catalog, hand-written from the 2025-26 study plans: `BachelorDatabase.tsx`, `BlocDatabase.ts`, `RequirementsDatabase.ts` (below). |
+| `src/services/` | `supabaseClient.ts` (the single Supabase client, reads `.env.local`), `database.types.ts` (generated from the schema). |
+| `src/styles/` | `global.css` (light/dark variables on `[data-bs-theme]`), `gradeTier.css`. |
+| `supabase/migrations/` | The database schema and security rules as SQL. |
+
+## State
+
+All state lives in `App.tsx`'s `AppContent` as `useState`:
+- `user` (Supabase session user, or null),
+- `page`: which screen is shown (a page change is a re-render, not a URL change, so the browser's back button leaves the site),
+- `selectedBachelor` + `semesterEntries`: the main calculation,
+- `scenarios`: the saved scenarios,
+- `draftBachelor` + `draftEntries` + `editingScenarioId`: the scenario being created or edited,
+- `theme` (and `language` in `LanguageProvider`), both saved in `localStorage`.
+
+Updates are immutable: handlers in `Calculator.tsx` build new arrays and objects instead of changing them in place. This matters because "duplicate current as scenario" shares the main state's array with the draft.
+
+A `SemesterEntry` is `{bachelor, semester, courses: CourseWithGrade[]}`, and a `CourseWithGrade` is the catalog's `{name, credits, optional?}` plus `grade` and `disabled`. This same shape is what gets stored in the database.
+
+## The catalog (`src/data/`)
+
+- **`BachelorDatabase.tsx`**: program → semester (`BA1`-`BA6`) → courses. Credits come from one shared `courseCredits` table keyed by course name, and the `c(name, opts)` helper builds each entry. It throws at import time if a name has no credits, and `{credits}` overrides it where two programs share a name but not a course code. `{optional: true}` marks electives: they are not loaded with the semester but offered in its search field. 14 programs.
+- **`BlocDatabase.ts`**: program → bloc name → course names, for the informational bloc averages. Mathematics, Microengineering and Physics have no blocs.
+- **`RequirementsDatabase.ts`**: the formal pass rules per program, as `block` or `group` requirements (below). Only the ones whose course list matches the rulebook's credit total exactly are modeled; each program's entry has comments listing what is left out and why. 11 programs (none for Mathematics, Microengineering, Physics).
+
+The three files are linked only by exact course names.
+
+## The rules, as implemented
+
+All in `src/lib/gradeMath.ts`. A course counts only if it is added and not disabled.
+
+- **Averages** (semester, overall, bloc, scenario): credit-weighted, rounded to 3 decimals, `null` when nothing counts.
+- **Block requirement**: passed when every course of the block is present and the block's weighted average is >= 4.00. Compensation applies: a passed block validates all of its credits, including courses below 4.00. An unpassed or incomplete block validates none of them.
+- **Group requirement**: passed when the courses individually graded >= 4.00 add up to the required credits. No compensation.
+- **SHS & MGT transversal** is a block with `individualCreditValidation`: its pass status follows the block rule, but each SHS course's credits count on their own as soon as it is >= 4.00, because it is spread one course per semester over BA3-BA6.
+- **Propedeutic requirements** (Bloc 1, Bloc 2) are generated from `BlocDatabase.ts`'s `Propedeutics Block 1/2` for each program that has requirements modeled.
+- **Cycle credits**: credits validated in BA1-BA2 count toward 60 (propedeutic), BA3-BA6 toward 120 (Bachelor cycle). A course outside every block validates its own credits at >= 4.00.
+- **Elective lookback**: a BA5 card's search also offers every BA3 course, and BA6 every BA4 course (`ELECTIVE_LOOKBACK_SEMESTER` in `Calculator.tsx`), since those semesters run in the same season. A course already added anywhere in the program isn't offered again.
+
+Sources: EPFL's [Bachelor cycle requirements](https://www.epfl.ch/education/studies/en/rules-and-procedures/pass-conditions/requirements-passing-bachelor-cycle/), [propedeutic pass](https://www.epfl.ch/education/studies/en/rules-and-procedures/pass-conditions/propedeutical-pass/), and each section's rulebook linked from the [study plans page](https://www.epfl.ch/education/studies/en/rules-and-procedures/study_plans/).
+
+## Persistence
+
+Guests: nothing is saved (only the theme and language, in `localStorage`). Signed-in users: see [`database.md`](database.md#how-the-app-uses-it).
+
+## Translations
+
+`src/lib/i18n.tsx` holds one flat `key → string` dictionary per language (`en`, `fr`). Components call `const { t } = useTranslation()` and `t('calc.average')`; `{name}` placeholders are filled with `t(key, { name })`. The TypeScript type of the keys comes from the `en` dictionary, so a typo in a key is a compile error. Catalog names (programs, courses, blocs) are not translated.
+
+## Hardcoded parts
+
+These are the places that make the app rigid today. Each is a step under "Modularity" or "Catalog as data" in `.claude/PLAN.md`.
+- The catalog is TypeScript code pinned to one academic year (2025-26), so a new year means editing code.
+- Semesters `BA1`-`BA6` (`Calculator.tsx`), the lookback pairs (`Calculator.tsx`), the propedeutic semesters and the 60/120 thresholds (`gradeMath.ts`).
+- Course identity is the display name, in the catalog and in saved user data.
+- `App.tsx` combines auth, navigation, persistence and rendering; navigation has no URLs.
+- New courses default to grade 4.00, which counts as passed.

@@ -1,0 +1,44 @@
+# CLAUDE.md
+
+Guidance for agents working in this repository. How the code is organized lives in `docs/architecture.md`, the database in `docs/database.md`; read the part you need there before changing a module.
+
+## The project
+
+A web app for EPFL Bachelor students: pick a program, add semesters (BA1-BA6), enter grades, and see the ECTS-weighted average per semester, per bloc and overall, credit progress per cycle (60 propedeutic, 120 Bachelor cycle), and the formal block/group pass requirements. Users can save "what-if" scenarios. Guests keep everything in memory; signed-in users (`@epfl.ch` accounts) sync to Supabase.
+
+- **Stack:** React 19, TypeScript, Vite, Bootstrap 5, Supabase (auth + Postgres). No router, no state library, no test framework yet.
+- **Commands:** `npm run dev` (dev server), `npm run build` (type-check + build), `npm run lint` (ESLint).
+- **Env:** `.env.local` (gitignored) holds `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`.
+- **Supabase:** project `EPFL GPA Calculator`, ref `buininrpmmdpljdwlyri` (free tier: it pauses after inactivity and must be restored before the app or any MCP query works). Schema and RLS policies are versioned in `supabase/migrations/`.
+- **Deploy:** Vercel builds the `production` branch. Remotes: `github` (GitHub) and `origin` (EPFL GitLab).
+
+Layout: `src/pages/` (full screens), `src/components/` (with `ui/` primitives), `src/lib/` (pure logic: grade math, i18n, scenarios, types), `src/data/` (the hand-written EPFL catalog, 2025-26), `src/services/` (Supabase client and generated types).
+
+## How to work here
+
+- **Plan first.** Before a new feature or fix, add an entry to `.claude/PLAN.md`, the roadmap. Its header gives the format. The code was largely written in an earlier tool and is not assumed correct: verify behaviour against the code and EPFL's rules before building on it.
+- **Explain as you go.** The user is learning web development, Supabase and SQL. Say what you are about to do and why, show every SQL query with a one-line explanation, and explain a concept (RLS, migration, upsert, ...) the first time it comes up.
+- **Keep the living docs up to date in the same change.** A change is not done while one of them disagrees with the code: `.claude/PLAN.md` (tick steps, archive finished workstreams to `.claude/PLAN_ARCHIVE.md`), `README.md`, `docs/architecture.md`, `docs/database.md`.
+- **Database changes** go through a new file in `supabase/migrations/` (never edited in the dashboard alone), applied with the Supabase MCP `apply_migration`, followed by regenerating `src/services/database.types.ts` (`generate_typescript_types`). Run `get_advisors` (security and performance) after every schema change. Show the SQL and get explicit confirmation before applying anything to the live project: it holds real users' data.
+- **Git.**
+  - Conventional Commits: `type(scope): description`, lowercase, imperative, subject <= 50 characters, body on why.
+  - Types: feat, fix, refactor, perf, test, docs, style, chore.
+  - Scopes: calc, data, db, auth, ui, i18n, docs, tooling.
+  - Work on `main`; `production` is what Vercel deploys, so merge into it only when asked. Print the full commit message and wait for explicit confirmation before `git commit`. Push only when asked.
+- **Done bar.** A change is done only when `npm run build` and `npm run lint` are clean, new logic has tests once the test setup exists (see PLAN.md), the living docs are updated, and the change has been reviewed with the user.
+
+## Conventions
+
+- Every UI string goes through `t()` from `src/lib/i18n.tsx`, with both `en` and `fr` keys. Catalog data (program, course, bloc names) is not translated.
+- State updates are immutable: map/filter to new arrays and objects, never mutate entries in place (saved scenarios share array references with the main state).
+- Grade and credit rules are pure functions in `src/lib/`, not inside components.
+- Catalog courses are identified by their exact display name across `BachelorDatabase.tsx`, `BlocDatabase.ts` and `RequirementsDatabase.ts`; a rename must be made in all three.
+- Comments explain why, not what.
+
+## Where to read more
+
+- `docs/architecture.md`: modules, data flow, the EPFL grade/credit rules as implemented, and the hardcoded parts.
+- `docs/database.md`: tables, RLS, how to change the schema, practice queries.
+- `supabase/migrations/`: the schema as SQL.
+- `.claude/PLAN.md`: what is being worked on and the known problems.
+- `README.md`: usage and deployment.
