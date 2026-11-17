@@ -27,6 +27,7 @@ interface ButtonProps {
   style?: CSSProperties;
   ariaLabel?: string;
   type?: 'button' | 'submit';
+  autoFocus?: boolean;
 }
 
 function Button({
@@ -39,6 +40,7 @@ function Button({
   style,
   ariaLabel,
   type = 'button',
+  autoFocus = false,
 }: ButtonProps) {
   const classes = ['btn', `btn-${variant}`, size ? `btn-${size}` : '', className]
     .filter(Boolean)
@@ -52,6 +54,7 @@ function Button({
       onClick={onClick}
       disabled={disabled}
       aria-label={ariaLabel}
+      autoFocus={autoFocus}
       // Reuse ariaLabel as a native hover tooltip -- most buttons in this app
       // are icon-only (trash, edit, +/-, eye), so this is what tells a
       // hovering user what the icon does without adding a visible label.

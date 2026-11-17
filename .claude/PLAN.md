@@ -13,7 +13,7 @@ What is being worked on and what comes next. Finished workstreams move to `.clau
 | Workstream | Status | Next step |
 |---|---|---|
 | [Tests for the grade logic](#tests-for-the-grade-logic) | active | Test `gradeMath.ts` |
-| [Database review and hardening](#database-review-and-hardening) | active | Confirm before changing program wipes the semesters |
+| [Database review and hardening](#database-review-and-hardening) | active | Lock down `rls_auto_enable` and the leftover `anon` grants |
 | [Modularity](#modularity) | active | Persistence behind a repository |
 | [CI/CD](#cicd) | backlog | Decide the CI host and the release flow with the user |
 | [Catalog as data](#catalog-as-data) | backlog | Decide the format with the user |
@@ -25,15 +25,14 @@ What is being worked on and what comes next. Finished workstreams move to `.clau
 Across workstreams, in the order to do them. The reasons: tests before any refactor; the real-data-loss risk before anything cosmetic; CI before the refactors and the first new migration, so every later change is checked automatically; the three design decisions before the work that depends on them; the repository before the redesign, so the redesign swaps one implementation.
 
 1. Test `gradeMath.ts` (*Tests*).
-2. Confirm before changing program wipes the semesters; surface scenario write failures (*Database*).
-3. CI/CD: decide the host and release flow, pin Node, the check workflow, gate `production` on it, the migration check (*CI/CD*).
-4. One hardening migration: lock down `rls_auto_enable` and the leftover grants, fix the policy performance warnings and the missing index (*Database*).
-5. Enforce `@epfl.ch` on the server; enable leaked-password protection (*Database*).
-6. Decision session with the user: catalog format (*Catalog*), stored-data design (*Database*), what an ungraded course is (*Tests*).
-7. Persistence behind a repository (*Modularity*).
-8. Catalog as data: course codes and conversion, catalog integrity test, stale comment (*Catalog*, *Tests*).
-9. Stored-data redesign: safe sync, migrate the existing rows, regenerate the types (*Database*).
-10. The rest: remaining *Tests* and *Modularity* steps, *Code comments*, *Dependency security updates* (then Dependabot and the audit gate, *CI/CD*), then 2026-27 data.
+2. CI/CD: decide the host and release flow, pin Node, the check workflow, gate `production` on it, the migration check (*CI/CD*).
+3. One hardening migration: lock down `rls_auto_enable` and the leftover grants, fix the policy performance warnings and the missing index (*Database*).
+4. Enforce `@epfl.ch` on the server; enable leaked-password protection (*Database*).
+5. Decision session with the user: catalog format (*Catalog*), stored-data design (*Database*), what an ungraded course is (*Tests*).
+6. Persistence behind a repository (*Modularity*).
+7. Catalog as data: course codes and conversion, catalog integrity test, stale comment (*Catalog*, *Tests*).
+8. Stored-data redesign: safe sync, migrate the existing rows, regenerate the types (*Database*).
+9. The rest: remaining *Tests* and *Modularity* steps, *Code comments*, *Dependency security updates* (then Dependabot and the audit gate, *CI/CD*), then 2026-27 data.
 
 ## Active
 
@@ -55,10 +54,8 @@ Across workstreams, in the order to do them. The reasons: tests before any refac
 - [x] Stop-gap: don't report a failed save as saved
 - [ ] Make the main-calculation sync safe
   `src/App.tsx:178` deletes all of the user's rows, then inserts the current state. These are two separate requests with no transaction (a transaction would make them succeed or fail together): if the insert fails after the delete, the user's data is gone. The insert's error is ignored, "Saved" is shown even on failure, and two open tabs overwrite each other. Replace with an upsert (insert-or-update by key) of the changed rows plus deletes of the removed ones, or one Postgres function doing both in a transaction, according to the design above. Show a real error state.
-- [ ] Confirm before changing program wipes the semesters
-  `handleSelectBachelor` (`src/components/Calculator.tsx:102`) empties every semester when another program is picked, with no confirmation, and the sync then deletes them from the database.
-- [ ] Surface scenario write failures
-  Saving, overwriting and deleting a scenario (`src/App.tsx:252-313`) update the screen first and only `console.error` on failure, so the screen and the database can silently disagree. Roll back or retry, and tell the user.
+- [x] Confirm before changing program wipes the semesters
+- [x] Surface scenario write failures
 - [ ] Migrate the existing rows and regenerate the types
   A migration converting the 10 + 3 existing rows to the new design, verified by counting courses before and after, then `generate_typescript_types`.
 

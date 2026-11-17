@@ -5,6 +5,7 @@ import IncrementField from './ui/IncrementField';
 import Button from './ui/Button';
 import ToggleCourseButton from './ui/ToggleCourseButton';
 import SummaryBar from './SummaryBar';
+import ConfirmModal from './ConfirmModal';
 import BlocPanel from './BlocPanel';
 import bachelorDatabase from '../data/BachelorDatabase';
 import type { Course } from '../data/BachelorDatabase';
@@ -49,6 +50,9 @@ function Calculator({ selectedBachelor, setSelectedBachelor, semesterEntries, se
   // When false (default), show the compact "Program: X [Change]" row if a
   // bachelor is already selected. When true, expand the full search picker.
   const [changingBachelor, setChangingBachelor] = useState(false);
+  // A program picked while semesters exist, waiting for the user to confirm
+  // that switching may wipe them.
+  const [pendingBachelor, setPendingBachelor] = useState<string | null>(null);
 
   // Derived from semesterEntries instead of tracked as its own state, so
   // every handler below only has to update semesterEntries -- this always
@@ -98,13 +102,22 @@ function Calculator({ selectedBachelor, setSelectedBachelor, semesterEntries, se
 
   // Select a Bachelor. Switching to a different Bachelor clears every
   // semester added so far -- mixing semesters from two programs doesn't
-  // make sense, so changing program starts fresh.
-  const handleSelectBachelor = (bachelor: string) => {
+  // make sense, so changing program starts fresh. For signed-in users the
+  // sync then deletes those rows, so ask first when there is something to lose.
+  const applySelectBachelor = (bachelor: string) => {
     if (bachelor !== selectedBachelor) {
       setSemesterEntries([]);
     }
     setSelectedBachelor(bachelor);
     setChangingBachelor(false); // Collapse the picker once a choice is made
+  };
+
+  const handleSelectBachelor = (bachelor: string) => {
+    if (bachelor !== selectedBachelor && semesterEntries.length > 0) {
+      setPendingBachelor(bachelor);
+      return;
+    }
+    applySelectBachelor(bachelor);
   };
 
   // Add a semester (BA1-BA6) for the currently selected Bachelor via its "+"
@@ -214,6 +227,26 @@ function Calculator({ selectedBachelor, setSelectedBachelor, semesterEntries, se
 
   return (
     <>
+      {pendingBachelor !== null && (
+        <ConfirmModal
+          title={t('calc.confirmChangeTitle')}
+          message={t('calc.confirmChangeMessage', {
+            count: semesterEntries.length,
+            current: selectedBachelor,
+            next: pendingBachelor,
+          })}
+          confirmLabel={t('calc.confirmChangeConfirm')}
+          cancelLabel={t('calc.cancel')}
+          onConfirm={() => {
+            applySelectBachelor(pendingBachelor);
+            setPendingBachelor(null);
+          }}
+          onCancel={() => {
+            setPendingBachelor(null);
+            setChangingBachelor(false);
+          }}
+        />
+      )}
       <SummaryBar
         semesterCount={semesterEntries.length}
         cycleCredits={cycleCredits}

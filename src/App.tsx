@@ -223,6 +223,9 @@ function AppContent() {
   // The id of the scenario being edited, or null when starting a new draft.
   const [editingScenarioId, setEditingScenarioId] = useState<string | null>(null);
   const [showSaveModal, setShowSaveModal] = useState(false);
+  // The last scenario write that failed, shown above the list. `retry` is set
+  // when the scenario is only on screen and sending it again can fix that.
+  const [scenarioError, setScenarioError] = useState<{ message: string; retry: (() => void) | null } | null>(null);
 
   // -- Scenario handlers ---------------------------------------------------
 
@@ -261,13 +264,18 @@ function AppContent() {
     setPage('calculator');
   };
 
+  // Scenario writes update the screen first and the database after. On a
+  // failure the user is told: a failed delete puts the scenario back (the
+  // database still has it); a failed save keeps it on screen, with a retry,
+  // so the user's work isn't thrown away.
   const handleDeleteScenario = (id: string) => {
+    const removed = scenarios.find(s => s.id === id);
+    if (!removed) return;
     setScenarios(scenarios.filter(s => s.id !== id));
-    // Persist the deletion immediately if signed in. supabase-js's query
-    // builder is a thenable -- the request is only actually sent once
-    // something consumes it via .then()/await, so this must not be a bare
-    // fire-and-forget statement (that silently built the request and never
-    // sent it, which is why scenario deletes/saves were never reaching the DB).
+    setScenarioError(null);
+    // supabase-js's query builder is a thenable: the request is only sent
+    // once something consumes it via .then()/await, so it can't be a bare
+    // fire-and-forget statement.
     if (user) {
       supabase
         .from('scenarios')
@@ -275,9 +283,51 @@ function AppContent() {
         .eq('id', id)
         .eq('user_id', user.id)
         .then(({ error }) => {
-          if (error) console.error('Failed to delete scenario:', error);
+          if (!error) return;
+          console.error('Failed to delete scenario:', error);
+          setScenarios(prev =>
+            [...prev, removed].sort((a, b) => a.createdAt - b.createdAt)
+          );
+          setScenarioError({ message: t('app.scenarioDeleteFailed', { name: removed.name }), retry: null });
         });
     }
+  };
+
+  // Upsert (insert, or update if the id already exists) rather than insert,
+  // so a retry after a lost response doesn't fail on the duplicate id.
+  const persistNewScenario = (scenario: Scenario) => {
+    if (!user) return;
+    supabase.from('scenarios').upsert({
+      id: scenario.id,
+      user_id: user.id,
+      name: scenario.name,
+      bachelor: scenario.bachelor,
+      semester_entries: scenario.semesterEntries as unknown as Json,
+    }).then(({ error }) => {
+      if (!error) return;
+      console.error('Failed to save scenario:', error);
+      setScenarioError({
+        message: t('app.scenarioSaveFailed', { name: scenario.name }),
+        retry: () => persistNewScenario(scenario),
+      });
+    });
+  };
+
+  const persistScenarioUpdate = (id: string, name: string, bachelor: string, entries: SemesterEntry[]) => {
+    if (!user) return;
+    supabase
+      .from('scenarios')
+      .update({ name, bachelor, semester_entries: entries as unknown as Json })
+      .eq('id', id)
+      .eq('user_id', user.id)
+      .then(({ error }) => {
+        if (!error) return;
+        console.error('Failed to update scenario:', error);
+        setScenarioError({
+          message: t('app.scenarioSaveFailed', { name }),
+          retry: () => persistScenarioUpdate(id, name, bachelor, entries),
+        });
+      });
   };
 
   // Save the draft as a brand-new scenario.
@@ -286,18 +336,8 @@ function AppContent() {
     setScenarios([...scenarios, newScenario]);
     setShowSaveModal(false);
     setPage('calculator');
-    // Persist if signed in.
-    if (user) {
-      supabase.from('scenarios').insert({
-        id: newScenario.id,
-        user_id: user.id,
-        name: newScenario.name,
-        bachelor: newScenario.bachelor,
-        semester_entries: newScenario.semesterEntries as unknown as Json,
-      }).then(({ error }) => {
-        if (error) console.error('Failed to save scenario:', error);
-      });
-    }
+    setScenarioError(null);
+    persistNewScenario(newScenario);
   };
 
   // Overwrite an existing scenario with the current draft content.
@@ -311,16 +351,9 @@ function AppContent() {
     );
     setShowSaveModal(false);
     setPage('calculator');
-    // Persist if signed in.
-    if (user && editingScenarioId) {
-      supabase
-        .from('scenarios')
-        .update({ name, bachelor: draftBachelor, semester_entries: draftEntries as unknown as Json })
-        .eq('id', editingScenarioId)
-        .eq('user_id', user.id)
-        .then(({ error }) => {
-          if (error) console.error('Failed to update scenario:', error);
-        });
+    setScenarioError(null);
+    if (editingScenarioId) {
+      persistScenarioUpdate(editingScenarioId, name, draftBachelor, draftEntries);
     }
   };
 
@@ -468,6 +501,27 @@ function AppContent() {
       {/* Saved scenarios list — always show the section so the create button is reachable. */}
       <div className="mb-4">
         <h3 className="h5 mb-3">{t('app.savedScenarios')}</h3>
+        {scenarioError && (
+          <div className="alert alert-danger d-flex justify-content-between align-items-center gap-2" role="alert">
+            <span>{scenarioError.message}</span>
+            <div className="d-flex gap-2 flex-shrink-0">
+              {scenarioError.retry && (
+                <Button
+                  variant="outline-danger"
+                  size="sm"
+                  onClick={() => {
+                    const retry = scenarioError.retry;
+                    setScenarioError(null);
+                    retry?.();
+                  }}
+                >
+                  {t('app.retry')}
+                </Button>
+              )}
+              <button type="button" className="btn-close" aria-label={t('app.dismiss')} onClick={() => setScenarioError(null)} />
+            </div>
+          </div>
+        )}
         <div className="card mb-3">
           <div className="card-body p-0">
             {scenarios.map((scenario, index) => {
