@@ -15,23 +15,25 @@ What is being worked on and what comes next. Finished workstreams move to `.clau
 | [Tests for the grade logic](#tests-for-the-grade-logic) | active | Test `gradeMath.ts` |
 | [Database review and hardening](#database-review-and-hardening) | active | Confirm before changing program wipes the semesters |
 | [Modularity](#modularity) | active | Persistence behind a repository |
+| [CI/CD](#cicd) | backlog | Decide the CI host and the release flow with the user |
 | [Catalog as data](#catalog-as-data) | backlog | Decide the format with the user |
 | [Code comments](#code-comments) | backlog | Trim the narrative comments |
 | [Dependency security updates](#dependency-security-updates) | backlog | Run `npm audit fix` |
 
 ### Order of work
 
-Across workstreams, in the order to do them. The reasons: tests before any refactor; the real-data-loss risk before anything cosmetic; the three design decisions before the work that depends on them; the repository before the redesign, so the redesign swaps one implementation.
+Across workstreams, in the order to do them. The reasons: tests before any refactor; the real-data-loss risk before anything cosmetic; CI before the refactors and the first new migration, so every later change is checked automatically; the three design decisions before the work that depends on them; the repository before the redesign, so the redesign swaps one implementation.
 
 1. Test `gradeMath.ts` (*Tests*).
 2. Confirm before changing program wipes the semesters; surface scenario write failures (*Database*).
-3. One hardening migration: lock down `rls_auto_enable` and the leftover grants, fix the policy performance warnings and the missing index (*Database*).
-4. Enforce `@epfl.ch` on the server; enable leaked-password protection (*Database*).
-5. Decision session with the user: catalog format (*Catalog*), stored-data design (*Database*), what an ungraded course is (*Tests*).
-6. Persistence behind a repository (*Modularity*).
-7. Catalog as data: course codes and conversion, catalog integrity test, stale comment (*Catalog*, *Tests*).
-8. Stored-data redesign: safe sync, migrate the existing rows, regenerate the types (*Database*).
-9. The rest: remaining *Tests* and *Modularity* steps, *Code comments*, *Dependency security updates*, then 2026-27 data.
+3. CI/CD: decide the host and release flow, pin Node, the check workflow, gate `production` on it, the migration check (*CI/CD*).
+4. One hardening migration: lock down `rls_auto_enable` and the leftover grants, fix the policy performance warnings and the missing index (*Database*).
+5. Enforce `@epfl.ch` on the server; enable leaked-password protection (*Database*).
+6. Decision session with the user: catalog format (*Catalog*), stored-data design (*Database*), what an ungraded course is (*Tests*).
+7. Persistence behind a repository (*Modularity*).
+8. Catalog as data: course codes and conversion, catalog integrity test, stale comment (*Catalog*, *Tests*).
+9. Stored-data redesign: safe sync, migrate the existing rows, regenerate the types (*Database*).
+10. The rest: remaining *Tests* and *Modularity* steps, *Code comments*, *Dependency security updates* (then Dependabot and the audit gate, *CI/CD*), then 2026-27 data.
 
 ## Active
 
@@ -93,6 +95,28 @@ Across workstreams, in the order to do them. The reasons: tests before any refac
   The semester list, the lookback pairs (`ELECTIVE_LOOKBACK_SEMESTER`), the propedeutic semesters and the 60/120 thresholds become program data instead of constants spread over `Calculator.tsx` and `gradeMath.ts`.
 
 ## Backlog
+
+### CI/CD
+
+**Goal:** nothing checks a change before it goes live. The done bar (build, lint, tests) is run by hand, and Vercel deploys whatever reaches `production`, broken or not. **CI** (continuous integration) means a server runs those checks on every push and pull request. **CD** (continuous delivery) means a release happens automatically once the checks pass. Vercel already does the delivery half, since a push to `production` triggers a deploy. What's missing is the checks, and making sure only checked code reaches `production`. Chosen approach: a GitHub Actions workflow (YAML files in `.github/workflows/` that GitHub runs on its own machines) for lint, build and test. Then branch protection on `production`, so it only moves through a pull request whose checks are green, which means Vercel only ever builds tested code. A second job checks that the migrations apply cleanly to an empty database. Migrations are still applied to the live project by hand, because it holds real users' data and CLAUDE.md requires a confirmation for each one. CI needs no secrets: the build and the tests don't contact Supabase, since `supabaseClient.ts` only throws for missing env vars when the app runs.
+
+**Done so far:** nothing.
+
+**Next:**
+- [ ] Decide the CI host and the release flow with the user
+  Vercel is presumably connected to the `github` remote; check that in the Vercel project settings. Recommendation: GitHub Actions only, with the EPFL GitLab copy as a mirror. Adding GitLab CI (`.gitlab-ci.yml`) would mean maintaining the same checks twice. Releasing changes from "merge locally, push `production`" to "open a pull request `main` → `production` on GitHub and merge it when green".
+- [ ] Pin the Node version
+  Add `.nvmrc` (`24`, today's local version) and `"engines": {"node": ">=24"}` in `package.json`, and set the same major version in Vercel's settings. This way the local machine, CI and Vercel build with the same Node.
+- [ ] Add the check workflow
+  `.github/workflows/ci.yml`, run on every push to `main` and `production` and on every pull request. One job on `ubuntu-latest`: `actions/checkout`, `actions/setup-node` (reads `.nvmrc`, caches npm), `npm ci` (a clean install that follows `package-lock.json` exactly), `npm run lint`, `npm run build`, `npm test`. A `concurrency` group cancels a run that a newer push to the same branch has made obsolete. Verify it by pushing once with a deliberately failing test.
+- [ ] Gate `production` on the checks
+  In the GitHub repository settings, add a branch rule (or ruleset) on `production`: require a pull request and the `ci` check passing before merging, and block force pushes. Vercel's preview deployments (one URL per branch or PR) can then be used to try a change before merging. Document the release steps in `README.md`'s Deployment section.
+- [ ] Check the migrations in CI
+  A second job that runs the Supabase CLI (`supabase/setup-cli` action) with `supabase start`, which runs a local Postgres in Docker on the runner, then `supabase db reset`, which replays every file in `supabase/migrations/` on an empty database. It fails if a migration has an SQL error or depends on something only the live project has. It then runs `supabase gen types typescript --local` and fails if the result differs from `src/services/database.types.ts`, which catches a forgotten type regeneration. Needs `supabase init` first, to create `supabase/config.toml`. Do this before the hardening migration, so that migration is the first one checked.
+- [ ] Add Dependabot
+  `.github/dependabot.yml`: a weekly pull request for outdated npm packages and GitHub Actions versions, each one tested by the check workflow. Group the minor and patch updates into one PR to keep the noise down. Do this after **Dependency security updates**, so it starts from a clean state.
+- [ ] Gate on known vulnerabilities
+  Add `npm audit --omit=dev --audit-level=high` to the workflow. It fails only on high-severity issues in the packages shipped to the browser (today: none, all 18 are development tools). Possibly also a non-blocking full `npm audit` for visibility.
 
 ### Catalog as data
 
