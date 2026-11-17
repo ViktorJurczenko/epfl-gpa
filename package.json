@@ -8,7 +8,11 @@
     "build": "tsc -b && vite build",
     "lint": "eslint .",
     "test": "vitest run",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "format": "prettier --write . --ignore-path .gitignore --ignore-path tooling/prettierignore",
+    "format:check": "prettier --check . --ignore-path .gitignore --ignore-path tooling/prettierignore",
+    "test:coverage": "vitest run --coverage",
+    "prepare": "husky tooling/hooks"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.110.0",
@@ -17,18 +21,93 @@
     "react-dom": "^19.2.4"
   },
   "devDependencies": {
+    "@commitlint/cli": "^21.2.4",
+    "@commitlint/config-conventional": "^21.2.4",
     "@eslint/js": "^9.39.4",
     "@types/node": "^24.12.2",
     "@types/react": "^19.2.14",
     "@types/react-dom": "^19.2.3",
     "@vitejs/plugin-react": "^6.0.1",
+    "@vitest/coverage-v8": "^5.1.0",
     "eslint": "^9.39.4",
+    "eslint-config-prettier": "^10.1.8",
     "eslint-plugin-react-hooks": "^7.0.1",
     "eslint-plugin-react-refresh": "^0.5.2",
     "globals": "^17.4.0",
+    "husky": "^9.1.7",
+    "lint-staged": "^17.6.1",
+    "prettier": "^3.10.1",
+    "supabase": "^3.2.0",
     "typescript": "~6.0.2",
     "typescript-eslint": "^8.58.0",
     "vite": "^8.0.4",
     "vitest": "^5.1.0"
+  },
+  "engines": {
+    "node": "24.x"
+  },
+  "lint-staged": {
+    "*.{ts,tsx,js}": [
+      "eslint --max-warnings=0",
+      "prettier --write --ignore-path .gitignore --ignore-path tooling/prettierignore"
+    ],
+    "*.{json,css,html,yml,yaml}": [
+      "prettier --write --ignore-path .gitignore --ignore-path tooling/prettierignore"
+    ]
+  },
+  "prettier": {
+    "singleQuote": true,
+    "semi": true,
+    "printWidth": 100,
+    "trailingComma": "all"
+  },
+  "commitlint": {
+    "extends": [
+      "@commitlint/config-conventional"
+    ],
+    "rules": {
+      "type-enum": [
+        2,
+        "always",
+        [
+          "feat",
+          "fix",
+          "refactor",
+          "perf",
+          "test",
+          "docs",
+          "style",
+          "chore"
+        ]
+      ],
+      "scope-enum": [
+        2,
+        "always",
+        [
+          "calc",
+          "data",
+          "db",
+          "auth",
+          "ui",
+          "i18n",
+          "docs",
+          "tooling"
+        ]
+      ],
+      "scope-empty": [
+        2,
+        "never"
+      ],
+      "header-max-length": [
+        2,
+        "always",
+        50
+      ],
+      "body-max-line-length": [
+        2,
+        "always",
+        72
+      ]
+    }
   }
 }
