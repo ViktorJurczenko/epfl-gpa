@@ -1,0 +1,5 @@
+# Commits that only reformat code, skipped by `git blame`.
+# Enable once per clone: git config blame.ignoreRevsFile tooling/git-blame-ignore-revs
+
+# style(tooling): format the codebase with prettier
+3e865e6aea8604a32eae6a0b9de8bc4455da548d

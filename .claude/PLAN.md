@@ -15,7 +15,7 @@ What is being worked on and what comes next. Finished workstreams move to `.clau
 | [Tests for the grade logic](#tests-for-the-grade-logic) | active | Test `gradeMath.ts` |
 | [Database review and hardening](#database-review-and-hardening) | active | Lock down `rls_auto_enable` and the leftover `anon` grants |
 | [Modularity](#modularity) | active | Persistence behind a repository |
-| [CI/CD](#cicd) | backlog | Decide the CI host and the release flow with the user |
+| [CI/CD](#cicd) | active | Add the check workflow (first run on GitHub) |
 | [Catalog as data](#catalog-as-data) | backlog | Decide the format with the user |
 | [Code comments](#code-comments) | backlog | Trim the narrative comments |
 | [Dependency security updates](#dependency-security-updates) | backlog | Run `npm audit fix` |
@@ -25,7 +25,7 @@ What is being worked on and what comes next. Finished workstreams move to `.clau
 Across workstreams, in the order to do them. The reasons: tests before any refactor; the real-data-loss risk before anything cosmetic; CI before the refactors and the first new migration, so every later change is checked automatically; the three design decisions before the work that depends on them; the repository before the redesign, so the redesign swaps one implementation.
 
 1. Test `gradeMath.ts` (*Tests*).
-2. CI/CD: decide the host and release flow, pin Node, the check workflow, gate `production` on it, the migration check (*CI/CD*).
+2. CI/CD: pin Node, Prettier, coverage, commitlint, hooks, the check workflow with the migration check, gate `production` (*CI/CD*).
 3. One hardening migration: lock down `rls_auto_enable` and the leftover grants, fix the policy performance warnings and the missing index (*Database*).
 4. Enforce `@epfl.ch` on the server; enable leaked-password protection (*Database*).
 5. Decision session with the user: catalog format (*Catalog*), stored-data design (*Database*), what an ungraded course is (*Tests*).
@@ -35,6 +35,24 @@ Across workstreams, in the order to do them. The reasons: tests before any refac
 9. The rest: remaining *Tests* and *Modularity* steps, *Code comments*, *Dependency security updates* (then Dependabot and the audit gate, *CI/CD*), then 2026-27 data.
 
 ## Active
+
+### CI/CD
+
+**Goal:** nothing checks a change before it goes live. The done bar (build, lint, tests) is run by hand, and Vercel deploys whatever reaches `production`, broken or not. **CI** (continuous integration) means a server runs those checks on every push and pull request. **CD** (continuous delivery) means a release happens automatically once the checks pass. Vercel already does the delivery half. Chosen with the user on 2026-11-17: GitHub Actions only (the EPFL GitLab copy is a mirror without CI); `production` only moves through a pull request from `main` whose checks are green; a migration check from the start; Prettier, a coverage report, pre-commit hooks and a commit-message check as extra tools; Dependabot only after **Dependency security updates**. Migrations are still applied to the live project by hand, with the user's confirmation. CI needs no secrets, since the build and the tests never contact Supabase.
+
+- [x] Pin the Node version
+- [x] Add Prettier and format the codebase
+- [x] Add the test coverage report
+- [x] Add the commit-message check
+- [x] Add the pre-commit hooks
+- [ ] Add the check workflow
+  `.github/workflows/ci.yml`: format, lint, build and tests with coverage on every push and pull request; commitlint on the new commits; the migration job (`supabase start`, `supabase db reset`, compare the generated types with `database.types.ts`), which needs `supabase init` first. Verified on the first push to GitHub.
+- [ ] Gate `production` on the checks
+  A GitHub ruleset on `production`: pull request required, the CI jobs required, no force push, no deletion. Document the release steps in `README.md`.
+- [ ] Add Dependabot
+  `.github/dependabot.yml`, weekly, npm and GitHub Actions, minor and patch updates grouped. After **Dependency security updates**.
+- [ ] Gate on known vulnerabilities
+  `npm audit --omit=dev --audit-level=high` in the workflow: fails only on high-severity issues in the packages shipped to the browser (none on 2026-11-17).
 
 ### Database review and hardening
 
@@ -93,28 +111,6 @@ Across workstreams, in the order to do them. The reasons: tests before any refac
 
 ## Backlog
 
-### CI/CD
-
-**Goal:** nothing checks a change before it goes live. The done bar (build, lint, tests) is run by hand, and Vercel deploys whatever reaches `production`, broken or not. **CI** (continuous integration) means a server runs those checks on every push and pull request. **CD** (continuous delivery) means a release happens automatically once the checks pass. Vercel already does the delivery half, since a push to `production` triggers a deploy. What's missing is the checks, and making sure only checked code reaches `production`. Chosen approach: a GitHub Actions workflow (YAML files in `.github/workflows/` that GitHub runs on its own machines) for lint, build and test. Then branch protection on `production`, so it only moves through a pull request whose checks are green, which means Vercel only ever builds tested code. A second job checks that the migrations apply cleanly to an empty database. Migrations are still applied to the live project by hand, because it holds real users' data and CLAUDE.md requires a confirmation for each one. CI needs no secrets: the build and the tests don't contact Supabase, since `supabaseClient.ts` only throws for missing env vars when the app runs.
-
-**Done so far:** nothing.
-
-**Next:**
-- [ ] Decide the CI host and the release flow with the user
-  Vercel is presumably connected to the `github` remote; check that in the Vercel project settings. Recommendation: GitHub Actions only, with the EPFL GitLab copy as a mirror. Adding GitLab CI (`.gitlab-ci.yml`) would mean maintaining the same checks twice. Releasing changes from "merge locally, push `production`" to "open a pull request `main` → `production` on GitHub and merge it when green".
-- [ ] Pin the Node version
-  Add `.nvmrc` (`24`, today's local version) and `"engines": {"node": ">=24"}` in `package.json`, and set the same major version in Vercel's settings. This way the local machine, CI and Vercel build with the same Node.
-- [ ] Add the check workflow
-  `.github/workflows/ci.yml`, run on every push to `main` and `production` and on every pull request. One job on `ubuntu-latest`: `actions/checkout`, `actions/setup-node` (reads `.nvmrc`, caches npm), `npm ci` (a clean install that follows `package-lock.json` exactly), `npm run lint`, `npm run build`, `npm test`. A `concurrency` group cancels a run that a newer push to the same branch has made obsolete. Verify it by pushing once with a deliberately failing test.
-- [ ] Gate `production` on the checks
-  In the GitHub repository settings, add a branch rule (or ruleset) on `production`: require a pull request and the `ci` check passing before merging, and block force pushes. Vercel's preview deployments (one URL per branch or PR) can then be used to try a change before merging. Document the release steps in `README.md`'s Deployment section.
-- [ ] Check the migrations in CI
-  A second job that runs the Supabase CLI (`supabase/setup-cli` action) with `supabase start`, which runs a local Postgres in Docker on the runner, then `supabase db reset`, which replays every file in `supabase/migrations/` on an empty database. It fails if a migration has an SQL error or depends on something only the live project has. It then runs `supabase gen types typescript --local` and fails if the result differs from `src/services/database.types.ts`, which catches a forgotten type regeneration. Needs `supabase init` first, to create `supabase/config.toml`. Do this before the hardening migration, so that migration is the first one checked.
-- [ ] Add Dependabot
-  `.github/dependabot.yml`: a weekly pull request for outdated npm packages and GitHub Actions versions, each one tested by the check workflow. Group the minor and patch updates into one PR to keep the noise down. Do this after **Dependency security updates**, so it starts from a clean state.
-- [ ] Gate on known vulnerabilities
-  Add `npm audit --omit=dev --audit-level=high` to the workflow. It fails only on high-severity issues in the packages shipped to the browser (today: none, all 18 are development tools). Possibly also a non-blocking full `npm audit` for visibility.
-
 ### Catalog as data
 
 **Goal:** turn the hand-written catalog (`BachelorDatabase.tsx`, `BlocDatabase.ts`, `RequirementsDatabase.ts`, ~2500 lines of TS) into data per program and per academic year, with one validated loader, so 2026-27 is a data addition instead of a code edit, and courses get a stable id (the EPFL course code) instead of their display name.
@@ -143,7 +139,7 @@ Across workstreams, in the order to do them. The reasons: tests before any refac
 
 ### Dependency security updates
 
-**Goal:** `npm audit` reports 18 known vulnerabilities (1 low, 9 moderate, 8 high) in the installed packages, all of them already present before Vitest was added (checked against the previous lockfile on 2026-11-06). They are in development tools, not in the code shipped to the site: Vite's dev server and its `launch-editor` (Windows command-execution and file-access issues, relevant while `npm run dev` runs), `zod` under `eslint-plugin-react-hooks`, and Babel, PostCSS, `minimatch`, `brace-expansion`, `js-yaml`, `nanoid` and others. All 8 high and the low one have a fix within the allowed version ranges. 6 moderate ones in the `typescript-eslint` chain (via `minimatch`) don't: npm's only offer is `--force`, which would *downgrade* `typescript-eslint` from 8.58 to 8.36.
+**Goal:** `npm audit` reports 24 known vulnerabilities on 2026-11-17 (1 low, 8 moderate, 15 high; 18 before the CI tooling was added, the new ones being the same packages reached through it) in the installed packages, all of them already present before Vitest was added (checked against the previous lockfile on 2026-11-06). They are in development tools, not in the code shipped to the site: Vite's dev server and its `launch-editor` (Windows command-execution and file-access issues, relevant while `npm run dev` runs), `zod` under `eslint-plugin-react-hooks`, and Babel, PostCSS, `minimatch`, `brace-expansion`, `js-yaml`, `nanoid` and others. All 8 high and the low one have a fix within the allowed version ranges. 6 moderate ones in the `typescript-eslint` chain (via `minimatch`) don't: npm's only offer is `--force`, which would *downgrade* `typescript-eslint` from 8.58 to 8.36.
 
 **Done so far:** nothing.
 

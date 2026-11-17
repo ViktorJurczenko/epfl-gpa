@@ -1,0 +1,97 @@
+# Runs the done bar from CLAUDE.md on GitHub's machines for every push to
+# main/production and every pull request. The production ruleset requires
+# these jobs to pass before a pull request into production can be merged.
+name: CI
+
+on:
+  push:
+    branches: [main, production]
+  pull_request:
+
+# A newer push to the same branch makes the older run pointless: cancel it.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+# The jobs only read the code; nothing here can write to the repository.
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    name: Format, lint, build and test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: package.json
+          cache: npm
+      # Clean install that follows package-lock.json exactly.
+      - run: npm ci
+      - run: npm run format:check
+      - run: npm run lint
+      - run: npm run build
+      - run: npm run test:coverage
+      - name: Write the coverage summary
+        if: success()
+        run: |
+          node -e '
+            const t = require("./coverage/coverage-summary.json").total;
+            const row = (k) => `| ${k} | ${t[k].pct}% | ${t[k].covered}/${t[k].total} |`;
+            console.log("### Test coverage of src/lib\n");
+            console.log("| Metric | Covered | Count |\n|---|---|---|");
+            ["lines", "statements", "functions", "branches"].forEach((k) => console.log(row(k)));
+          ' >> "$GITHUB_STEP_SUMMARY"
+
+  commits:
+    name: Commit messages
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # The full history, so the range of new commits can be read.
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: package.json
+          cache: npm
+      - run: npm ci
+      # Only the commits this push or pull request adds, not the old history.
+      # The SHAs go through env, never pasted into the script, as GitHub advises.
+      - name: Check the new commits
+        env:
+          FROM: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+          TO: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
+        run: npx commitlint --from "$FROM" --to "$TO" --verbose
+
+  migrations:
+    name: Migrations and generated types
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: package.json
+          cache: npm
+      # Installs the Supabase CLI pinned in package.json.
+      - run: npm ci
+      # Starts a local Supabase in Docker and runs every file in
+      # supabase/migrations/ on its empty database: fails on any SQL error,
+      # or on a migration that relies on something only the live project has.
+      - run: npx supabase start
+      # The generated types must match the committed ones, apart from the
+      # comments added by hand and whitespace: otherwise someone changed the
+      # schema and forgot to regenerate src/services/database.types.ts.
+      - name: Compare the generated types
+        run: |
+          npx supabase gen types typescript --local > "$RUNNER_TEMP/generated.ts"
+          strip() { grep -vE '^\s*(//|/\*|\*)' "$1" | tr -d '[:space:]'; }
+          if [ "$(strip src/services/database.types.ts)" != "$(strip "$RUNNER_TEMP/generated.ts")" ]; then
+            diff -u -w <(grep -vE '^\s*(//|/\*|\*)' src/services/database.types.ts) \
+                       <(grep -vE '^\s*(//|/\*|\*)' "$RUNNER_TEMP/generated.ts") || true
+            echo "::error file=src/services/database.types.ts::Out of date with supabase/migrations/. Regenerate it (generate_typescript_types)."
+            exit 1
+          fi
+      - if: always()
+        run: npx supabase stop --no-backup

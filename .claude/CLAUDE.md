@@ -7,7 +7,8 @@ Guidance for agents working in this repository. How the code is organized lives 
 A web app for EPFL Bachelor students: pick a program, add semesters (BA1-BA6), enter grades, and see the ECTS-weighted average per semester, per bloc and overall, credit progress per cycle (60 propedeutic, 120 Bachelor cycle), and the formal block/group pass requirements. Users can save "what-if" scenarios. Guests keep everything in memory; signed-in users (`@epfl.ch` accounts) sync to Supabase.
 
 - **Stack:** React 19, TypeScript, Vite, Bootstrap 5, Supabase (auth + Postgres). Vitest for tests. No router, no state library.
-- **Commands:** `npm run dev` (dev server), `npm run build` (type-check + build), `npm run lint` (ESLint), `npm test` (Vitest, runs once).
+- **Commands:** `npm run dev` (dev server), `npm run build` (type-check + build), `npm run lint` (ESLint), `npm test` (Vitest, runs once), `npm run test:coverage` (with coverage of `src/lib/`), `npm run format` / `format:check` (Prettier; Markdown is excluded).
+- **CI:** `.github/workflows/ci.yml` (GitHub Actions) runs format, lint, build, tests, commitlint and the migration check on every push and pull request. Git hooks (Husky) run lint-staged before a commit and commitlint on its message: don't bypass them with `--no-verify`. Tool settings go in `package.json` when the tool accepts it, otherwise in `tooling/`; explained in `tooling/README.md`. Keep new config files out of the root.
 - **Env:** `.env.local` (gitignored) holds `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`.
 - **Supabase:** project `EPFL GPA Calculator`, ref `buininrpmmdpljdwlyri` (free tier: it pauses after inactivity and must be restored before the app or any MCP query works). Schema and RLS policies are versioned in `supabase/migrations/`.
 - **Deploy:** Vercel builds the `production` branch. Remotes: `github` (GitHub) and `origin` (EPFL GitLab).
@@ -24,8 +25,8 @@ Layout: `src/pages/` (full screens), `src/components/` (with `ui/` primitives), 
   - Conventional Commits: `type(scope): description`, lowercase, imperative, subject <= 50 characters, body on why.
   - Types: feat, fix, refactor, perf, test, docs, style, chore.
   - Scopes: calc, data, db, auth, ui, i18n, docs, tooling.
-  - Work on `main`; `production` is what Vercel deploys, so merge into it only when asked. Print the full commit message and wait for explicit confirmation before `git commit`. Push only when asked.
-- **Done bar.** A change is done only when `npm run build`, `npm run lint` and `npm test` are clean, new logic in `src/lib/` has tests, the living docs are updated, and the change has been reviewed with the user.
+  - Work on `main`; `production` is what Vercel deploys, and it moves only through a GitHub pull request from `main` with green checks, opened only when asked. Print the full commit message and wait for explicit confirmation before `git commit`. Push only when asked.
+- **Done bar.** A change is done only when `npm run format:check`, `npm run build`, `npm run lint` and `npm test` are clean, new logic in `src/lib/` has tests, the living docs are updated, and the change has been reviewed with the user.
 
 ## Conventions
 
@@ -42,3 +43,4 @@ Layout: `src/pages/` (full screens), `src/components/` (with `ui/` primitives), 
 - `supabase/migrations/`: the schema as SQL.
 - `.claude/PLAN.md`: what is being worked on and the known problems.
 - `README.md`: usage and deployment.
+- `tooling/README.md`: the checks (Prettier, ESLint, coverage, commitlint, hooks, CI) and where their settings live.

@@ -21,7 +21,7 @@ Courses, credits and blocs are transcribed by hand from the official [EPFL study
 
 ## Running locally
 
-Needs Node.js and access to a Supabase project.
+Needs Node.js 24 (`engines` in `package.json`) and access to a Supabase project.
 
 ```bash
 npm install
@@ -29,7 +29,11 @@ npm run dev      # dev server at http://localhost:5173
 npm run build    # type-check and production build
 npm run lint     # ESLint
 npm test         # unit tests (Vitest)
+npm run format   # format the code with Prettier (format:check only checks)
+npm run test:coverage  # unit tests, with the share of src/lib/ they cover
 ```
+
+`npm install` also turns on two Git hooks: before each commit, ESLint and Prettier run on the staged files, and commitlint checks the message. Every tool, its settings and why it is set up that way are explained in [`tooling/README.md`](tooling/README.md).
 
 Create `.env.local` (gitignored) at the project root:
 
@@ -42,9 +46,13 @@ Both values are in the Supabase dashboard under Project Settings > API. The anon
 
 The project is on Supabase's free tier, which **pauses after a week without traffic**. If sign-in fails with a network error, restore the project from the Supabase dashboard.
 
+## Checks (CI)
+
+Every push to `main` or `production` and every pull request runs [`.github/workflows/ci.yml`](.github/workflows/ci.yml) on GitHub Actions: formatting, lint, build and tests with coverage; commit messages; and the migrations, replayed on an empty local Supabase, with the generated types compared against `src/services/database.types.ts`. The results are on the repository's Actions tab. CI needs no secrets and never touches the live Supabase project. Details in [`tooling/README.md`](tooling/README.md#ci-githubworkflowsciyml).
+
 ## Deployment
 
-Vercel builds and serves the `production` branch (`npm run build`, output `dist/`), with the two `VITE_` variables set in the Vercel project settings. Work happens on `main` and is merged into `production` to release.
+Vercel builds and serves the `production` branch (`npm run build`, output `dist/`), with the two `VITE_` variables set in the Vercel project settings. Work happens on `main`. To release, open a pull request from `main` into `production` on GitHub and merge it once its checks are green. Vercel also builds a preview deployment (a temporary URL) for pull requests, to try a change before it goes live.
 
 Database changes are SQL files in [`supabase/migrations/`](supabase/migrations/), applied to the Supabase project; see [`docs/database.md`](docs/database.md#changing-the-schema).
 
