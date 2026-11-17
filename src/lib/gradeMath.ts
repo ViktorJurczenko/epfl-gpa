@@ -10,7 +10,7 @@ export function computeAverageForCourses(courses: CourseWithGrade[]): number | n
   let totalWeightedSum = 0;
   let totalCredits = 0;
 
-  courses.forEach(course => {
+  courses.forEach((course) => {
     if (!course.disabled) {
       totalWeightedSum += course.grade * course.credits;
       totalCredits += course.credits;
@@ -79,12 +79,15 @@ function blockCourseSets(bachelor: string, entries: SemesterEntry[]): BlockCours
   if (!requirements) return { allBlockCourses, passedBlockCourses };
 
   const byName = new Map(
-    entries.flatMap(e => e.courses).filter(c => !c.disabled).map(c => [c.name, c]),
+    entries
+      .flatMap((e) => e.courses)
+      .filter((c) => !c.disabled)
+      .map((c) => [c.name, c]),
   );
 
   for (const req of requirements) {
     if (req.kind !== 'block') continue;
-    req.courses.forEach(name => allBlockCourses.add(name));
+    req.courses.forEach((name) => allBlockCourses.add(name));
 
     // SHS-style blocks: each course's credits validate on its own
     // (grade >= 4.00) without waiting for the rest of the block to be
@@ -97,7 +100,7 @@ function blockCourseSets(bachelor: string, entries: SemesterEntry[]): BlockCours
       continue;
     }
 
-    const hasEveryCourse = req.courses.every(name => byName.has(name));
+    const hasEveryCourse = req.courses.every((name) => byName.has(name));
     if (!hasEveryCourse) continue;
 
     let weightedSum = 0;
@@ -110,7 +113,7 @@ function blockCourseSets(bachelor: string, entries: SemesterEntry[]): BlockCours
     const average = totalCredits > 0 ? weightedSum / totalCredits : null;
 
     if (average !== null && average >= 4) {
-      req.courses.forEach(name => passedBlockCourses.add(name));
+      req.courses.forEach((name) => passedBlockCourses.add(name));
     }
   }
 
@@ -150,23 +153,18 @@ export interface BlocAverage {
  * that has at least one course present in the semester entries.
  * Disabled courses are excluded. Returns blocs in BlocDatabase insertion order.
  */
-export function computeBlocAverages(
-  bachelor: string,
-  entries: SemesterEntry[],
-): BlocAverage[] {
+export function computeBlocAverages(bachelor: string, entries: SemesterEntry[]): BlocAverage[] {
   const blocs = blocDatabase[bachelor];
   if (!blocs || Object.keys(blocs).length === 0) return [];
 
   // Flatten all courses across all semesters once.
-  const allCourses = entries.flatMap(e => e.courses);
+  const allCourses = entries.flatMap((e) => e.courses);
 
   const result: BlocAverage[] = [];
 
   for (const [blocName, courseNames] of Object.entries(blocs)) {
     // Enabled courses in this bloc that the user has added.
-    const activeCourses = allCourses.filter(
-      c => !c.disabled && courseNames.includes(c.name),
-    );
+    const activeCourses = allCourses.filter((c) => !c.disabled && courseNames.includes(c.name));
 
     // Skip blocs with no courses added yet.
     if (activeCourses.length === 0) continue;
@@ -180,9 +178,7 @@ export function computeBlocAverages(
 
     result.push({
       blocName,
-      average: totalCredits > 0
-        ? parseFloat((weightedSum / totalCredits).toFixed(3))
-        : null,
+      average: totalCredits > 0 ? parseFloat((weightedSum / totalCredits).toFixed(3)) : null,
       totalCredits,
     });
   }
@@ -248,7 +244,10 @@ export function computeRequirementStatuses(
   // twice (it shouldn't be, within one bachelor's semesters), the last one
   // wins -- acceptable here since this is a lookup by name, not a list.
   const byName = new Map(
-    entries.flatMap(e => e.courses).filter(c => !c.disabled).map(c => [c.name, c]),
+    entries
+      .flatMap((e) => e.courses)
+      .filter((c) => !c.disabled)
+      .map((c) => [c.name, c]),
   );
 
   // Which semester (BA1-BA6) each course of this bachelor is offered in --
@@ -260,12 +259,12 @@ export function computeRequirementStatuses(
     for (const course of courses) semesterOfCourse.set(course.name, semester);
   }
   const addedSemesters = new Set(
-    entries.filter(e => e.bachelor === bachelor).map(e => e.semester),
+    entries.filter((e) => e.bachelor === bachelor).map((e) => e.semester),
   );
 
   return requirements.map((req): RequirementStatus => {
     if (req.kind === 'block') {
-      const missingCourses = req.courses.filter(name => !byName.has(name));
+      const missingCourses = req.courses.filter((name) => !byName.has(name));
 
       let weightedSum = 0;
       let totalCredits = 0;
@@ -276,9 +275,7 @@ export function computeRequirementStatuses(
           totalCredits += course.credits;
         }
       }
-      const average = totalCredits > 0
-        ? parseFloat((weightedSum / totalCredits).toFixed(3))
-        : null;
+      const average = totalCredits > 0 ? parseFloat((weightedSum / totalCredits).toFixed(3)) : null;
 
       return {
         kind: 'block',
@@ -292,9 +289,9 @@ export function computeRequirementStatuses(
 
     // req.kind === 'group'
     const passedCourses = req.courses
-      .map(name => byName.get(name))
+      .map((name) => byName.get(name))
       .filter((course): course is CourseWithGrade => !!course && course.grade >= 4)
-      .map(course => ({ name: course.name, credits: course.credits }));
+      .map((course) => ({ name: course.name, credits: course.credits }));
     const earnedCredits = passedCourses.reduce((sum, c) => sum + c.credits, 0);
 
     return {
@@ -304,7 +301,7 @@ export function computeRequirementStatuses(
       earnedCredits,
       requiredCredits: req.requiredCredits,
       passedCourses,
-      hasAvailableSemester: req.courses.some(name => {
+      hasAvailableSemester: req.courses.some((name) => {
         const semester = semesterOfCourse.get(name);
         return semester !== undefined && addedSemesters.has(semester);
       }),

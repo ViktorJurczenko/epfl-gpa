@@ -51,7 +51,7 @@ function BlocPanel({ bachelor, semesterEntries }: BlocPanelProps) {
     // (Sciences de l'environnement I)" vs BlocDatabase's plain "Block 2"),
     // so a name-based comparison would miss the overlap and show both.
     const requirementCourseSignatures = new Set(
-      (requirementsDatabase[bachelor] ?? []).map(req => [...req.courses].sort().join('|'))
+      (requirementsDatabase[bachelor] ?? []).map((req) => [...req.courses].sort().join('|')),
     );
     const blocsForBachelor = blocDatabase[bachelor] ?? {};
 
@@ -66,7 +66,8 @@ function BlocPanel({ bachelor, semesterEntries }: BlocPanelProps) {
         key: bloc.blocName,
         label: formatBlocChip(bloc.blocName),
         valueText: bloc.average !== null ? `${bloc.average}` : '--',
-        valueBadgeClass: bloc.average !== null ? gradeTierBadgeClass(bloc.average) : 'text-bg-secondary',
+        valueBadgeClass:
+          bloc.average !== null ? gradeTierBadgeClass(bloc.average) : 'text-bg-secondary',
         passed: false,
         tooltip: `${bloc.totalCredits} ECTS`,
       });
@@ -79,14 +80,16 @@ function BlocPanel({ bachelor, semesterEntries }: BlocPanelProps) {
     for (const status of requirementStatuses) {
       if (status.kind === 'block') {
         if (status.totalCredits === 0) continue; // no courses of this block added yet
-        const tooltip = status.missingCourses.length > 0
-          ? `${status.totalCredits} ECTS · ${t('blocPanel.missing')} ${status.missingCourses.join(', ')}`
-          : `${status.totalCredits} ECTS`;
+        const tooltip =
+          status.missingCourses.length > 0
+            ? `${status.totalCredits} ECTS · ${t('blocPanel.missing')} ${status.missingCourses.join(', ')}`
+            : `${status.totalCredits} ECTS`;
         result.push({
           key: status.name,
           label: status.name,
           valueText: status.average !== null ? `${status.average}` : '--',
-          valueBadgeClass: status.average !== null ? gradeTierBadgeClass(status.average) : 'text-bg-secondary',
+          valueBadgeClass:
+            status.average !== null ? gradeTierBadgeClass(status.average) : 'text-bg-secondary',
           passed: status.passed,
           tooltip,
         });
@@ -110,8 +113,11 @@ function BlocPanel({ bachelor, semesterEntries }: BlocPanelProps) {
   if (chips.length === 0) return null;
 
   return (
-    <div className="d-flex flex-wrap align-items-center gap-2 mb-4" aria-label={t('blocPanel.title')}>
-      {chips.map(chip => (
+    <div
+      className="d-flex flex-wrap align-items-center gap-2 mb-4"
+      aria-label={t('blocPanel.title')}
+    >
+      {chips.map((chip) => (
         <div
           key={chip.key}
           title={chip.tooltip}

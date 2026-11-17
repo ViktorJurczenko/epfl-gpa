@@ -6,7 +6,7 @@ import type { CSSProperties, MouseEvent, ReactNode } from 'react';
 // variant/size and supply an onClick.
 export type ButtonVariant =
   | 'dark'
-  | 'primary'           // solid blue -- used for primary CTAs like "Sign In"
+  | 'primary' // solid blue -- used for primary CTAs like "Sign In"
   | 'success'
   | 'warning'
   | 'danger'

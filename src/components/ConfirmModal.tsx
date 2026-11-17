@@ -12,7 +12,14 @@ interface ConfirmModalProps {
 // Asks before a destructive action. Same approach as ScenarioNameModal:
 // Bootstrap's modal markup, shown by conditional rendering, without
 // Bootstrap's JS bundle.
-function ConfirmModal({ title, message, confirmLabel, cancelLabel, onConfirm, onCancel }: ConfirmModalProps) {
+function ConfirmModal({
+  title,
+  message,
+  confirmLabel,
+  cancelLabel,
+  onConfirm,
+  onCancel,
+}: ConfirmModalProps) {
   return (
     <>
       <div className="modal-backdrop show" />
@@ -21,7 +28,12 @@ function ConfirmModal({ title, message, confirmLabel, cancelLabel, onConfirm, on
           <div className="modal-content">
             <div className="modal-header">
               <h5 className="modal-title">{title}</h5>
-              <button type="button" className="btn-close" aria-label={cancelLabel} onClick={onCancel} />
+              <button
+                type="button"
+                className="btn-close"
+                aria-label={cancelLabel}
+                onClick={onCancel}
+              />
             </div>
             <div className="modal-body">{message}</div>
             <div className="modal-footer">

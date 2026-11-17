@@ -22,7 +22,11 @@ interface NewScenarioMenuProps {
 // NewScenarioButtons.tsx instead -- two always-visible buttons rather than a
 // rolldown, since it has a full card width to work with and doesn't need to
 // stay this compact.)
-function NewScenarioMenu({ canDuplicate, onCreateBlank, onDuplicateCurrent }: NewScenarioMenuProps) {
+function NewScenarioMenu({
+  canDuplicate,
+  onCreateBlank,
+  onDuplicateCurrent,
+}: NewScenarioMenuProps) {
   const [open, setOpen] = useState(false);
   const { t } = useTranslation();
   const containerRef = useRef<HTMLDivElement>(null);
@@ -60,7 +64,7 @@ function NewScenarioMenu({ canDuplicate, onCreateBlank, onDuplicateCurrent }: Ne
       <button
         type="button"
         aria-expanded={open}
-        onClick={() => setOpen(o => !o)}
+        onClick={() => setOpen((o) => !o)}
         className="btn btn-outline-secondary rounded-pill btn-scenario"
         style={{ fontSize: '13px', fontWeight: 500, padding: '5px 14px' }}
       >

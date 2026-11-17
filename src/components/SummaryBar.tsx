@@ -59,7 +59,9 @@ function SummaryBar({ semesterCount, cycleCredits, average }: SummaryBarProps) {
         <div className="card h-100 border-dark">
           <div className="card-body py-3">
             <div className="text-muted small">{t('summary.overallAverage')}</div>
-            <div className={`fs-3 fw-semibold ${average !== null ? gradeTierTextClass(average) : ''}`}>
+            <div
+              className={`fs-3 fw-semibold ${average !== null ? gradeTierTextClass(average) : ''}`}
+            >
               {average !== null ? average : '—'}
             </div>
           </div>

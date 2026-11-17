@@ -27,7 +27,7 @@ const supabaseKey = import.meta.env['VITE_SUPABASE_ANON_KEY'] as string | undefi
 if (!supabaseUrl || !supabaseKey) {
   throw new Error(
     'Missing VITE_SUPABASE_URL or VITE_SUPABASE_ANON_KEY -- ' +
-    'make sure your .env.local file exists and contains both variables.'
+      'make sure your .env.local file exists and contains both variables.',
   );
 }
 

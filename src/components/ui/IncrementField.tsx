@@ -20,7 +20,13 @@ interface IncrementFieldProps {
 // click at a time is slow, so clicking the number swaps it for a plain text
 // input (committed on blur/Enter, discarded on Escape) without disturbing
 // the pill's layout.
-function IncrementField({ value, setValue, min = 1.0, max = 6.0, step = 0.25 }: IncrementFieldProps) {
+function IncrementField({
+  value,
+  setValue,
+  min = 1.0,
+  max = 6.0,
+  step = 0.25,
+}: IncrementFieldProps) {
   const { t } = useTranslation();
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState('');

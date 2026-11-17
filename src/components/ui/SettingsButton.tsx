@@ -57,7 +57,7 @@ function SettingsButton({ theme, onToggleTheme }: SettingsButtonProps) {
         aria-label={t('settings.openSettings')}
         title={t('settings.openSettings')}
         aria-expanded={open}
-        onClick={() => setOpen(o => !o)}
+        onClick={() => setOpen((o) => !o)}
         className="btn btn-outline-secondary rounded-circle p-0 d-flex align-items-center justify-content-center shadow-sm"
         style={{ width: '40px', height: '40px' }}
       >

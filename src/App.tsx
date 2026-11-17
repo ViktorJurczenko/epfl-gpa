@@ -12,7 +12,11 @@ import { TrashIcon, EditIcon } from './components/ui/Icons';
 import SettingsButton, { TOP_LEFT_CLEARANCE } from './components/ui/SettingsButton';
 import { LanguageProvider, useTranslation } from './lib/i18n';
 import { gradeTierBadgeClass } from './lib/gradeTier';
-import { computeAverageForCourses, computeBlocAverages, computeRequirementStatuses } from './lib/gradeMath';
+import {
+  computeAverageForCourses,
+  computeBlocAverages,
+  computeRequirementStatuses,
+} from './lib/gradeMath';
 import { formatBlocChip } from './data/BlocDatabase';
 import { createScenario, nextDefaultScenarioName } from './lib/scenarios';
 import type { Scenario } from './lib/scenarios';
@@ -45,7 +49,9 @@ function AppContent() {
     });
 
     // Keep the UI in sync with sign-in, sign-out, and token-refresh events.
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => {
       setUser(session?.user ?? null);
     });
 
@@ -108,8 +114,8 @@ function AppContent() {
   // just tracks which mode is active and persists the choice across visits.
   // Surfaced via the settings modal (see SettingsButton/SettingsModal)
   // rather than a standalone toggle.
-  const [theme, setTheme] = useState<'light' | 'dark'>(
-    () => (localStorage.getItem('theme') === 'dark' ? 'dark' : 'light')
+  const [theme, setTheme] = useState<'light' | 'dark'>(() =>
+    localStorage.getItem('theme') === 'dark' ? 'dark' : 'light',
   );
 
   useEffect(() => {
@@ -117,7 +123,7 @@ function AppContent() {
     localStorage.setItem('theme', theme);
   }, [theme]);
 
-  const toggleTheme = () => setTheme(t => (t === 'dark' ? 'light' : 'dark'));
+  const toggleTheme = () => setTheme((t) => (t === 'dark' ? 'light' : 'dark'));
 
   // -- Load (or clear) data when the signed-in user changes ----------------
   // Using user?.id as the dependency means this only re-runs when the actual
@@ -138,17 +144,11 @@ function AppContent() {
     setDataLoaded(false);
 
     Promise.all([
-      supabase
-        .from('semester_entries')
-        .select('*')
-        .order('created_at', { ascending: true }),
-      supabase
-        .from('scenarios')
-        .select('*')
-        .order('created_at', { ascending: true }),
+      supabase.from('semester_entries').select('*').order('created_at', { ascending: true }),
+      supabase.from('scenarios').select('*').order('created_at', { ascending: true }),
     ]).then(([entriesResult, scenariosResult]) => {
       // Map DB rows back to the app's SemesterEntry shape.
-      const entries: SemesterEntry[] = (entriesResult.data ?? []).map(row => ({
+      const entries: SemesterEntry[] = (entriesResult.data ?? []).map((row) => ({
         bachelor: row.bachelor,
         semester: row.semester,
         // `courses` is stored as JSON -- cast to the runtime type.
@@ -159,14 +159,16 @@ function AppContent() {
       if (entries.length > 0) setSelectedBachelor(entries[0].bachelor);
 
       // Map DB rows back to the app's Scenario shape.
-      setScenarios((scenariosResult.data ?? []).map(row => ({
-        id: row.id,
-        name: row.name,
-        bachelor: row.bachelor,
-        // `semester_entries` is stored as JSON -- cast to runtime type.
-        semesterEntries: row.semester_entries as unknown as SemesterEntry[],
-        createdAt: new Date(row.created_at).getTime(),
-      })));
+      setScenarios(
+        (scenariosResult.data ?? []).map((row) => ({
+          id: row.id,
+          name: row.name,
+          bachelor: row.bachelor,
+          // `semester_entries` is stored as JSON -- cast to runtime type.
+          semesterEntries: row.semester_entries as unknown as SemesterEntry[],
+          createdAt: new Date(row.created_at).getTime(),
+        })),
+      );
 
       // Allow the sync effect to fire from here on.
       setDataLoaded(true);
@@ -193,12 +195,12 @@ function AppContent() {
 
       if (!error && semesterEntries.length > 0) {
         const { error: insertError } = await supabase.from('semester_entries').insert(
-          semesterEntries.map(e => ({
+          semesterEntries.map((e) => ({
             user_id: user.id,
             bachelor: e.bachelor,
             semester: e.semester,
             courses: e.courses as unknown as Json,
-          }))
+          })),
         );
         error = insertError;
       }
@@ -212,7 +214,7 @@ function AppContent() {
     }, 1500);
 
     return () => clearTimeout(timer);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [semesterEntries, userId, dataLoaded]);
 
   // -- Scenario draft state ------------------------------------------------
@@ -225,7 +227,10 @@ function AppContent() {
   const [showSaveModal, setShowSaveModal] = useState(false);
   // The last scenario write that failed, shown above the list. `retry` is set
   // when the scenario is only on screen and sending it again can fix that.
-  const [scenarioError, setScenarioError] = useState<{ message: string; retry: (() => void) | null } | null>(null);
+  const [scenarioError, setScenarioError] = useState<{
+    message: string;
+    retry: (() => void) | null;
+  } | null>(null);
 
   // -- Scenario handlers ---------------------------------------------------
 
@@ -269,9 +274,9 @@ function AppContent() {
   // database still has it); a failed save keeps it on screen, with a retry,
   // so the user's work isn't thrown away.
   const handleDeleteScenario = (id: string) => {
-    const removed = scenarios.find(s => s.id === id);
+    const removed = scenarios.find((s) => s.id === id);
     if (!removed) return;
-    setScenarios(scenarios.filter(s => s.id !== id));
+    setScenarios(scenarios.filter((s) => s.id !== id));
     setScenarioError(null);
     // supabase-js's query builder is a thenable: the request is only sent
     // once something consumes it via .then()/await, so it can't be a bare
@@ -285,10 +290,11 @@ function AppContent() {
         .then(({ error }) => {
           if (!error) return;
           console.error('Failed to delete scenario:', error);
-          setScenarios(prev =>
-            [...prev, removed].sort((a, b) => a.createdAt - b.createdAt)
-          );
-          setScenarioError({ message: t('app.scenarioDeleteFailed', { name: removed.name }), retry: null });
+          setScenarios((prev) => [...prev, removed].sort((a, b) => a.createdAt - b.createdAt));
+          setScenarioError({
+            message: t('app.scenarioDeleteFailed', { name: removed.name }),
+            retry: null,
+          });
         });
     }
   };
@@ -297,23 +303,31 @@ function AppContent() {
   // so a retry after a lost response doesn't fail on the duplicate id.
   const persistNewScenario = (scenario: Scenario) => {
     if (!user) return;
-    supabase.from('scenarios').upsert({
-      id: scenario.id,
-      user_id: user.id,
-      name: scenario.name,
-      bachelor: scenario.bachelor,
-      semester_entries: scenario.semesterEntries as unknown as Json,
-    }).then(({ error }) => {
-      if (!error) return;
-      console.error('Failed to save scenario:', error);
-      setScenarioError({
-        message: t('app.scenarioSaveFailed', { name: scenario.name }),
-        retry: () => persistNewScenario(scenario),
+    supabase
+      .from('scenarios')
+      .upsert({
+        id: scenario.id,
+        user_id: user.id,
+        name: scenario.name,
+        bachelor: scenario.bachelor,
+        semester_entries: scenario.semesterEntries as unknown as Json,
+      })
+      .then(({ error }) => {
+        if (!error) return;
+        console.error('Failed to save scenario:', error);
+        setScenarioError({
+          message: t('app.scenarioSaveFailed', { name: scenario.name }),
+          retry: () => persistNewScenario(scenario),
+        });
       });
-    });
   };
 
-  const persistScenarioUpdate = (id: string, name: string, bachelor: string, entries: SemesterEntry[]) => {
+  const persistScenarioUpdate = (
+    id: string,
+    name: string,
+    bachelor: string,
+    entries: SemesterEntry[],
+  ) => {
     if (!user) return;
     supabase
       .from('scenarios')
@@ -343,11 +357,11 @@ function AppContent() {
   // Overwrite an existing scenario with the current draft content.
   const handleOverwrite = (name: string) => {
     setScenarios(
-      scenarios.map(s =>
+      scenarios.map((s) =>
         s.id === editingScenarioId
           ? { ...s, name, bachelor: draftBachelor, semesterEntries: draftEntries }
-          : s
-      )
+          : s,
+      ),
     );
     setShowSaveModal(false);
     setPage('calculator');
@@ -377,16 +391,13 @@ function AppContent() {
     return (
       <>
         <SettingsButton theme={theme} onToggleTheme={toggleTheme} />
-        <AuthPage
-          onBack={() => setPage('home')}
-          onSuccess={() => setPage('calculator')}
-        />
+        <AuthPage onBack={() => setPage('home')} onSuccess={() => setPage('calculator')} />
       </>
     );
   }
 
   if (page === 'scenario') {
-    const editingScenario = scenarios.find(s => s.id === editingScenarioId);
+    const editingScenario = scenarios.find((s) => s.id === editingScenarioId);
 
     return (
       <div className="container mt-4">
@@ -400,7 +411,9 @@ function AppContent() {
           &larr; {t('app.cancelScenario')}
         </Button>
         <h1 className="text-center mb-4">
-          {editingScenario ? t('app.editingScenario', { name: editingScenario.name }) : t('app.newScenarioTitle')}
+          {editingScenario
+            ? t('app.editingScenario', { name: editingScenario.name })
+            : t('app.newScenarioTitle')}
         </h1>
 
         <Calculator
@@ -418,7 +431,11 @@ function AppContent() {
 
         {showSaveModal && (
           <ScenarioNameModal
-            defaultName={editingScenario ? editingScenario.name : nextDefaultScenarioName(scenarios.map(s => s.name))}
+            defaultName={
+              editingScenario
+                ? editingScenario.name
+                : nextDefaultScenarioName(scenarios.map((s) => s.name))
+            }
             isEditingExisting={editingScenario !== undefined}
             onSaveAsNew={handleSaveAsNew}
             onOverwrite={handleOverwrite}
@@ -435,10 +452,10 @@ function AppContent() {
   // "jean-pierre" correctly -- only the first character is uppercased).
   const displayName = user?.email
     ? user.email
-        .split('@')[0]              // "jean-pierre.dupont"
-        .split('.')                 // ["jean-pierre", "dupont"]
-        .map(part => part.charAt(0).toUpperCase() + part.slice(1))
-        .join(' ')                  // "Jean-Pierre Dupont"
+        .split('@')[0] // "jean-pierre.dupont"
+        .split('.') // ["jean-pierre", "dupont"]
+        .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+        .join(' ') // "Jean-Pierre Dupont"
     : null;
 
   // page === 'calculator'
@@ -459,13 +476,19 @@ function AppContent() {
             <span className="small text-secondary d-flex align-items-center gap-1">
               {user.email}
               {saveStatus === 'saving' && (
-                <span className="text-muted" style={{ fontSize: '0.75rem' }}>· {t('app.saving')}</span>
+                <span className="text-muted" style={{ fontSize: '0.75rem' }}>
+                  · {t('app.saving')}
+                </span>
               )}
               {saveStatus === 'saved' && (
-                <span className="text-success" style={{ fontSize: '0.75rem' }}>· {t('app.saved')}</span>
+                <span className="text-success" style={{ fontSize: '0.75rem' }}>
+                  · {t('app.saved')}
+                </span>
               )}
               {saveStatus === 'error' && (
-                <span className="text-danger" style={{ fontSize: '0.75rem' }}>· {t('app.saveFailed')}</span>
+                <span className="text-danger" style={{ fontSize: '0.75rem' }}>
+                  · {t('app.saveFailed')}
+                </span>
               )}
             </span>
           )}
@@ -480,7 +503,9 @@ function AppContent() {
         {displayName ? (
           // Signed-in: personalised greeting derived from the EPFL email.
           <>
-            <h1 className="mb-0">{t('app.welcome')} {displayName}</h1>
+            <h1 className="mb-0">
+              {t('app.welcome')} {displayName}
+            </h1>
             <p className="text-secondary mb-0" style={{ fontSize: '0.9rem' }}>
               {t('app.subtitle')}
             </p>
@@ -502,7 +527,10 @@ function AppContent() {
       <div className="mb-4">
         <h3 className="h5 mb-3">{t('app.savedScenarios')}</h3>
         {scenarioError && (
-          <div className="alert alert-danger d-flex justify-content-between align-items-center gap-2" role="alert">
+          <div
+            className="alert alert-danger d-flex justify-content-between align-items-center gap-2"
+            role="alert"
+          >
             <span>{scenarioError.message}</span>
             <div className="d-flex gap-2 flex-shrink-0">
               {scenarioError.retry && (
@@ -518,76 +546,89 @@ function AppContent() {
                   {t('app.retry')}
                 </Button>
               )}
-              <button type="button" className="btn-close" aria-label={t('app.dismiss')} onClick={() => setScenarioError(null)} />
+              <button
+                type="button"
+                className="btn-close"
+                aria-label={t('app.dismiss')}
+                onClick={() => setScenarioError(null)}
+              />
             </div>
           </div>
         )}
         <div className="card mb-3">
           <div className="card-body p-0">
             {scenarios.map((scenario, index) => {
-                const average = computeAverageForCourses(scenario.semesterEntries.flatMap(e => e.courses));
-                const blocAverages = computeBlocAverages(scenario.bachelor, scenario.semesterEntries);
-                const requirementStatuses = computeRequirementStatuses(scenario.bachelor, scenario.semesterEntries);
-                const passedRequirements = requirementStatuses.filter(r => r.passed).length;
-                return (
-                  <div
-                    key={scenario.id}
-                    className={`p-3 ${index < scenarios.length - 1 ? 'border-bottom' : ''}`}
-                  >
-                    <div className="d-flex justify-content-between align-items-center gap-2">
-                      <div className="me-2" style={{ minWidth: 0 }}>
-                        <div className="fw-semibold">{scenario.name}</div>
-                        <div className="small text-secondary">{scenario.bachelor || t('app.noBachelorSelected')}</div>
-                      </div>
-                      <div className="d-flex align-items-center gap-2 flex-shrink-0">
-                        <span
-                          className={`badge rounded-pill ${average !== null ? gradeTierBadgeClass(average) : 'text-bg-secondary'}`}
-                        >
-                          {average !== null ? average : '--'}
-                        </span>
-                        <Button
-                          variant="outline-secondary"
-                          className="rounded-circle p-0 border-0 d-flex align-items-center justify-content-center"
-                          style={{ width: '28px', height: '28px' }}
-                          ariaLabel={t('app.editScenario')}
-                          onClick={() => handleOpenScenario(scenario)}
-                        >
-                          <EditIcon size={14} />
-                        </Button>
-                        <Button
-                          variant="outline-danger"
-                          className="rounded-circle p-0 border-0 d-flex align-items-center justify-content-center"
-                          style={{ width: '28px', height: '28px' }}
-                          ariaLabel={t('app.deleteScenario')}
-                          onClick={() => handleDeleteScenario(scenario.id)}
-                        >
-                          <TrashIcon size={14} />
-                        </Button>
+              const average = computeAverageForCourses(
+                scenario.semesterEntries.flatMap((e) => e.courses),
+              );
+              const blocAverages = computeBlocAverages(scenario.bachelor, scenario.semesterEntries);
+              const requirementStatuses = computeRequirementStatuses(
+                scenario.bachelor,
+                scenario.semesterEntries,
+              );
+              const passedRequirements = requirementStatuses.filter((r) => r.passed).length;
+              return (
+                <div
+                  key={scenario.id}
+                  className={`p-3 ${index < scenarios.length - 1 ? 'border-bottom' : ''}`}
+                >
+                  <div className="d-flex justify-content-between align-items-center gap-2">
+                    <div className="me-2" style={{ minWidth: 0 }}>
+                      <div className="fw-semibold">{scenario.name}</div>
+                      <div className="small text-secondary">
+                        {scenario.bachelor || t('app.noBachelorSelected')}
                       </div>
                     </div>
-                    {(requirementStatuses.length > 0 || blocAverages.length > 0) && (
-                      <div className="d-flex flex-wrap align-items-center gap-2 mt-2">
-                        {requirementStatuses.length > 0 && (
-                          <span className="badge rounded-pill bg-body-secondary border">
-                            {passedRequirements}/{requirementStatuses.length} {t('app.requirementsMet')}
-                          </span>
-                        )}
-                        {blocAverages.map(b => (
-                          <span key={b.blocName} className="d-flex align-items-center gap-1">
-                            <span className="small text-secondary">{formatBlocChip(b.blocName)}</span>
-                            <span
-                              className={`badge rounded-pill ${b.average !== null ? gradeTierBadgeClass(b.average) : 'text-bg-secondary'}`}
-                              style={{ fontSize: '0.72rem' }}
-                            >
-                              {b.average !== null ? b.average : '--'}
-                            </span>
-                          </span>
-                        ))}
-                      </div>
-                    )}
+                    <div className="d-flex align-items-center gap-2 flex-shrink-0">
+                      <span
+                        className={`badge rounded-pill ${average !== null ? gradeTierBadgeClass(average) : 'text-bg-secondary'}`}
+                      >
+                        {average !== null ? average : '--'}
+                      </span>
+                      <Button
+                        variant="outline-secondary"
+                        className="rounded-circle p-0 border-0 d-flex align-items-center justify-content-center"
+                        style={{ width: '28px', height: '28px' }}
+                        ariaLabel={t('app.editScenario')}
+                        onClick={() => handleOpenScenario(scenario)}
+                      >
+                        <EditIcon size={14} />
+                      </Button>
+                      <Button
+                        variant="outline-danger"
+                        className="rounded-circle p-0 border-0 d-flex align-items-center justify-content-center"
+                        style={{ width: '28px', height: '28px' }}
+                        ariaLabel={t('app.deleteScenario')}
+                        onClick={() => handleDeleteScenario(scenario.id)}
+                      >
+                        <TrashIcon size={14} />
+                      </Button>
+                    </div>
                   </div>
-                );
-              })}
+                  {(requirementStatuses.length > 0 || blocAverages.length > 0) && (
+                    <div className="d-flex flex-wrap align-items-center gap-2 mt-2">
+                      {requirementStatuses.length > 0 && (
+                        <span className="badge rounded-pill bg-body-secondary border">
+                          {passedRequirements}/{requirementStatuses.length}{' '}
+                          {t('app.requirementsMet')}
+                        </span>
+                      )}
+                      {blocAverages.map((b) => (
+                        <span key={b.blocName} className="d-flex align-items-center gap-1">
+                          <span className="small text-secondary">{formatBlocChip(b.blocName)}</span>
+                          <span
+                            className={`badge rounded-pill ${b.average !== null ? gradeTierBadgeClass(b.average) : 'text-bg-secondary'}`}
+                            style={{ fontSize: '0.72rem' }}
+                          >
+                            {b.average !== null ? b.average : '--'}
+                          </span>
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
             <div className="p-3">
               <NewScenarioButtons
                 canDuplicate={selectedBachelor !== '' && semesterEntries.length > 0}

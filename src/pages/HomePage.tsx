@@ -27,13 +27,21 @@ function HomePage({ onEnterGuest, onGoToAuth, userEmail, onSignOut }: HomePagePr
     >
       <h1
         className="fw-bold mb-2"
-        style={{ fontSize: 'clamp(3rem, 9vw, 6rem)', letterSpacing: '-0.02em', color: 'var(--app-muted-hover)' }}
+        style={{
+          fontSize: 'clamp(3rem, 9vw, 6rem)',
+          letterSpacing: '-0.02em',
+          color: 'var(--app-muted-hover)',
+        }}
       >
         {t('home.title')}
       </h1>
       <p
         className="mb-5"
-        style={{ fontSize: 'clamp(1.1rem, 2.5vw, 1.5rem)', color: 'var(--app-muted)', maxWidth: '36rem' }}
+        style={{
+          fontSize: 'clamp(1.1rem, 2.5vw, 1.5rem)',
+          color: 'var(--app-muted)',
+          maxWidth: '36rem',
+        }}
       >
         {t('home.subtitle')}
       </p>
@@ -42,7 +50,8 @@ function HomePage({ onEnterGuest, onGoToAuth, userEmail, onSignOut }: HomePagePr
         // Signed-in: greet the user by first name and offer a direct entry.
         <div className="text-center">
           <p className="mb-4" style={{ color: 'var(--app-muted)', fontSize: '1.1rem' }}>
-            {t('home.welcomeBack')} <strong style={{ textTransform: 'capitalize' }}>{firstName}</strong>!
+            {t('home.welcomeBack')}{' '}
+            <strong style={{ textTransform: 'capitalize' }}>{firstName}</strong>!
           </p>
           <Button
             variant="dark"
@@ -66,7 +75,6 @@ function HomePage({ onEnterGuest, onGoToAuth, userEmail, onSignOut }: HomePagePr
       ) : (
         // Signed-out: two side-by-side option cards.
         <div className="d-flex gap-4 flex-wrap justify-content-center">
-
           {/* Guest option -- immediate access, nothing saved between sessions. */}
           <div
             className="card border-2 text-start"
@@ -91,15 +99,14 @@ function HomePage({ onEnterGuest, onGoToAuth, userEmail, onSignOut }: HomePagePr
             <div className="card-body p-4 d-flex flex-column">
               <h2 className="h5 fw-bold mb-1">{t('home.epflAccountTitle')}</h2>
               <p className="text-secondary small mb-4" style={{ flex: 1 }}>
-                {t('home.epflAccountDescBefore')}{' '}
-                <code>name.surname@epfl.ch</code> {t('home.epflAccountDescAfter')}
+                {t('home.epflAccountDescBefore')} <code>name.surname@epfl.ch</code>{' '}
+                {t('home.epflAccountDescAfter')}
               </p>
               <Button variant="primary" className="w-100" onClick={onGoToAuth}>
                 {t('home.signInSignUp')}
               </Button>
             </div>
           </div>
-
         </div>
       )}
     </div>

@@ -91,11 +91,11 @@ export type Requirement = BlockRequirement | GroupRequirement;
 function propedeuticRequirements(bachelor: string): Requirement[] {
   const blocs = blocDatabase[bachelor] ?? {};
   const requirements: Requirement[] = [];
-  if (blocs["Propedeutics Block 1"]) {
-    requirements.push({ kind: 'block', name: 'Bloc 1', courses: blocs["Propedeutics Block 1"] });
+  if (blocs['Propedeutics Block 1']) {
+    requirements.push({ kind: 'block', name: 'Bloc 1', courses: blocs['Propedeutics Block 1'] });
   }
-  if (blocs["Propedeutics Block 2"]) {
-    requirements.push({ kind: 'block', name: 'Bloc 2', courses: blocs["Propedeutics Block 2"] });
+  if (blocs['Propedeutics Block 2']) {
+    requirements.push({ kind: 'block', name: 'Bloc 2', courses: blocs['Propedeutics Block 2'] });
   }
   return requirements;
 }
@@ -114,10 +114,10 @@ function shsRequirement(): Requirement {
     kind: 'block',
     name: 'SHS & MGT transversal',
     courses: [
-      "SHS: Bachelor cycle BA3",
-      "SHS: Bachelor cycle BA4",
-      "SHS: Bachelor cycle BA5",
-      "SHS: Bachelor cycle BA6",
+      'SHS: Bachelor cycle BA3',
+      'SHS: Bachelor cycle BA4',
+      'SHS: Bachelor cycle BA5',
+      'SHS: Bachelor cycle BA6',
     ],
     individualCreditValidation: true,
   };
@@ -126,14 +126,14 @@ function shsRequirement(): Requirement {
 const requirementsDatabase: Record<string, Requirement[]> = {
   // Sourced from the IN section's "Règlement d'application du contrôle des
   // études" 2025-26 (Art. 6-8): https://www.epfl.ch/education/studies/en/rules-and-procedures/study_plans/
-  "Computer Science": [
-    ...propedeuticRequirements("Computer Science"),
+  'Computer Science': [
+    ...propedeuticRequirements('Computer Science'),
     // Art. 6 al. 1: Block A, 22 credits, weighted average >= 4.00.
-    { kind: 'block', name: 'Block A', courses: blocDatabase["Computer Science"]["Block A"] },
+    { kind: 'block', name: 'Block A', courses: blocDatabase['Computer Science']['Block A'] },
     // Art. 6 al. 2: Block B, 22 credits, weighted average >= 4.00.
-    { kind: 'block', name: 'Block B', courses: blocDatabase["Computer Science"]["Block B"] },
+    { kind: 'block', name: 'Block B', courses: blocDatabase['Computer Science']['Block B'] },
     // Art. 7 al. 1: Block C, 18 credits, weighted average >= 4.00.
-    { kind: 'block', name: 'Block C', courses: blocDatabase["Computer Science"]["Block C"] },
+    { kind: 'block', name: 'Block C', courses: blocDatabase['Computer Science']['Block C'] },
     // Art. 8 al. 1: "SHS et MGT transversal" block, 8 credits (four 2-credit
     // SHS courses across BA3-BA6), weighted average >= 4.00.
     shsRequirement(),
@@ -146,11 +146,11 @@ const requirementsDatabase: Record<string, Requirement[]> = {
       name: 'Physics/Bio',
       requiredCredits: 4,
       courses: [
-        "Analytical mechanics (for SPH)",
-        "General physics: electromagnetism",
-        "Introduction to life sciences (for IC)",
-        "Neuroscience foundations for engineers",
-        "Quantum mechanics for non-physicists",
+        'Analytical mechanics (for SPH)',
+        'General physics: electromagnetism',
+        'Introduction to life sciences (for IC)',
+        'Neuroscience foundations for engineers',
+        'Quantum mechanics for non-physicists',
       ],
     },
     // Not modeled yet: the combined "projets, Physique/Bio et options"
@@ -163,8 +163,8 @@ const requirementsDatabase: Record<string, Requirement[]> = {
 
   // Sourced from the AR section's rulebook 2025-26 (Art. 5-7):
   // https://www.epfl.ch/education/studies/en/rules-and-procedures/study_plans/
-  "Architecture": [
-    ...propedeuticRequirements("Architecture"),
+  Architecture: [
+    ...propedeuticRequirements('Architecture'),
     // Art. 5 al. 1: Bloc 1 "Branches théoriques" (2nd year), 24 credits,
     // weighted average >= 4.00. Course split confirmed by exact credit-sum
     // match against the study plan (24 = 5+4+2+5+4+4).
@@ -172,12 +172,12 @@ const requirementsDatabase: Record<string, Requirement[]> = {
       kind: 'block',
       name: 'Bloc 1 (Théorie BA3-BA4)',
       courses: [
-        "Building technology III",
-        "History of architecture III/IV",
-        "Public law for architects",
-        "Building technology IV",
-        "History of Architecture V/VI",
-        "Urban and territorial analysis",
+        'Building technology III',
+        'History of architecture III/IV',
+        'Public law for architects',
+        'Building technology IV',
+        'History of Architecture V/VI',
+        'Urban and territorial analysis',
       ],
     },
     // Art. 5 al. 2: Bloc 2 "Branches pratiques et projets" (2nd year), 28
@@ -187,11 +187,11 @@ const requirementsDatabase: Record<string, Requirement[]> = {
       kind: 'block',
       name: 'Bloc 2 (Pratique BA3-BA4)',
       courses: [
-        "Advanced CAO and Integrated Modeling DIM",
-        "Stereotomy",
-        "Studio BA3",
-        "Theory and techniques of architectural figuration",
-        "Studio BA4",
+        'Advanced CAO and Integrated Modeling DIM',
+        'Stereotomy',
+        'Studio BA3',
+        'Theory and techniques of architectural figuration',
+        'Studio BA4',
       ],
     },
     // Art. 7 al. 2: "SHS et MGT transversal" bloc, 8 credits, weighted
@@ -210,18 +210,18 @@ const requirementsDatabase: Record<string, Requirement[]> = {
 
   // Sourced from the GC section's rulebook 2025-26 (Art. 5-8):
   // https://www.epfl.ch/education/studies/en/rules-and-procedures/study_plans/
-  "Civil Engineering": [
-    ...propedeuticRequirements("Civil Engineering"),
+  'Civil Engineering': [
+    ...propedeuticRequirements('Civil Engineering'),
     // Art. 6 al. 1: Bloc 1 "Branches de base", 15 credits, weighted average
     // >= 4.00. Exact credit-sum match (15 = 4+4+3+4).
     {
       kind: 'block',
       name: 'Bloc 1 (Branches de base)',
       courses: [
-        "Analysis III",
-        "Introduction to optimization and operations research",
-        "Probability and statistics",
-        "Analysis IV",
+        'Analysis III',
+        'Introduction to optimization and operations research',
+        'Probability and statistics',
+        'Analysis IV',
       ],
     },
     // Art. 6 al. 2: Bloc 2 "Branches spécifiques A", 17 credits, weighted
@@ -230,10 +230,10 @@ const requirementsDatabase: Record<string, Requirement[]> = {
       kind: 'block',
       name: 'Bloc 2 (Branches spécifiques A)',
       courses: [
-        "Continuum mechanics (for GC)",
-        "Engineering a sustainable built environment",
-        "Fluids mechanics (for GC)",
-        "Structural mechanics (for GC)",
+        'Continuum mechanics (for GC)',
+        'Engineering a sustainable built environment',
+        'Fluids mechanics (for GC)',
+        'Structural mechanics (for GC)',
       ],
     },
     // Art. 6 al. 3: Bloc 3 "Branches spécifiques B", 19 credits, weighted
@@ -242,11 +242,11 @@ const requirementsDatabase: Record<string, Requirement[]> = {
       kind: 'block',
       name: 'Bloc 3 (Branches spécifiques B)',
       courses: [
-        "Fundamentals of indoor climate",
-        "Geology",
-        "Introduction to machine learning for engineers",
-        "Introduction to transportation systems",
-        "Soil mechanics and flow through porous media",
+        'Fundamentals of indoor climate',
+        'Geology',
+        'Introduction to machine learning for engineers',
+        'Introduction to transportation systems',
+        'Soil mechanics and flow through porous media',
       ],
     },
     // Art. 7 al. 2: Bloc 5 "Projet", 5 credits, weighted average >= 4.00 --
@@ -255,7 +255,7 @@ const requirementsDatabase: Record<string, Requirement[]> = {
     {
       kind: 'block',
       name: 'Bloc 5 (Projet)',
-      courses: ["Project in civil engineering"],
+      courses: ['Project in civil engineering'],
     },
     // Art. 8 al. 2: "SHS et MGT transversal" bloc, 8 credits, weighted
     // average >= 4.00.
@@ -272,17 +272,17 @@ const requirementsDatabase: Record<string, Requirement[]> = {
 
   // Sourced from the SC section's rulebook 2025-26 (Art. 5-8):
   // https://www.epfl.ch/education/studies/en/rules-and-procedures/study_plans/
-  "Communication Systems": [
-    ...propedeuticRequirements("Communication Systems"),
+  'Communication Systems': [
+    ...propedeuticRequirements('Communication Systems'),
     // Art. 6 al. 1: Bloc A, 22 credits, weighted average >= 4.00. Exact
     // credit-sum match (22 = 6+8+8).
-    { kind: 'block', name: 'Bloc A', courses: blocDatabase["Communication Systems"]["Block A"] },
+    { kind: 'block', name: 'Bloc A', courses: blocDatabase['Communication Systems']['Block A'] },
     // Art. 6 al. 2: Bloc B, 24 credits, weighted average >= 4.00. Exact
     // credit-sum match (24 = 4+6+8+6).
-    { kind: 'block', name: 'Bloc B', courses: blocDatabase["Communication Systems"]["Block B"] },
+    { kind: 'block', name: 'Bloc B', courses: blocDatabase['Communication Systems']['Block B'] },
     // Art. 7 al. 1: Bloc C, 22 credits, weighted average >= 4.00. Exact
     // credit-sum match (22 = 4+6+6+6).
-    { kind: 'block', name: 'Bloc C', courses: blocDatabase["Communication Systems"]["Block C"] },
+    { kind: 'block', name: 'Bloc C', courses: blocDatabase['Communication Systems']['Block C'] },
     // Art. 8 al. 1: "SHS et MGT transversal" bloc, 8 credits, weighted
     // average >= 4.00.
     shsRequirement(),
@@ -302,8 +302,8 @@ const requirementsDatabase: Record<string, Requirement[]> = {
   // "choose 3 of 5 modules" system (Chimie) or a fixed-but-elective set of
   // blocks plus a 6-credit individually-passed group (Génie chimique) --
   // neither resolves to a fixed course list with the data available here.
-  "Chemistry": [
-    ...propedeuticRequirements("Chemistry"),
+  Chemistry: [
+    ...propedeuticRequirements('Chemistry'),
     // Art. 9: "SHS et MGT transversal" bloc, 8 credits, weighted average
     // >= 4.00. The only bachelor-cycle requirement precise enough to model
     // for this program right now -- see the comment above for what's missing.
@@ -313,21 +313,26 @@ const requirementsDatabase: Record<string, Requirement[]> = {
   // See the "Chemistry" entry above -- same section, same rulebook, same
   // gap (the CGC rulebook's block/module structure doesn't resolve to a
   // fixed course list for either program with the data available here).
-  "Chemical Engineering": [
-    ...propedeuticRequirements("Chemical Engineering"),
-    shsRequirement(),
-  ],
+  'Chemical Engineering': [...propedeuticRequirements('Chemical Engineering'), shsRequirement()],
 
   // Sourced from the EL section's rulebook 2025-26 (Art. 5-8):
   // https://www.epfl.ch/education/studies/en/rules-and-procedures/study_plans/
-  "Electrical and Electronics Engineering": [
-    ...propedeuticRequirements("Electrical and Electronics Engineering"),
+  'Electrical and Electronics Engineering': [
+    ...propedeuticRequirements('Electrical and Electronics Engineering'),
     // Art. 6 al. 2: Bloc 2 "Matières spécifiques", 30 credits, weighted
     // average >= 4.00. Exact credit-sum match (30 = 3+3+4+3+3+4+3+3+4).
-    { kind: 'block', name: 'Bloc 2 (Matières spécifiques)', courses: blocDatabase["Electrical and Electronics Engineering"]["Block 2"] },
+    {
+      kind: 'block',
+      name: 'Bloc 2 (Matières spécifiques)',
+      courses: blocDatabase['Electrical and Electronics Engineering']['Block 2'],
+    },
     // Art. 7 al. 1: Bloc 3 "Tronc commun", 31 credits, weighted average >=
     // 4.00. Exact credit-sum match (31 = 4+4+4+4+4+4+7).
-    { kind: 'block', name: 'Bloc 3 (Tronc commun)', courses: blocDatabase["Electrical and Electronics Engineering"]["Block 3"] },
+    {
+      kind: 'block',
+      name: 'Bloc 3 (Tronc commun)',
+      courses: blocDatabase['Electrical and Electronics Engineering']['Block 3'],
+    },
     // Art. 8: Bloc 5 "SHS et MGT transversal", 8 credits (4 in 2nd year, 4
     // in 3rd year), weighted average >= 4.00.
     shsRequirement(),
@@ -343,17 +348,29 @@ const requirementsDatabase: Record<string, Requirement[]> = {
 
   // Sourced from the SIE section's rulebook 2025-26 (Art. 5-8):
   // https://www.epfl.ch/education/studies/en/rules-and-procedures/study_plans/
-  "Environmental Sciences and Engineering": [
-    ...propedeuticRequirements("Environmental Sciences and Engineering"),
+  'Environmental Sciences and Engineering': [
+    ...propedeuticRequirements('Environmental Sciences and Engineering'),
     // Art. 6 al. 2: Bloc 2 "Sciences de l'environnement I", 20 credits,
     // weighted average >= 4.00. Exact credit-sum match (20 = 5+5+5+5).
-    { kind: 'block', name: "Bloc 2 (Sciences de l'environnement I)", courses: blocDatabase["Environmental Sciences and Engineering"]["Block 2"] },
+    {
+      kind: 'block',
+      name: "Bloc 2 (Sciences de l'environnement I)",
+      courses: blocDatabase['Environmental Sciences and Engineering']['Block 2'],
+    },
     // Art. 6 al. 3: Bloc 3 "Sciences de l'ingénieur I", 15 credits,
     // weighted average >= 4.00. Exact credit-sum match (15 = 6+4+5).
-    { kind: 'block', name: "Bloc 3 (Sciences de l'ingénieur I)", courses: blocDatabase["Environmental Sciences and Engineering"]["Block 3"] },
+    {
+      kind: 'block',
+      name: "Bloc 3 (Sciences de l'ingénieur I)",
+      courses: blocDatabase['Environmental Sciences and Engineering']['Block 3'],
+    },
     // Art. 7 al. 2: Bloc 5 "Sciences de l'ingénieur II", 21 credits,
     // weighted average >= 4.00. Exact credit-sum match (21 = 5+5+3+3+5).
-    { kind: 'block', name: "Bloc 5 (Sciences de l'ingénieur II)", courses: blocDatabase["Environmental Sciences and Engineering"]["Block 5"] },
+    {
+      kind: 'block',
+      name: "Bloc 5 (Sciences de l'ingénieur II)",
+      courses: blocDatabase['Environmental Sciences and Engineering']['Block 5'],
+    },
     // Art. 8 al. 2: "SHS et MGT transversal" bloc, 8 credits, weighted
     // average >= 4.00.
     shsRequirement(),
@@ -369,12 +386,16 @@ const requirementsDatabase: Record<string, Requirement[]> = {
 
   // Sourced from the SV section's rulebook 2025-26 (Art. 5-9):
   // https://www.epfl.ch/education/studies/en/rules-and-procedures/study_plans/
-  "Life Sciences Engineering": [
-    ...propedeuticRequirements("Life Sciences Engineering"),
+  'Life Sciences Engineering': [
+    ...propedeuticRequirements('Life Sciences Engineering'),
     // Art. 7 al. 2: Bloc 2 "Sciences du vivant et informatique", 26
     // credits, weighted average >= 4.00. Exact credit-sum match (26 =
     // 4+4+4+3+4+4+3).
-    { kind: 'block', name: 'Bloc 2 (Sciences du vivant et informatique)', courses: blocDatabase["Life Sciences Engineering"]["Block 2"] },
+    {
+      kind: 'block',
+      name: 'Bloc 2 (Sciences du vivant et informatique)',
+      courses: blocDatabase['Life Sciences Engineering']['Block 2'],
+    },
     // Art. 9: "SHS et MGT transversal" bloc, 8 credits, weighted average
     // >= 4.00.
     shsRequirement(),
@@ -392,11 +413,15 @@ const requirementsDatabase: Record<string, Requirement[]> = {
 
   // Sourced from the MX section's rulebook 2025-26 (Art. 5-9):
   // https://www.epfl.ch/education/studies/en/rules-and-procedures/study_plans/
-  "Materials Science and Engineering": [
-    ...propedeuticRequirements("Materials Science and Engineering"),
+  'Materials Science and Engineering': [
+    ...propedeuticRequirements('Materials Science and Engineering'),
     // Art. 6 al. 2: Bloc 2 "Bases de la science des matériaux", 19 credits,
     // weighted average >= 4.00. Exact credit-sum match (19 = 4+3+3+2+4+3).
-    { kind: 'block', name: 'Bloc 2 (Bases de la science des matériaux)', courses: blocDatabase["Materials Science and Engineering"]["Block 2"] },
+    {
+      kind: 'block',
+      name: 'Bloc 2 (Bases de la science des matériaux)',
+      courses: blocDatabase['Materials Science and Engineering']['Block 2'],
+    },
     // Art. 8: "SHS et MGT transversal" bloc, 8 credits, weighted average
     // >= 4.00.
     shsRequirement(),
@@ -411,11 +436,11 @@ const requirementsDatabase: Record<string, Requirement[]> = {
 
   // Sourced from the GM section's rulebook 2025-26 (Art. 5-9):
   // https://www.epfl.ch/education/studies/en/rules-and-procedures/study_plans/
-  "Mechanical Engineering": [
-    ...propedeuticRequirements("Mechanical Engineering"),
+  'Mechanical Engineering': [
+    ...propedeuticRequirements('Mechanical Engineering'),
     // Art. 6 al. 2: Bloc 2, 23 credits, weighted average >= 4.00. Exact
     // credit-sum match (23 = 4+4+3+4+4+4).
-    { kind: 'block', name: 'Bloc 2', courses: blocDatabase["Mechanical Engineering"]["Block 2"] },
+    { kind: 'block', name: 'Bloc 2', courses: blocDatabase['Mechanical Engineering']['Block 2'] },
     // Art. 9: Bloc 6 "SHS et MGT transversal", 8 credits, weighted average
     // >= 4.00.
     shsRequirement(),

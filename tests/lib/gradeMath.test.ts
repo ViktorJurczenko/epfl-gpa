@@ -14,9 +14,7 @@ describe('computeAverageForCourses', () => {
 
   it('leaves disabled courses out of the average', () => {
     // The disabled 1.00 would pull the average down to 2.3 if it counted.
-    expect(
-      computeAverageForCourses([course(5, 6), course(4, 4), course(1, 10, true)]),
-    ).toBe(4.6);
+    expect(computeAverageForCourses([course(5, 6), course(4, 4), course(1, 10, true)])).toBe(4.6);
   });
 
   it('returns null when no course counts', () => {

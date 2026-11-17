@@ -20,7 +20,13 @@ interface ScenarioNameModalProps {
 // modal markup/classes but shown and hidden purely through conditional
 // rendering rather than Bootstrap's JS — the project doesn't load Bootstrap's
 // JS bundle anywhere else, so this avoids being the one place that needs it.
-function ScenarioNameModal({ defaultName, isEditingExisting, onSaveAsNew, onOverwrite, onCancel }: ScenarioNameModalProps) {
+function ScenarioNameModal({
+  defaultName,
+  isEditingExisting,
+  onSaveAsNew,
+  onOverwrite,
+  onCancel,
+}: ScenarioNameModalProps) {
   const { t } = useTranslation();
   const [name, setName] = useState(defaultName);
   const trimmedName = name.trim();
@@ -44,10 +50,17 @@ function ScenarioNameModal({ defaultName, isEditingExisting, onSaveAsNew, onOver
           <form className="modal-content" onSubmit={handleSubmit}>
             <div className="modal-header">
               <h5 className="modal-title">{t('scenarioModal.title')}</h5>
-              <button type="button" className="btn-close" aria-label={t('scenarioModal.close')} onClick={onCancel} />
+              <button
+                type="button"
+                className="btn-close"
+                aria-label={t('scenarioModal.close')}
+                onClick={onCancel}
+              />
             </div>
             <div className="modal-body">
-              <label className="form-label" htmlFor="scenario-name-input">{t('scenarioModal.nameLabel')}</label>
+              <label className="form-label" htmlFor="scenario-name-input">
+                {t('scenarioModal.nameLabel')}
+              </label>
               <input
                 id="scenario-name-input"
                 type="text"
@@ -62,7 +75,12 @@ function ScenarioNameModal({ defaultName, isEditingExisting, onSaveAsNew, onOver
                 {t('scenarioModal.cancel')}
               </Button>
               {isEditingExisting && (
-                <Button type="button" variant="outline-danger" disabled={!trimmedName} onClick={() => onOverwrite(trimmedName)}>
+                <Button
+                  type="button"
+                  variant="outline-danger"
+                  disabled={!trimmedName}
+                  onClick={() => onOverwrite(trimmedName)}
+                >
                   {t('scenarioModal.overwrite')}
                 </Button>
               )}

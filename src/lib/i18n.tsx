@@ -20,7 +20,8 @@ const translations = {
     'home.openCalculator': 'Open the Calculator',
     'home.signOut': 'Sign out ({email})',
     'home.guestModeTitle': 'Guest Mode',
-    'home.guestModeDesc': 'No account needed. Your grades and scenarios are kept in memory and disappear when you close the tab.',
+    'home.guestModeDesc':
+      'No account needed. Your grades and scenarios are kept in memory and disappear when you close the tab.',
     'home.continueAsGuest': 'Continue as Guest',
     'home.epflAccountTitle': 'EPFL Account',
     'home.epflAccountDescBefore': 'Sign in or create an account with your',
@@ -54,7 +55,8 @@ const translations = {
     'calc.cancel': 'Cancel',
     'calc.change': 'Change',
     'calc.confirmChangeTitle': 'Change program?',
-    'calc.confirmChangeMessage': 'Switching from {current} to {next} removes the {count} semester(s) you added, with their grades. This cannot be undone.',
+    'calc.confirmChangeMessage':
+      'Switching from {current} to {next} removes the {count} semester(s) you added, with their grades. This cannot be undone.',
     'calc.confirmChangeConfirm': 'Change and remove',
     'calc.bachelorProgram': 'Bachelor program:',
     'calc.selectSemester': 'Select Semester',
@@ -65,7 +67,7 @@ const translations = {
     'calc.average': 'Average',
     'calc.averageTooltip': "Weighted average of this semester's active (non-disabled) courses",
     'calc.totCredit': 'Credits',
-    'calc.totCreditToolTip':"Total Credits of this semester's active (non-disabled) courses",
+    'calc.totCreditToolTip': "Total Credits of this semester's active (non-disabled) courses",
     'calc.elective': 'Elective',
     'calc.addElectiveLabel': 'Add an elective',
     'calc.searchElectivePlaceholder': 'Search optional courses to add...',
@@ -90,9 +92,11 @@ const translations = {
     'summary.semesters': 'Semesters',
     'summary.credits': 'Credits',
     'summary.propedeuticCycle': 'Propedeutic cycle',
-    'summary.propedeuticTooltip': 'Credits validated (passed, non-disabled) toward the 60 required in the propedeutic cycle (BA1-BA2)',
+    'summary.propedeuticTooltip':
+      'Credits validated (passed, non-disabled) toward the 60 required in the propedeutic cycle (BA1-BA2)',
     'summary.bachelorCycle': 'Bachelor cycle',
-    'summary.bachelorCycleTooltip': 'Credits validated (passed, non-disabled) toward the 120 required in the Bachelor cycle (BA3-BA6)',
+    'summary.bachelorCycleTooltip':
+      'Credits validated (passed, non-disabled) toward the 120 required in the Bachelor cycle (BA3-BA6)',
     'summary.overallAverage': 'Overall Average',
 
     // -- Grade stepper --
@@ -120,8 +124,10 @@ const translations = {
     'app.saving': 'Saving…',
     'app.saved': 'Saved',
     'app.saveFailed': 'Not saved, will retry on your next change',
-    'app.scenarioSaveFailed': '"{name}" could not be saved to your account. It is only on this screen and will be lost if you reload.',
-    'app.scenarioDeleteFailed': '"{name}" could not be deleted and is back in the list. Try again later.',
+    'app.scenarioSaveFailed':
+      '"{name}" could not be saved to your account. It is only on this screen and will be lost if you reload.',
+    'app.scenarioDeleteFailed':
+      '"{name}" could not be deleted and is back in the list. Try again later.',
     'app.retry': 'Retry',
     'app.dismiss': 'Dismiss',
     'app.welcome': 'Welcome,',
@@ -161,8 +167,9 @@ const translations = {
     'home.openCalculator': 'Ouvrir le calculateur',
     'home.signOut': 'Se déconnecter ({email})',
     'home.guestModeTitle': 'Mode invité',
-    'home.guestModeDesc': "Aucun compte requis. Vos notes et scénarios sont conservés en mémoire et disparaissent lorsque vous fermez l'onglet.",
-    'home.continueAsGuest': 'Continuer en tant qu\'invité',
+    'home.guestModeDesc':
+      "Aucun compte requis. Vos notes et scénarios sont conservés en mémoire et disparaissent lorsque vous fermez l'onglet.",
+    'home.continueAsGuest': "Continuer en tant qu'invité",
     'home.epflAccountTitle': 'Compte EPFL',
     'home.epflAccountDescBefore': 'Connectez-vous ou créez un compte avec votre adresse',
     'home.epflAccountDescAfter': '. Vos notes et scénarios sont synchronisés entre les sessions.',
@@ -171,7 +178,8 @@ const translations = {
     // -- Auth page --
     'auth.checkInbox': 'Vérifiez votre boîte de réception',
     'auth.confirmSentBefore': 'Nous avons envoyé un lien de confirmation à',
-    'auth.confirmSentAfter': 'Cliquez dessus pour activer votre compte, puis revenez ici pour vous connecter.',
+    'auth.confirmSentAfter':
+      'Cliquez dessus pour activer votre compte, puis revenez ici pour vous connecter.',
     'auth.back': 'Retour',
     'auth.signIn': 'Connexion',
     'auth.createAccount': 'Créer un compte',
@@ -195,7 +203,8 @@ const translations = {
     'calc.cancel': 'Annuler',
     'calc.change': 'Modifier',
     'calc.confirmChangeTitle': 'Changer de programme ?',
-    'calc.confirmChangeMessage': 'Passer de {current} à {next} supprime le(s) {count} semestre(s) ajouté(s), avec leurs notes. Cette action est irréversible.',
+    'calc.confirmChangeMessage':
+      'Passer de {current} à {next} supprime le(s) {count} semestre(s) ajouté(s), avec leurs notes. Cette action est irréversible.',
     'calc.confirmChangeConfirm': 'Changer et supprimer',
     'calc.bachelorProgram': 'Programme de bachelor :',
     'calc.selectSemester': 'Choisir un semestre',
@@ -204,9 +213,9 @@ const translations = {
     'calc.noSemestersTitle': 'Aucun semestre ajouté pour le moment.',
     'calc.noSemestersSubtitle': 'Choisissez un bachelor et un semestre ci-dessus pour commencer.',
     'calc.average': 'Moyenne',
-    'calc.averageTooltip': "Moyenne pondérée des cours actifs (non désactivés) de ce semestre",
-    'calc.totCredit':'Crédits',
-    'calc.totCreditToolTip': "Nombre de crédits des cours actifs (non désactivés) de ce semestre",
+    'calc.averageTooltip': 'Moyenne pondérée des cours actifs (non désactivés) de ce semestre',
+    'calc.totCredit': 'Crédits',
+    'calc.totCreditToolTip': 'Nombre de crédits des cours actifs (non désactivés) de ce semestre',
     'calc.elective': 'Option',
     'calc.addElectiveLabel': 'Ajouter une option',
     'calc.searchElectivePlaceholder': 'Rechercher des cours à option à ajouter...',
@@ -215,7 +224,7 @@ const translations = {
     'calc.countsToward': 'compte pour',
     'calc.removeSemester': 'Supprimer le semestre',
     'calc.removeCourse': 'Supprimer le cours',
-    'calc.addElectiveAction': 'Ajouter l\'option',
+    'calc.addElectiveAction': "Ajouter l'option",
 
     // -- Semester adder --
     'semesterAdder.added': 'Ajouté',
@@ -231,9 +240,11 @@ const translations = {
     'summary.semesters': 'Semestres',
     'summary.credits': 'Crédits',
     'summary.propedeuticCycle': 'Cycle propédeutique',
-    'summary.propedeuticTooltip': 'Crédits validés (réussis, non désactivés) sur les 60 requis pour le cycle propédeutique (BA1-BA2)',
+    'summary.propedeuticTooltip':
+      'Crédits validés (réussis, non désactivés) sur les 60 requis pour le cycle propédeutique (BA1-BA2)',
     'summary.bachelorCycle': 'Cycle bachelor',
-    'summary.bachelorCycleTooltip': 'Crédits validés (réussis, non désactivés) sur les 120 requis pour le cycle bachelor (BA3-BA6)',
+    'summary.bachelorCycleTooltip':
+      'Crédits validés (réussis, non désactivés) sur les 120 requis pour le cycle bachelor (BA3-BA6)',
     'summary.overallAverage': 'Moyenne générale',
 
     // -- Grade stepper --
@@ -261,8 +272,10 @@ const translations = {
     'app.saving': 'Enregistrement…',
     'app.saved': 'Enregistré',
     'app.saveFailed': 'Non enregistré, nouvel essai à la prochaine modification',
-    'app.scenarioSaveFailed': '« {name} » n’a pas pu être enregistré dans votre compte. Il n’existe que sur cet écran et sera perdu si vous rechargez la page.',
-    'app.scenarioDeleteFailed': '« {name} » n’a pas pu être supprimé et a été remis dans la liste. Réessayez plus tard.',
+    'app.scenarioSaveFailed':
+      '« {name} » n’a pas pu être enregistré dans votre compte. Il n’existe que sur cet écran et sera perdu si vous rechargez la page.',
+    'app.scenarioDeleteFailed':
+      '« {name} » n’a pas pu être supprimé et a été remis dans la liste. Réessayez plus tard.',
     'app.retry': 'Réessayer',
     'app.dismiss': 'Fermer',
     'app.welcome': 'Bienvenue,',
@@ -296,7 +309,7 @@ const translations = {
   },
 } as const;
 
-export type TranslationKey = keyof typeof translations['en'];
+export type TranslationKey = keyof (typeof translations)['en'];
 
 interface LanguageContextValue {
   language: Language;
@@ -311,8 +324,8 @@ const LanguageContext = createContext<LanguageContextValue | null>(null);
 // Calculator/BlocPanel/SummaryBar/etc. Persists the choice the same way
 // App.tsx's theme state does.
 export function LanguageProvider({ children }: { children: ReactNode }) {
-  const [language, setLanguage] = useState<Language>(
-    () => (localStorage.getItem('language') === 'fr' ? 'fr' : 'en')
+  const [language, setLanguage] = useState<Language>(() =>
+    localStorage.getItem('language') === 'fr' ? 'fr' : 'en',
   );
 
   useEffect(() => {

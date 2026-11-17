@@ -96,18 +96,25 @@ function AuthPage({ onBack, onSuccess }: AuthPageProps) {
     return (
       <div style={{ minHeight: '100vh', position: 'relative' }}>
         <div style={{ position: 'absolute', top: '1.25rem', left: TOP_LEFT_CLEARANCE }}>
-          <Button variant="link" className="ps-0 text-decoration-none"
-            onClick={() => { setConfirmSent(false); switchMode('signin'); }}>
+          <Button
+            variant="link"
+            className="ps-0 text-decoration-none"
+            onClick={() => {
+              setConfirmSent(false);
+              switchMode('signin');
+            }}
+          >
             &larr; {t('auth.back')}
           </Button>
         </div>
-        <div className="d-flex flex-column align-items-center justify-content-center text-center px-3"
-          style={{ minHeight: '100vh' }}>
+        <div
+          className="d-flex flex-column align-items-center justify-content-center text-center px-3"
+          style={{ minHeight: '100vh' }}
+        >
           <div style={{ maxWidth: '28rem' }}>
             <h2 className="fw-bold mb-3">{t('auth.checkInbox')}</h2>
             <p className="text-secondary mb-4">
-              {t('auth.confirmSentBefore')} <strong>{email}</strong>.{' '}
-              {t('auth.confirmSentAfter')}
+              {t('auth.confirmSentBefore')} <strong>{email}</strong>. {t('auth.confirmSentAfter')}
             </p>
           </div>
         </div>
@@ -117,7 +124,6 @@ function AuthPage({ onBack, onSuccess }: AuthPageProps) {
 
   return (
     <div style={{ minHeight: '100vh', position: 'relative' }}>
-
       {/* Back button pinned to the top-left corner of the page, shifted right
           by TOP_LEFT_CLEARANCE so it doesn't sit under the fixed gear icon. */}
       <div style={{ position: 'absolute', top: '1.25rem', left: TOP_LEFT_CLEARANCE }}>
@@ -127,27 +133,31 @@ function AuthPage({ onBack, onSuccess }: AuthPageProps) {
       </div>
 
       {/* Form centered in the remaining space. */}
-      <div className="d-flex flex-column align-items-center justify-content-center px-3"
-        style={{ minHeight: '100vh' }}>
+      <div
+        className="d-flex flex-column align-items-center justify-content-center px-3"
+        style={{ minHeight: '100vh' }}
+      >
         <div style={{ width: '100%', maxWidth: '22rem' }}>
-
           <h1 className="fw-bold mb-1" style={{ fontSize: '2rem' }}>
             {mode === 'signin' ? t('auth.signIn') : t('auth.createAccount')}
           </h1>
           <p className="text-secondary mb-4" style={{ fontSize: '0.95rem' }}>
-            {t('auth.membersOnlyBefore')} <code>name.surname@epfl.ch</code> {t('auth.membersOnlyAfter')}
+            {t('auth.membersOnlyBefore')} <code>name.surname@epfl.ch</code>{' '}
+            {t('auth.membersOnlyAfter')}
           </p>
 
           <form onSubmit={handleSubmit} noValidate>
             <div className="mb-3">
-              <label htmlFor="auth-email" className="form-label fw-medium">{t('auth.emailLabel')}</label>
+              <label htmlFor="auth-email" className="form-label fw-medium">
+                {t('auth.emailLabel')}
+              </label>
               <input
                 id="auth-email"
                 type="email"
                 className="form-control"
                 placeholder="name.surname@epfl.ch"
                 value={email}
-                onChange={e => setEmail(e.target.value)}
+                onChange={(e) => setEmail(e.target.value)}
                 autoFocus
                 autoComplete="email"
                 required
@@ -155,14 +165,16 @@ function AuthPage({ onBack, onSuccess }: AuthPageProps) {
             </div>
 
             <div className="mb-4">
-              <label htmlFor="auth-password" className="form-label fw-medium">{t('auth.passwordLabel')}</label>
+              <label htmlFor="auth-password" className="form-label fw-medium">
+                {t('auth.passwordLabel')}
+              </label>
               <input
                 id="auth-password"
                 type="password"
                 className="form-control"
                 placeholder={t('auth.passwordPlaceholder')}
                 value={password}
-                onChange={e => setPassword(e.target.value)}
+                onChange={(e) => setPassword(e.target.value)}
                 autoComplete={mode === 'signin' ? 'current-password' : 'new-password'}
                 required
               />
@@ -180,7 +192,11 @@ function AuthPage({ onBack, onSuccess }: AuthPageProps) {
               className="w-100 fw-semibold"
               disabled={loading}
             >
-              {loading ? t('auth.pleaseWait') : mode === 'signin' ? t('auth.signIn') : t('auth.createAccount')}
+              {loading
+                ? t('auth.pleaseWait')
+                : mode === 'signin'
+                  ? t('auth.signIn')
+                  : t('auth.createAccount')}
             </Button>
           </form>
 
@@ -196,7 +212,6 @@ function AuthPage({ onBack, onSuccess }: AuthPageProps) {
               {mode === 'signin' ? t('auth.createOne') : t('auth.signInLink')}
             </Button>
           </p>
-
         </div>
       </div>
     </div>

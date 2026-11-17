@@ -18,7 +18,11 @@ interface NewScenarioButtonsProps {
 // a full card width to work with here, so both options get their own
 // clearly-labeled, equally-weighted button with no extra click needed to
 // reveal them.
-function NewScenarioButtons({ canDuplicate, onCreateBlank, onDuplicateCurrent }: NewScenarioButtonsProps) {
+function NewScenarioButtons({
+  canDuplicate,
+  onCreateBlank,
+  onDuplicateCurrent,
+}: NewScenarioButtonsProps) {
   const { t } = useTranslation();
 
   return (

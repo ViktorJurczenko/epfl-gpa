@@ -76,10 +76,10 @@ export function fuzzySearch<T>(
   query: string,
   items: T[],
   getLabel: (item: T) => string,
-  maxResults = 8
+  maxResults = 8,
 ): FuzzySearchMatch<T>[] {
   if (query.trim().length === 0) {
-    return items.slice(0, maxResults).map(item => ({ item, indices: [], score: 0 }));
+    return items.slice(0, maxResults).map((item) => ({ item, indices: [], score: 0 }));
   }
 
   const matches: FuzzySearchMatch<T>[] = [];

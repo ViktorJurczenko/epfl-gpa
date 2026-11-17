@@ -55,7 +55,7 @@ function renderHighlighted(label: string, indices: number[]): ReactNode {
       </mark>
     ) : (
       <span key={i}>{seg.text}</span>
-    )
+    ),
   );
 }
 
@@ -91,7 +91,7 @@ function AutoCompleteField<T>({
 
   const results = useMemo(
     () => fuzzySearch(query, items, getLabel, maxResults),
-    [query, items, getLabel, maxResults]
+    [query, items, getLabel, maxResults],
   );
 
   // Derive the displayed highlight index from state + the current result
@@ -148,7 +148,8 @@ function AutoCompleteField<T>({
         break;
       case 'ArrowUp':
         e.preventDefault();
-        if (results.length > 0) setActiveIndex((activeOptionIndex - 1 + results.length) % results.length);
+        if (results.length > 0)
+          setActiveIndex((activeOptionIndex - 1 + results.length) % results.length);
         break;
       case 'Enter':
         e.preventDefault();
@@ -179,7 +180,9 @@ function AutoCompleteField<T>({
           aria-expanded={open}
           aria-controls={listboxId}
           aria-autocomplete="list"
-          aria-activedescendant={open && activeOptionIndex >= 0 ? `${listboxId}-opt-${activeOptionIndex}` : undefined}
+          aria-activedescendant={
+            open && activeOptionIndex >= 0 ? `${listboxId}-opt-${activeOptionIndex}` : undefined
+          }
           className="form-control"
           value={query}
           placeholder={resolvedPlaceholder}
@@ -194,7 +197,11 @@ function AutoCompleteField<T>({
           onKeyDown={handleKeyDown}
         />
         {query.length > 0 && (
-          <Button variant="outline-secondary" ariaLabel={t('autocomplete.clearSearch')} onClick={clearQuery}>
+          <Button
+            variant="outline-secondary"
+            ariaLabel={t('autocomplete.clearSearch')}
+            onClick={clearQuery}
+          >
             &times;
           </Button>
         )}
