@@ -92,7 +92,9 @@ function AppContent() {
   // happens silently: 'saving' as soon as a change is pending (during the
   // debounce window), 'saved' once the write completes, then back to
   // 'idle' a couple seconds later so it doesn't linger indefinitely.
-  const [saveStatus, setSaveStatus] = useState<'idle' | 'saving' | 'saved'>('idle');
+  // 'error' stays until the next change, which retries the whole save from
+  // the in-memory state.
+  const [saveStatus, setSaveStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
 
   useEffect(() => {
     if (saveStatus !== 'saved') return;
@@ -181,13 +183,16 @@ function AppContent() {
     setSaveStatus('saving');
     const timer = setTimeout(async () => {
       // Remove everything first, then re-insert current state.
-      const { error } = await supabase
+      // Not atomic: if the insert fails after the delete, the database is
+      // empty until the next successful save (see .claude/PLAN.md).
+      const { error: deleteError } = await supabase
         .from('semester_entries')
         .delete()
         .eq('user_id', user.id);
+      let error = deleteError;
 
       if (!error && semesterEntries.length > 0) {
-        await supabase.from('semester_entries').insert(
+        const { error: insertError } = await supabase.from('semester_entries').insert(
           semesterEntries.map(e => ({
             user_id: user.id,
             bachelor: e.bachelor,
@@ -195,8 +200,15 @@ function AppContent() {
             courses: e.courses as unknown as Json,
           }))
         );
+        error = insertError;
       }
-      setSaveStatus('saved');
+
+      if (error) {
+        console.error('Saving semester entries failed:', error);
+        setSaveStatus('error');
+      } else {
+        setSaveStatus('saved');
+      }
     }, 1500);
 
     return () => clearTimeout(timer);
@@ -418,6 +430,9 @@ function AppContent() {
               )}
               {saveStatus === 'saved' && (
                 <span className="text-success" style={{ fontSize: '0.75rem' }}>· {t('app.saved')}</span>
+              )}
+              {saveStatus === 'error' && (
+                <span className="text-danger" style={{ fontSize: '0.75rem' }}>· {t('app.saveFailed')}</span>
               )}
             </span>
           )}

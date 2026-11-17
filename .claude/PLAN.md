@@ -13,7 +13,7 @@ What is being worked on and what comes next. Finished workstreams move to `.clau
 | Workstream | Status | Next step |
 |---|---|---|
 | [Tests for the grade logic](#tests-for-the-grade-logic) | active | Test `gradeMath.ts` |
-| [Database review and hardening](#database-review-and-hardening) | active | Stop-gap: don't report a failed save as saved |
+| [Database review and hardening](#database-review-and-hardening) | active | Confirm before changing program wipes the semesters |
 | [Modularity](#modularity) | active | Persistence behind a repository |
 | [Catalog as data](#catalog-as-data) | backlog | Decide the format with the user |
 | [Code comments](#code-comments) | backlog | Trim the narrative comments |
@@ -24,15 +24,14 @@ What is being worked on and what comes next. Finished workstreams move to `.clau
 Across workstreams, in the order to do them. The reasons: tests before any refactor; the real-data-loss risk before anything cosmetic; the three design decisions before the work that depends on them; the repository before the redesign, so the redesign swaps one implementation.
 
 1. Test `gradeMath.ts` (*Tests*).
-2. Stop-gap: don't report a failed save as saved (*Database*).
-3. Confirm before changing program wipes the semesters; surface scenario write failures (*Database*).
-4. One hardening migration: lock down `rls_auto_enable` and the leftover grants, fix the policy performance warnings and the missing index (*Database*).
-5. Enforce `@epfl.ch` on the server; enable leaked-password protection (*Database*).
-6. Decision session with the user: catalog format (*Catalog*), stored-data design (*Database*), what an ungraded course is (*Tests*).
-7. Persistence behind a repository (*Modularity*).
-8. Catalog as data: course codes and conversion, catalog integrity test, stale comment (*Catalog*, *Tests*).
-9. Stored-data redesign: safe sync, migrate the existing rows, regenerate the types (*Database*).
-10. The rest: remaining *Tests* and *Modularity* steps, *Code comments*, *Dependency security updates*, then 2026-27 data.
+2. Confirm before changing program wipes the semesters; surface scenario write failures (*Database*).
+3. One hardening migration: lock down `rls_auto_enable` and the leftover grants, fix the policy performance warnings and the missing index (*Database*).
+4. Enforce `@epfl.ch` on the server; enable leaked-password protection (*Database*).
+5. Decision session with the user: catalog format (*Catalog*), stored-data design (*Database*), what an ungraded course is (*Tests*).
+6. Persistence behind a repository (*Modularity*).
+7. Catalog as data: course codes and conversion, catalog integrity test, stale comment (*Catalog*, *Tests*).
+8. Stored-data redesign: safe sync, migrate the existing rows, regenerate the types (*Database*).
+9. The rest: remaining *Tests* and *Modularity* steps, *Code comments*, *Dependency security updates*, then 2026-27 data.
 
 ## Active
 
@@ -51,8 +50,7 @@ Across workstreams, in the order to do them. The reasons: tests before any refac
   Security advisor (WARN): Supabase Auth can reject passwords found in data breaches (HaveIBeenPwned). It's a dashboard setting; check whether the free plan offers it.
 - [ ] Decide the stored-data design with the user
   Problems with today's design: each saved course copies `credits` and `optional`, so a catalog credit fix never reaches saved data; courses are identified by display name, so a catalog rename orphans grades; the JSON has no version, so its shape can't evolve safely; the chosen program isn't stored (it's inferred from the first loaded row, `src/App.tsx:157`, so choosing a program with no semesters is lost on reload); `semester` and the JSON shape aren't checked by the database; there is no `updated_at`. Proposal to discuss: one `plans` table where the main calculation is a plan flagged `is_main` and scenarios are the others, each holding one versioned JSON document `{schema_version, bachelor, academic_year, entries: [{semester, courses: [{id, grade, disabled}]}]}`, with credits read from the catalog at runtime, `updated_at`, and `check` constraints. Depends on the course ids from **Catalog as data**.
-- [ ] Stop-gap: don't report a failed save as saved
-  Until the redesign, a small fix in the sync effect (`src/App.tsx:178`): check the insert's error as well as the delete's, set an error status instead of "Saved", and keep the in-memory state so the next change retries the save. It doesn't close the gap between the delete and the insert, but it stops a failed save from passing silently.
+- [x] Stop-gap: don't report a failed save as saved
 - [ ] Make the main-calculation sync safe
   `src/App.tsx:178` deletes all of the user's rows, then inserts the current state. These are two separate requests with no transaction (a transaction would make them succeed or fail together): if the insert fails after the delete, the user's data is gone. The insert's error is ignored, "Saved" is shown even on failure, and two open tabs overwrite each other. Replace with an upsert (insert-or-update by key) of the changed rows plus deletes of the removed ones, or one Postgres function doing both in a transaction, according to the design above. Show a real error state.
 - [ ] Confirm before changing program wipes the semesters
