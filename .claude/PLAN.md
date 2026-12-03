@@ -38,7 +38,7 @@ Across workstreams, in the order to do them. The reasons: tests before any refac
 
 ### CI/CD
 
-**Goal:** nothing checks a change before it goes live. The done bar (build, lint, tests) is run by hand, and Vercel deploys whatever reaches `production`, broken or not. **CI** (continuous integration) means a server runs those checks on every push and pull request. **CD** (continuous delivery) means a release happens automatically once the checks pass. Vercel already does the delivery half. Chosen with the user on 2026-11-17: GitHub Actions only (the EPFL GitLab copy is a mirror without CI); `production` only moves through a pull request from `main` whose checks are green; a migration check from the start; Prettier, a coverage report, pre-commit hooks and a commit-message check as extra tools; Dependabot only after **Dependency security updates**. Migrations are still applied to the live project by hand, with the user's confirmation. CI needs no secrets, since the build and the tests never contact Supabase.
+**Goal:** nothing checks a change before it goes live. The done bar (build, lint, tests) is run by hand, and Vercel deploys whatever reaches `production`, broken or not. **CI** (continuous integration) means a server runs those checks on every push and pull request. **CD** (continuous delivery) means a release happens automatically once the checks pass. Vercel already does the delivery half. Chosen with the user on 17.11.2026: GitHub Actions only (the EPFL GitLab copy is a mirror without CI); `production` only moves through a pull request from `main` whose checks are green; a migration check from the start; Prettier, a coverage report, pre-commit hooks and a commit-message check as extra tools; Dependabot only after **Dependency security updates**. Migrations are still applied to the live project by hand, with the user's confirmation. CI needs no secrets, since the build and the tests never contact Supabase.
 
 - [x] Pin the Node version
 - [x] Add Prettier and format the codebase
@@ -51,11 +51,11 @@ Across workstreams, in the order to do them. The reasons: tests before any refac
 - [ ] Add Dependabot
   `.github/dependabot.yml`, weekly, npm and GitHub Actions, minor and patch updates grouped. After **Dependency security updates**.
 - [ ] Gate on known vulnerabilities
-  `npm audit --omit=dev --audit-level=high` in the workflow: fails only on high-severity issues in the packages shipped to the browser (none on 2026-11-17).
+  `npm audit --omit=dev --audit-level=high` in the workflow: fails only on high-severity issues in the packages shipped to the browser (none on 17.11.2026).
 
 ### Database review and hardening
 
-**Goal:** make the stored data safe and the schema future-proof. The schema itself is sound (RLS on both tables, one policy per operation, `auth.uid() = user_id` with `with check` on insert and update, the unique `(user_id, bachelor, semester)` exists), but the way the app writes to it can lose data, a few advisor warnings are open, and the stored JSON copies catalog values that should be looked up. Live state on 2026-11-05: 3 users (all `@epfl.ch`, all confirmed), 10 `semester_entries` rows, 3 `scenarios`. Details in `docs/database.md`.
+**Goal:** make the stored data safe and the schema future-proof. The schema itself is sound (RLS on both tables, one policy per operation, `auth.uid() = user_id` with `with check` on insert and update, the unique `(user_id, bachelor, semester)` exists), but the way the app writes to it can lose data, a few advisor warnings are open, and the stored JSON copies catalog values that should be looked up. Live state on 05.11.2026: 3 users (all `@epfl.ch`, all confirmed), 10 `semester_entries` rows, 3 `scenarios`. Details in `docs/database.md`.
 
 - [x] Read the live database and bring the schema into the repo
 - [ ] Lock down `rls_auto_enable` and the leftover `anon` grants
@@ -138,7 +138,7 @@ Across workstreams, in the order to do them. The reasons: tests before any refac
 
 ### Dependency security updates
 
-**Goal:** `npm audit` reports 24 known vulnerabilities on 2026-11-17 (1 low, 8 moderate, 15 high; 18 before the CI tooling was added, the new ones being the same packages reached through it) in the installed packages, all of them already present before Vitest was added (checked against the previous lockfile on 2026-11-06). They are in development tools, not in the code shipped to the site: Vite's dev server and its `launch-editor` (Windows command-execution and file-access issues, relevant while `npm run dev` runs), `zod` under `eslint-plugin-react-hooks`, and Babel, PostCSS, `minimatch`, `brace-expansion`, `js-yaml`, `nanoid` and others. All 8 high and the low one have a fix within the allowed version ranges. 6 moderate ones in the `typescript-eslint` chain (via `minimatch`) don't: npm's only offer is `--force`, which would *downgrade* `typescript-eslint` from 8.58 to 8.36.
+**Goal:** `npm audit` reports 24 known vulnerabilities on 17.11.2026 (1 low, 8 moderate, 15 high; 18 before the CI tooling was added, the new ones being the same packages reached through it) in the installed packages, all of them already present before Vitest was added (checked against the previous lockfile on 06.11.2026). They are in development tools, not in the code shipped to the site: Vite's dev server and its `launch-editor` (Windows command-execution and file-access issues, relevant while `npm run dev` runs), `zod` under `eslint-plugin-react-hooks`, and Babel, PostCSS, `minimatch`, `brace-expansion`, `js-yaml`, `nanoid` and others. All 8 high and the low one have a fix within the allowed version ranges. 6 moderate ones in the `typescript-eslint` chain (via `minimatch`) don't: npm's only offer is `--force`, which would *downgrade* `typescript-eslint` from 8.58 to 8.36.
 
 **Done so far:** nothing.
 

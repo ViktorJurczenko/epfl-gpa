@@ -2,7 +2,7 @@
 
 The app stores signed-in users' data in a Supabase project (`EPFL GPA Calculator`, ref `buininrpmmdpljdwlyri`, region eu-central-1, Postgres 17). Guests never touch it. This page explains what is in the database, how the security rules work, and how to change the schema. The schema itself, as SQL, is in [`supabase/migrations/`](../supabase/migrations/).
 
-State described here was read from the live project on 2026-11-05.
+State described here was read from the live project on 05.11.2026.
 
 ## What Supabase is, in this app
 
@@ -51,7 +51,7 @@ Every course object stored in `courses` (and inside a scenario's `semester_entri
 { "name": "Analysis I", "credits": 6, "grade": 4.5, "disabled": false, "optional": true }
 ```
 
-`optional` is present only for electives. The database doesn't enforce this shape: a `jsonb` column accepts any JSON. The keys found in the live data on 2026-11-05 are exactly these five.
+`optional` is present only for electives. The database doesn't enforce this shape: a `jsonb` column accepts any JSON. The keys found in the live data on 05.11.2026 are exactly these five.
 
 Note that `credits` is a *copy* of the catalog value at the moment the course was added, and a course is identified only by its display `name`. Both are discussed in `.claude/PLAN.md` ("Database review and hardening").
 
