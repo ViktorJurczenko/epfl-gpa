@@ -11,7 +11,7 @@ A web app for EPFL Bachelor students: pick a program, add semesters (BA1-BA6), e
 - **CI:** `.github/workflows/ci.yml` (GitHub Actions) runs format, lint, build, tests, commitlint and the migration check on every push and pull request. Git hooks (Husky) run lint-staged before a commit and commitlint on its message: don't bypass them with `--no-verify`. Tool settings go in `package.json` when the tool accepts it, otherwise in `tooling/`; explained in `tooling/README.md`. Keep new config files out of the root.
 - **Env:** `.env.local` (gitignored) holds `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`.
 - **Supabase:** project `EPFL GPA Calculator`, ref `buininrpmmdpljdwlyri` (free tier: it pauses after inactivity and must be restored before the app or any MCP query works). Schema and RLS policies are versioned in `supabase/migrations/`.
-- **Deploy:** Vercel builds the `production` branch. Remotes: `github` (GitHub) and `origin` (EPFL GitLab).
+- **Deploy:** Vercel builds the `production` branch. Remotes: `origin` (GitHub) and `gitlab` (EPFL GitLab). Push to `gitlab` only when the user asks for it.
 
 Layout: `src/pages/` (full screens), `src/components/` (with `ui/` primitives), `src/lib/` (pure logic: grade math, i18n, scenarios, types), `src/data/` (the hand-written EPFL catalog, 2025-26), `src/services/` (Supabase client and generated types), `tests/` (Vitest tests, mirroring `src/`).
 

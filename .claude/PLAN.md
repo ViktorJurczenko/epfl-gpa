@@ -15,7 +15,7 @@ What is being worked on and what comes next. Finished workstreams move to `.clau
 | [Tests for the grade logic](#tests-for-the-grade-logic) | active | Test `gradeMath.ts` |
 | [Database review and hardening](#database-review-and-hardening) | active | Lock down `rls_auto_enable` and the leftover `anon` grants |
 | [Modularity](#modularity) | active | Persistence behind a repository |
-| [CI/CD](#cicd) | active | Add the check workflow (first run on GitHub) |
+| [CI/CD](#cicd) | active | Gate `production` on the checks |
 | [Catalog as data](#catalog-as-data) | backlog | Decide the format with the user |
 | [Code comments](#code-comments) | backlog | Trim the narrative comments |
 | [Dependency security updates](#dependency-security-updates) | backlog | Run `npm audit fix` |
@@ -45,8 +45,7 @@ Across workstreams, in the order to do them. The reasons: tests before any refac
 - [x] Add the test coverage report
 - [x] Add the commit-message check
 - [x] Add the pre-commit hooks
-- [ ] Add the check workflow
-  `.github/workflows/ci.yml`: format, lint, build and tests with coverage on every push and pull request; commitlint on the new commits; the migration job (`supabase start` replays the migrations on an empty database). The first run (2026-11-18) failed only on a comparison of the generated types with `database.types.ts`: the CLI and the MCP tool format the same schema differently. Dropped with the user on 2026-12-04. Done once a run on GitHub is green.
+- [x] Add the check workflow
 - [ ] Gate `production` on the checks
   A GitHub ruleset on `production`: pull request required, the CI jobs required, no force push, no deletion. Document the release steps in `README.md`.
 - [ ] Add Dependabot
