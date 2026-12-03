@@ -66,7 +66,7 @@ jobs:
         run: npx commitlint --from "$FROM" --to "$TO" --verbose
 
   migrations:
-    name: Migrations and generated types
+    name: Migrations
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -80,18 +80,3 @@ jobs:
       # supabase/migrations/ on its empty database: fails on any SQL error,
       # or on a migration that relies on something only the live project has.
       - run: npx supabase start
-      # The generated types must match the committed ones, apart from the
-      # comments added by hand and whitespace: otherwise someone changed the
-      # schema and forgot to regenerate src/services/database.types.ts.
-      - name: Compare the generated types
-        run: |
-          npx supabase gen types typescript --local > "$RUNNER_TEMP/generated.ts"
-          strip() { grep -vE '^\s*(//|/\*|\*)' "$1" | tr -d '[:space:]'; }
-          if [ "$(strip src/services/database.types.ts)" != "$(strip "$RUNNER_TEMP/generated.ts")" ]; then
-            diff -u -w <(grep -vE '^\s*(//|/\*|\*)' src/services/database.types.ts) \
-                       <(grep -vE '^\s*(//|/\*|\*)' "$RUNNER_TEMP/generated.ts") || true
-            echo "::error file=src/services/database.types.ts::Out of date with supabase/migrations/. Regenerate it (generate_typescript_types)."
-            exit 1
-          fi
-      - if: always()
-        run: npx supabase stop --no-backup

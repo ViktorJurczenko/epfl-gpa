@@ -48,7 +48,7 @@ The project is on Supabase's free tier, which **pauses after a week without traf
 
 ## Checks (CI)
 
-Every push to `main` or `production` and every pull request runs [`.github/workflows/ci.yml`](.github/workflows/ci.yml) on GitHub Actions: formatting, lint, build and tests with coverage; commit messages; and the migrations, replayed on an empty local Supabase, with the generated types compared against `src/services/database.types.ts`. The results are on the repository's Actions tab. CI needs no secrets and never touches the live Supabase project. Details in [`tooling/README.md`](tooling/README.md#ci-githubworkflowsciyml).
+Every push to `main` or `production` and every pull request runs [`.github/workflows/ci.yml`](.github/workflows/ci.yml) on GitHub Actions: formatting, lint, build and tests with coverage; commit messages; and the migrations, replayed on an empty local Supabase. The results are on the repository's Actions tab. CI needs no secrets and never touches the live Supabase project. Details in [`tooling/README.md`](tooling/README.md#ci-githubworkflowsciyml).
 
 ## Deployment
 
