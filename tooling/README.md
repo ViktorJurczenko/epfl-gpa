@@ -67,7 +67,7 @@ GitHub's web blame only reads such a file at the root of the repository, so it s
 
 GitHub Actions runs the workflow on GitHub's machines for every push to `main` or `production` and every pull request. The results are on the repository's Actions tab, and as a ✓ or ✗ next to each commit and pull request. Three jobs run in parallel:
 
-1. **Format, lint, build and test**: `npm ci` (a clean install that follows `package-lock.json` exactly), then `format:check`, `lint`, `build` and `test:coverage`, the coverage totals written to the run's summary page.
+1. **Format, lint, build and test**: `npm ci` (a clean install that follows `package-lock.json` exactly), then `npm audit --omit=dev --audit-level=high`, `format:check`, `lint`, `build` and `test:coverage`, the coverage totals written to the run's summary page. The audit step fails on a known high or critical vulnerability in `dependencies`, the packages shipped to the browser. `--omit=dev` leaves out the dev tools (Vite, ESLint, Vitest), which never reach the site: their advisories are fixed by hand with `npm audit fix`, as on 04.12.2026.
 2. **Commit messages**: commitlint on the commits the push or pull request adds, never the older history.
 3. **Migrations**: `supabase start` runs a local Supabase in Docker, which applies every file in `supabase/migrations/` to an empty database. An SQL error, or a migration that depends on something only the live project has, fails the job.
 
