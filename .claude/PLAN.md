@@ -12,27 +12,24 @@ What is being worked on and what comes next. Finished workstreams move to `.clau
 
 | Workstream | Status | Next step |
 |---|---|---|
-| [Tests for the grade logic](#tests-for-the-grade-logic) | active | Test `gradeMath.ts` |
-| [Database review and hardening](#database-review-and-hardening) | active | Lock down `rls_auto_enable` and the leftover `anon` grants |
+| [Tests for the grade logic](#tests-for-the-grade-logic) | active | Decide with the user: what an ungraded course is |
+| [Database review and hardening](#database-review-and-hardening) | active | Apply the hardening migration once the user confirms |
 | [Modularity](#modularity) | active | Persistence behind a repository |
-| [CI/CD](#cicd) | active | Add Dependabot (after *Dependency security updates*) |
+| [CI/CD](#cicd) | active | Decide with the user: how Dependabot's commits pass commitlint |
 | [Catalog as data](#catalog-as-data) | backlog | Decide the format with the user |
 | [Code comments](#code-comments) | backlog | Trim the narrative comments |
-| [Dependency security updates](#dependency-security-updates) | backlog | Run `npm audit fix` |
 
 ### Order of work
 
 Across workstreams, in the order to do them. The reasons: tests before any refactor; the real-data-loss risk before anything cosmetic; CI before the refactors and the first new migration, so every later change is checked automatically; the three design decisions before the work that depends on them; the repository before the redesign, so the redesign swaps one implementation.
 
-1. Test `gradeMath.ts` (*Tests*).
-2. CI/CD: pin Node, Prettier, coverage, commitlint, hooks, the check workflow with the migration check, gate `production` (*CI/CD*).
-3. One hardening migration: lock down `rls_auto_enable` and the leftover grants, fix the policy performance warnings and the missing index (*Database*).
-4. Enforce `@epfl.ch` on the server; enable leaked-password protection (*Database*).
-5. Decision session with the user: catalog format (*Catalog*), stored-data design (*Database*), what an ungraded course is (*Tests*).
-6. Persistence behind a repository (*Modularity*).
-7. Catalog as data: course codes and conversion, catalog integrity test, stale comment (*Catalog*, *Tests*).
-8. Stored-data redesign: safe sync, migrate the existing rows, regenerate the types (*Database*).
-9. The rest: remaining *Tests* and *Modularity* steps, *Code comments*, *Dependency security updates* (then Dependabot and the audit gate, *CI/CD*), then 2026-27 data.
+1. Apply the hardening migration (`rls_auto_enable`, the leftover grants, the policy performance warnings, the missing index) once the user confirms (*Database*).
+2. Enforce `@epfl.ch` on the server; enable leaked-password protection (*Database*).
+3. Decision session with the user: catalog format (*Catalog*), stored-data design (*Database*), what an ungraded course is (*Tests*), Dependabot's commit messages (*CI/CD*).
+4. Persistence behind a repository (*Modularity*).
+5. Catalog as data: course codes and conversion (*Catalog*).
+6. Stored-data redesign: safe sync, migrate the existing rows, regenerate the types (*Database*).
+7. The rest: remaining *Tests* and *Modularity* steps, *Code comments*, Dependabot (*CI/CD*), then 2026-27 data.
 
 ## Active
 
@@ -48,10 +45,11 @@ Across workstreams, in the order to do them. The reasons: tests before any refac
 - [x] Add the check workflow
 - [x] Gate `production` on the checks
 - [x] Add the pull request template, labels and skill
+- [x] Gate on known vulnerabilities
+- [ ] Decide with the user: how Dependabot's commits pass commitlint
+  Dependabot writes its own commit messages: subjects such as `chore(deps): bump vite from 8.4.1 to 8.4.2` exceed 50 characters and use a scope outside `scope-enum`, and the bodies hold release notes with lines over 72. Once merged into `main`, such a commit fails commitlint in the release pull request and blocks `production`. Options: a commitlint `ignores` function for Dependabot's messages (needs a JS config file in `tooling/`, since `package.json` can't hold a function), or always squash-merging Dependabot's pull requests with a rewritten message.
 - [ ] Add Dependabot
-  `.github/dependabot.yml`, weekly, npm and GitHub Actions, minor and patch updates grouped. After **Dependency security updates**.
-- [ ] Gate on known vulnerabilities
-  `npm audit --omit=dev --audit-level=high` in the workflow: fails only on high-severity issues in the packages shipped to the browser (none on 17.11.2026).
+  `.github/dependabot.yml`, weekly, npm and GitHub Actions, minor and patch updates grouped. After the decision above.
 
 ### Database review and hardening
 
@@ -59,7 +57,7 @@ Across workstreams, in the order to do them. The reasons: tests before any refac
 
 - [x] Read the live database and bring the schema into the repo
 - [ ] Lock down `rls_auto_enable` and the leftover `anon` grants
-  Security advisor (WARN, x2): `public.rls_auto_enable()` is `SECURITY DEFINER` (runs with its owner's rights) and callable by `anon` and `authenticated` as `/rest/v1/rpc/rls_auto_enable`. Called outside its event trigger it should just fail, but nothing needs to call it, so revoke `EXECUTE` from `public, anon, authenticated` (its event trigger `ensure_rls` keeps working). In the same migration revoke `anon`'s leftover `REFERENCES, TRIGGER, TRUNCATE` on both tables (`TRUNCATE` ignores RLS; the REST API doesn't expose it, so this is hygiene) and `authenticated`'s `REFERENCES, TRIGGER, TRUNCATE`.
+  Written with the next step as `supabase/migrations/20261204120000_harden_grants_policies_and_index.sql` (04.12.2026), not applied yet: waits for the user's confirmation, then `apply_migration`, `get_advisors`, and renaming the file to the version `apply_migration` records. Confirmed on 04.12.2026: the advisors still report all of the below, and `rls_auto_enable()` has no explicit privileges, so every role can execute it. Security advisor (WARN, x2): `public.rls_auto_enable()` is `SECURITY DEFINER` (runs with its owner's rights) and callable by `anon` and `authenticated` as `/rest/v1/rpc/rls_auto_enable`. Called outside its event trigger it should just fail, but nothing needs to call it, so revoke `EXECUTE` from `public, anon, authenticated` (its event trigger `ensure_rls` keeps working). In the same migration revoke `anon`'s leftover `REFERENCES, TRIGGER, TRUNCATE` on both tables (`TRUNCATE` ignores RLS; the REST API doesn't expose it, so this is hygiene) and `authenticated`'s `REFERENCES, TRIGGER, TRUNCATE`.
 - [ ] Fix the policy performance warnings and the missing index
   Performance advisor: all 8 policies call `auth.uid()` once per row (WARN `auth_rls_initplan`); write it `(select auth.uid())` so Postgres evaluates it once per query. `scenarios.user_id` has no index (INFO `unindexed_foreign_keys`), so add one; `semester_entries` is covered by its unique constraint. Negligible at 13 rows; this is about learning the right pattern while it's cheap.
 - [ ] Enforce `@epfl.ch` on the server
@@ -81,16 +79,14 @@ Across workstreams, in the order to do them. The reasons: tests before any refac
 **Goal:** the grade and credit rules are the core of the app and have no tests. Add Vitest (Vite's test runner) and test `src/lib/` through its public functions against hand-computed EPFL cases, so the coming refactors can be checked. While reading the code, a few rule behaviours turned up that may be wrong: they are listed as decisions, not fixed silently.
 
 - [x] Add Vitest
-- [ ] Test `gradeMath.ts`
-  Weighted averages (disabled courses, empty input, 3-decimal rounding); a block passed by compensation, failed, and incomplete; the SHS block's individual validation; groups below, at and above their credit target; the cycle credits per semester.
-- [ ] Test `fuzzyMatch.ts` and `scenarios.ts`
-  Ranking (substring before subsequence, word starts), empty query; `nextDefaultScenarioName` after deletions.
-- [ ] Catalog integrity test
-  Every bloc and requirement course exists in its program's `BachelorDatabase.tsx` semesters, and each modeled requirement's credit total equals the rulebook figure cited in its comment in `RequirementsDatabase.ts`. Today a missing credit entry only shows up as a crash at import (`c()`, `src/data/BachelorDatabase.tsx:493`).
+- [x] Test `gradeMath.ts`
+- [x] Test `fuzzyMatch.ts` and `scenarios.ts`
+- [x] Catalog integrity test
 - [ ] Decide with the user: what an ungraded course is
   A newly added course gets grade 4.00 (`Calculator.tsx:78`), which counts as passed, so credit progress and requirements look validated before any exam. `disabled` currently means both "not taken yet" and "leave out of the average". A separate "no grade yet" state would fix both.
-- [ ] Check two smaller rule details
-  In `computeRequirementStatuses` (`src/lib/gradeMath.ts:258`) a course offered in several semesters keeps only the last one, which can hide a group requirement's chip. The `byName` lookups in `gradeMath.ts` don't filter by program; harmless today, since switching program empties the semesters, but fragile.
+- [x] Fix group availability for a course offered in several semesters
+- [ ] Filter the `byName` lookups by program
+  `blockCourseSets` and `computeRequirementStatuses` (`src/lib/gradeMath.ts`) look courses up by name across every semester entry, whatever its program. Harmless today, since changing program empties the semesters, but it would mix programs if that ever changed.
 
 ### Modularity
 
@@ -98,8 +94,7 @@ Across workstreams, in the order to do them. The reasons: tests before any refac
 
 - [ ] Persistence behind a repository
   One interface (`load`, `saveMain`, `saveScenario`, `deleteScenario`) with a Supabase implementation and an in-memory one for guests (a `localStorage` one could then give guests persistence for free), used through a `usePlans` hook. All `supabase.from(...)` calls leave `App.tsx`.
-- [ ] Extract `useAuth` and `useTheme`
-  The session listener and the sign-out, and the theme state, as hooks next to `useTranslation`.
+- [x] Extract `useAuth` and `useTheme`
 - [ ] Real URLs
   Replace the `page` state with a router (e.g. React Router) so the back button, refresh and links work.
 - [ ] Split `Calculator.tsx`
@@ -114,7 +109,7 @@ Across workstreams, in the order to do them. The reasons: tests before any refac
 
 **Goal:** turn the hand-written catalog (`BachelorDatabase.tsx`, `BlocDatabase.ts`, `RequirementsDatabase.ts`, ~2500 lines of TS) into data per program and per academic year, with one validated loader, so 2026-27 is a data addition instead of a code edit, and courses get a stable id (the EPFL course code) instead of their display name.
 
-**Done so far:** nothing.
+**Done so far:** fixed the stale comment in `RequirementsDatabase.ts` on the programs without requirements, and renamed Mechanical Engineering's bachelor-cycle "Bloc 2" to "Bloc 2 (BA3-BA4)", since it showed as a second chip identical to the propedeutic "Bloc 2" (04.12.2026).
 
 **Next:**
 - [ ] Decide the format with the user
@@ -122,8 +117,6 @@ Across workstreams, in the order to do them. The reasons: tests before any refac
 - [ ] Add course codes and convert
   One file per program and year (`code`, `name`, `credits`, `semester`, `optional`, `bloc`), plus the requirements, checked by the catalog integrity test.
 - [ ] Add 2026-27
-- [ ] Fix the stale comment in `RequirementsDatabase.ts:35-39`
-  It says Mathematics, Microengineering and Physics have no course data, but `BachelorDatabase.tsx` has all three (they have no blocs and no requirements).
 
 ### Code comments
 
@@ -135,15 +128,3 @@ Across workstreams, in the order to do them. The reasons: tests before any refac
 - [ ] Trim the narrative comments
   Starting with `App.tsx`, `Calculator.tsx`, `gradeMath.ts` and `RequirementsDatabase.ts`; point to the docs instead of repeating them.
 - [ ] A short header comment for every module that lacks one
-
-### Dependency security updates
-
-**Goal:** `npm audit` reports 24 known vulnerabilities on 17.11.2026 (1 low, 8 moderate, 15 high; 18 before the CI tooling was added, the new ones being the same packages reached through it) in the installed packages, all of them already present before Vitest was added (checked against the previous lockfile on 06.11.2026). They are in development tools, not in the code shipped to the site: Vite's dev server and its `launch-editor` (Windows command-execution and file-access issues, relevant while `npm run dev` runs), `zod` under `eslint-plugin-react-hooks`, and Babel, PostCSS, `minimatch`, `brace-expansion`, `js-yaml`, `nanoid` and others. All 8 high and the low one have a fix within the allowed version ranges. 6 moderate ones in the `typescript-eslint` chain (via `minimatch`) don't: npm's only offer is `--force`, which would *downgrade* `typescript-eslint` from 8.58 to 8.36.
-
-**Done so far:** nothing.
-
-**Next:**
-- [ ] Run `npm audit fix`
-  Without `--force`, so only versions allowed by `package.json`'s ranges are installed (no breaking upgrades). Then check what `npm audit` still reports, check that `npm run build`, `npm run lint` and `npm test` still pass, and try `npm run dev` once.
-- [ ] Resolve the `typescript-eslint` chain
-  Not with `--force`. Check whether a newer `typescript-eslint` has fixed its `minimatch` range. If not, decide with the user between an `overrides` entry in `package.json` (forces a patched `minimatch` version) and accepting a lint-only, moderate risk until upstream fixes it.

@@ -25,7 +25,8 @@ Calculator ──edits──► SemesterEntry[]  (React state in App.tsx)
 | Path | Role |
 |---|---|
 | `src/main.tsx` | Mounts `App` and imports the Bootstrap CSS and `global.css`. |
-| `src/App.tsx` | Everything app-wide: the auth state, the "page" state (`home` / `auth` / `calculator` / `scenario`), the main calculation and the scenario draft state, every Supabase read and write, the theme, and the saved-scenarios list rendering. |
+| `src/App.tsx` | Everything app-wide: the "page" state (`home` / `auth` / `calculator` / `scenario`), the main calculation and the scenario draft state, every Supabase data read and write, and the saved-scenarios list rendering. |
+| `src/hooks/` | React hooks that hold app-wide state outside `App.tsx`: `useAuth` (the signed-in user, kept in sync with the Supabase session, and sign-out) and `useTheme` (light/dark, saved in `localStorage`). They are not in `src/lib/`, which holds only logic with no React state or Supabase calls. |
 | `src/pages/` | Full screens: `HomePage` (guest or account entry), `AuthPage` (sign in / sign up). |
 | `src/components/Calculator.tsx` | The program picker, the semester adder and the semester cards with their courses. It is *controlled*: it owns no grade data, only receives `semesterEntries` and a setter, so the same component edits either the main calculation or a scenario draft. |
 | `src/components/` (others) | `SummaryBar` (semester count, cycle credits, overall average), `BlocPanel` (bloc averages and requirement status chips), `SemesterAdder`, `ScenarioNameModal`, `NewScenarioMenu` / `NewScenarioButtons`, `SettingsModal` (theme and language toggles). |
@@ -40,12 +41,12 @@ Calculator ──edits──► SemesterEntry[]  (React state in App.tsx)
 ## State
 
 All state lives in `App.tsx`'s `AppContent` as `useState`:
-- `user` (Supabase session user, or null),
+- `user` (Supabase session user, or null), from `useAuth`,
 - `page`: which screen is shown (a page change is a re-render, not a URL change, so the browser's back button leaves the site),
 - `selectedBachelor` + `semesterEntries`: the main calculation,
 - `scenarios`: the saved scenarios,
 - `draftBachelor` + `draftEntries` + `editingScenarioId`: the scenario being created or edited,
-- `theme` (and `language` in `LanguageProvider`), both saved in `localStorage`.
+- `theme` from `useTheme` (and `language` in `LanguageProvider`), both saved in `localStorage`.
 
 Updates are immutable: handlers in `Calculator.tsx` build new arrays and objects instead of changing them in place. This matters because "duplicate current as scenario" shares the main state's array with the draft.
 
@@ -79,7 +80,7 @@ Guests: nothing is saved (only the theme and language, in `localStorage`). Signe
 
 ## Tests
 
-Unit tests use Vitest, which reuses `vite.config.ts`, so tests import the code exactly as the app does. Tests live in `tests/`, which mirrors `src/` (`tests/lib/gradeMath.test.ts` tests `src/lib/gradeMath.ts`) and is type-checked by `npm run build` through `tsconfig.app.json`. Each test file imports `describe`, `it` and `expect` from `vitest` explicitly. Tests cover the pure logic in `src/lib/` through its exported functions, with expected values computed by hand in a comment. `npm test` runs them once; `npx vitest` re-runs them on every save.
+Unit tests use Vitest, which reuses `vite.config.ts`, so tests import the code exactly as the app does. Tests live in `tests/`, which mirrors `src/` (`tests/lib/gradeMath.test.ts` tests `src/lib/gradeMath.ts`) and is type-checked by `npm run build` through `tsconfig.app.json`. Each test file imports `describe`, `it` and `expect` from `vitest` explicitly. Tests cover the pure logic in `src/lib/` through its exported functions, with expected values computed by hand in a comment. `tests/lib/gradeMath.test.ts` replaces the catalog with a small fake program (`vi.mock`), so the rules are tested apart from the 2025-26 data. `tests/data/catalog.test.ts` checks the real catalog: every bloc and requirement course exists in its program, a course has one credit value, requirement names are unique per program, and each modeled block adds up to the credit total its rulebook states. `npm test` runs them once; `npx vitest` re-runs them on every save.
 
 ## Translations
 
@@ -91,5 +92,5 @@ These are the places that make the app rigid today. Each is a step under "Modula
 - The catalog is TypeScript code pinned to one academic year (2025-26), so a new year means editing code.
 - Semesters `BA1`-`BA6` (`Calculator.tsx`), the lookback pairs (`Calculator.tsx`), the propedeutic semesters and the 60/120 thresholds (`gradeMath.ts`).
 - Course identity is the display name, in the catalog and in saved user data.
-- `App.tsx` combines auth, navigation, persistence and rendering; navigation has no URLs.
+- `App.tsx` combines navigation, persistence and rendering; navigation has no URLs.
 - New courses default to grade 4.00, which counts as passed.
