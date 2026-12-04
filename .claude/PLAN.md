@@ -15,7 +15,6 @@ What is being worked on and what comes next. Finished workstreams move to `.clau
 | [Tests for the grade logic](#tests-for-the-grade-logic) | active | Decide with the user: what an ungraded course is |
 | [Database review and hardening](#database-review-and-hardening) | active | Apply the hardening migration once the user confirms |
 | [Modularity](#modularity) | active | Persistence behind a repository |
-| [CI/CD](#cicd) | active | Decide with the user: how Dependabot's commits pass commitlint |
 | [Catalog as data](#catalog-as-data) | backlog | Decide the format with the user |
 | [Code comments](#code-comments) | backlog | Trim the narrative comments |
 
@@ -25,31 +24,13 @@ Across workstreams, in the order to do them. The reasons: tests before any refac
 
 1. Apply the hardening migration (`rls_auto_enable`, the leftover grants, the policy performance warnings, the missing index) once the user confirms (*Database*).
 2. Enforce `@epfl.ch` on the server; enable leaked-password protection (*Database*).
-3. Decision session with the user: catalog format (*Catalog*), stored-data design (*Database*), what an ungraded course is (*Tests*), Dependabot's commit messages (*CI/CD*).
+3. Decision session with the user: catalog format (*Catalog*), stored-data design (*Database*), what an ungraded course is (*Tests*).
 4. Persistence behind a repository (*Modularity*).
 5. Catalog as data: course codes and conversion (*Catalog*).
 6. Stored-data redesign: safe sync, migrate the existing rows, regenerate the types (*Database*).
-7. The rest: remaining *Tests* and *Modularity* steps, *Code comments*, Dependabot (*CI/CD*), then 2026-27 data.
+7. The rest: remaining *Tests* and *Modularity* steps, *Code comments*, then 2026-27 data.
 
 ## Active
-
-### CI/CD
-
-**Goal:** nothing checks a change before it goes live. The done bar (build, lint, tests) is run by hand, and Vercel deploys whatever reaches `production`, broken or not. **CI** (continuous integration) means a server runs those checks on every push and pull request. **CD** (continuous delivery) means a release happens automatically once the checks pass. Vercel already does the delivery half. Chosen with the user on 17.11.2026: GitHub Actions only (the EPFL GitLab copy is a mirror without CI); `production` only moves through a pull request from `main` whose checks are green; a migration check from the start; Prettier, a coverage report, pre-commit hooks and a commit-message check as extra tools; Dependabot only after **Dependency security updates**. Migrations are still applied to the live project by hand, with the user's confirmation. CI needs no secrets, since the build and the tests never contact Supabase.
-
-- [x] Pin the Node version
-- [x] Add Prettier and format the codebase
-- [x] Add the test coverage report
-- [x] Add the commit-message check
-- [x] Add the pre-commit hooks
-- [x] Add the check workflow
-- [x] Gate `production` on the checks
-- [x] Add the pull request template, labels and skill
-- [x] Gate on known vulnerabilities
-- [ ] Decide with the user: how Dependabot's commits pass commitlint
-  Dependabot writes its own commit messages: subjects such as `chore(deps): bump vite from 8.4.1 to 8.4.2` exceed 50 characters and use a scope outside `scope-enum`, and the bodies hold release notes with lines over 72. Once merged into `main`, such a commit fails commitlint in the release pull request and blocks `production`. Options: a commitlint `ignores` function for Dependabot's messages (needs a JS config file in `tooling/`, since `package.json` can't hold a function), or always squash-merging Dependabot's pull requests with a rewritten message.
-- [ ] Add Dependabot
-  `.github/dependabot.yml`, weekly, npm and GitHub Actions, minor and patch updates grouped. After the decision above.
 
 ### Database review and hardening
 

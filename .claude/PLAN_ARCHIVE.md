@@ -2,6 +2,10 @@
 
 Finished workstreams from `.claude/PLAN.md`, newest first, one short summary each.
 
+### CI/CD (04.12.2026)
+
+Every push to `main` or `production` and every pull request now runs `.github/workflows/ci.yml` on GitHub Actions. It checks the shipped packages for known high or critical vulnerabilities, then runs Prettier, ESLint, the build and the tests with a coverage summary. It also runs commitlint on the new commits and replays the migrations on an empty local Supabase. Git hooks run lint-staged and commitlint before each commit, Node is pinned, and a ruleset on `production` requires the checks to pass, so `production` only moves through a green pull request from `main` (template, labels and the `write-pr` skill added). Vercel still deploys `production`, and migrations are still applied to the live project by hand. Dependabot was planned, then dropped by the user on 04.12.2026: its commit messages would fail commitlint and block the release pull request, and the CI audit step fails as soon as a high or critical vulnerability reaches the shipped packages. Dependencies are updated by hand with `npm audit fix`.
+
 ### Dependency security updates (04.12.2026)
 
 `npm audit` reported 19 known vulnerabilities on 04.12.2026 (1 low, 9 moderate, 8 high, 1 critical: `cross-spawn`, command injection on Windows), all in development tools. `npm audit fix`, without `--force`, updated 54 packages within `package.json`'s ranges and left 0; the `typescript-eslint` chain through `minimatch`, which had no in-range fix on 17.11.2026, was fixed upstream in the meantime. Only `package-lock.json` changed. Format, lint, build, tests and `npm run dev` were checked afterwards. CI now fails on a new high or critical vulnerability in the shipped packages.
