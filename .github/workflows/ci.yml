@@ -1,6 +1,6 @@
 # Runs the done bar from CLAUDE.md on GitHub's machines for every push to
-# main/production and every pull request. A ruleset on production is to
-# require these jobs to pass before a pull request into it can be merged.
+# main/production and every pull request. The production ruleset requires
+# these jobs to pass before a pull request into production can be merged.
 name: CI
 
 on:

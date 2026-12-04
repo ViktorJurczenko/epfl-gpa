@@ -25,8 +25,8 @@ Layout: `src/pages/` (full screens), `src/components/` (with `ui/` primitives), 
   - Conventional Commits: `type(scope): description`, lowercase, imperative, subject <= 50 characters, body on why.
   - Types: feat, fix, refactor, perf, test, docs, style, chore.
   - Scopes: calc, data, db, auth, ui, i18n, docs, tooling.
-  - Work on `main`; `production` is what Vercel deploys, and it moves only through a GitHub pull request from `main` with green checks, opened only when asked. Print the full commit message and wait for explicit confirmation before `git commit`. Push only when asked.
-- **Skills.** Tests follow the `write-tests` skill: write them inline, and use `test-agent` only when the user asks. Docs, comments, plan entries and commit bodies follow the `write-docs` skill. Before committing, review the change with the `review-changes` skill: `deep-review-agent` (Sonnet) for any change to code logic or the schema, `quick-review-agent` (Haiku) for docs-only or test-only changes and small fixes after a deep review. Give the reviewer the exact check commands you ran and their results.
+  - Work on `main`; `production` is what Vercel deploys, and it moves only through a GitHub pull request from `main` with green checks, opened only when asked and written with the `write-pr` skill. Print the full commit message and wait for explicit confirmation before `git commit`. Push only when asked.
+- **Skills.** Tests follow the `write-tests` skill: write them inline, and use `test-agent` only when the user asks. Docs, comments, plan entries and commit bodies follow the `write-docs` skill, pull requests the `write-pr` skill. Before committing, review the change with the `review-changes` skill: `deep-review-agent` (Sonnet) for any change to code logic or the schema, `quick-review-agent` (Haiku) for docs-only or test-only changes and small fixes after a deep review. Give the reviewer the exact check commands you ran and their results.
 - **Done bar.** A change is done only when `npm run format:check`, `npm run build`, `npm run lint` and `npm test` are clean, new logic in `src/lib/` has tests, the living docs are updated, and the change has been reviewed with the user.
 
 ## Conventions
@@ -44,5 +44,5 @@ Layout: `src/pages/` (full screens), `src/components/` (with `ui/` primitives), 
 - `supabase/migrations/`: the schema as SQL.
 - `.claude/PLAN.md`: what is being worked on and the known problems.
 - `README.md`: usage and deployment.
-- `.claude/skills/`: how tests, docs and reviews are done here (`write-tests`, `write-docs`, `review-changes`), and `.claude/agents/` for the agents they dispatch.
+- `.claude/skills/`: how tests, docs, reviews and pull requests are done here (`write-tests`, `write-docs`, `review-changes`, `write-pr`), and `.claude/agents/` for the agents they dispatch.
 - `tooling/README.md`: the checks (Prettier, ESLint, coverage, commitlint, hooks, CI) and where their settings live.

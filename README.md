@@ -52,7 +52,15 @@ Every push to `main` or `production` and every pull request runs [`.github/workf
 
 ## Deployment
 
-Vercel builds and serves the `production` branch (`npm run build`, output `dist/`), with the two `VITE_` variables set in the Vercel project settings. Work happens on `main`. To release, open a pull request from `main` into `production` on GitHub and merge it once its checks are green. Vercel also builds a preview deployment (a temporary URL) for pull requests, to try a change before it goes live.
+Vercel builds and serves the `production` branch (`npm run build`, output `dist/`), with the two `VITE_` variables set in the Vercel project settings. Work happens on `main`, and `production` only moves through a release.
+
+To release:
+1. Check that the latest CI run on `main` is green, and that every new migration is applied to the live Supabase project.
+2. Open a pull request from `main` into `production`. Its description starts from [`.github/pull_request_template.md`](.github/pull_request_template.md): what the release adds, the changes, and the bugs found with their fix type. Assign yourself, and add one label per commit type it ships (`feat`, `fix`, `docs`, ...).
+3. Vercel builds a preview deployment (a temporary URL) for the pull request, to try the release before it goes live.
+4. Once the three checks pass, merge with **Create a merge commit**. Vercel deploys `production` a few minutes later.
+
+A GitHub ruleset on `production` enforces this: no direct push, the three CI jobs must pass, merge commits only, no force push and no deletion. **Why merge commits only.** A squash or rebase merge would give `production` commits that `main` doesn't have, and the next release would conflict.
 
 Database changes are SQL files in [`supabase/migrations/`](supabase/migrations/), applied to the Supabase project; see [`docs/database.md`](docs/database.md#changing-the-schema).
 

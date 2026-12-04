@@ -15,7 +15,7 @@ What is being worked on and what comes next. Finished workstreams move to `.clau
 | [Tests for the grade logic](#tests-for-the-grade-logic) | active | Test `gradeMath.ts` |
 | [Database review and hardening](#database-review-and-hardening) | active | Lock down `rls_auto_enable` and the leftover `anon` grants |
 | [Modularity](#modularity) | active | Persistence behind a repository |
-| [CI/CD](#cicd) | active | Gate `production` on the checks |
+| [CI/CD](#cicd) | active | Add Dependabot (after *Dependency security updates*) |
 | [Catalog as data](#catalog-as-data) | backlog | Decide the format with the user |
 | [Code comments](#code-comments) | backlog | Trim the narrative comments |
 | [Dependency security updates](#dependency-security-updates) | backlog | Run `npm audit fix` |
@@ -46,8 +46,8 @@ Across workstreams, in the order to do them. The reasons: tests before any refac
 - [x] Add the commit-message check
 - [x] Add the pre-commit hooks
 - [x] Add the check workflow
-- [ ] Gate `production` on the checks
-  A GitHub ruleset on `production`: pull request required, the CI jobs required, no force push, no deletion. Document the release steps in `README.md`.
+- [x] Gate `production` on the checks
+- [x] Add the pull request template, labels and skill
 - [ ] Add Dependabot
   `.github/dependabot.yml`, weekly, npm and GitHub Actions, minor and patch updates grouped. After **Dependency security updates**.
 - [ ] Gate on known vulnerabilities
