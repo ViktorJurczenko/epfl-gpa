@@ -254,9 +254,15 @@ export function computeRequirementStatuses(
   // covers mandatory and elective courses alike. Used below to tell whether
   // a group's elective pool is "available" yet, without requiring the user
   // to have already picked one of its courses.
-  const semesterOfCourse = new Map<string, string>();
+  // A course can be offered in several semesters (an elective open in BA5
+  // and BA6), so keep every one, not just the last.
+  const semestersOfCourse = new Map<string, Set<string>>();
   for (const [semester, courses] of Object.entries(bachelorDatabase[bachelor] ?? {})) {
-    for (const course of courses) semesterOfCourse.set(course.name, semester);
+    for (const course of courses) {
+      const semesters = semestersOfCourse.get(course.name) ?? new Set<string>();
+      semesters.add(semester);
+      semestersOfCourse.set(course.name, semesters);
+    }
   }
   const addedSemesters = new Set(
     entries.filter((e) => e.bachelor === bachelor).map((e) => e.semester),
@@ -301,10 +307,9 @@ export function computeRequirementStatuses(
       earnedCredits,
       requiredCredits: req.requiredCredits,
       passedCourses,
-      hasAvailableSemester: req.courses.some((name) => {
-        const semester = semesterOfCourse.get(name);
-        return semester !== undefined && addedSemesters.has(semester);
-      }),
+      hasAvailableSemester: req.courses.some((name) =>
+        [...(semestersOfCourse.get(name) ?? [])].some((semester) => addedSemesters.has(semester)),
+      ),
     };
   });
 }
