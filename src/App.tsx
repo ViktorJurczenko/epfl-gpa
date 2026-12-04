@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
-import type { User } from '@supabase/supabase-js';
 import { supabase } from './services/supabaseClient';
+import { useAuth } from './hooks/useAuth';
+import { useTheme } from './hooks/useTheme';
 import HomePage from './pages/HomePage';
 import AuthPage from './pages/AuthPage';
 import Calculator from './components/Calculator';
@@ -38,28 +39,11 @@ function App() {
 function AppContent() {
   const { t } = useTranslation();
 
-  // -- Auth ----------------------------------------------------------------
-  // Null while loading or when no session exists; a User object when signed in.
-  const [user, setUser] = useState<User | null>(null);
-
-  useEffect(() => {
-    // Restore any existing session on first load (e.g. after a page refresh).
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      setUser(session?.user ?? null);
-    });
-
-    // Keep the UI in sync with sign-in, sign-out, and token-refresh events.
-    const {
-      data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, session) => {
-      setUser(session?.user ?? null);
-    });
-
-    return () => subscription.unsubscribe();
-  }, []);
+  const { user, signOut } = useAuth();
+  const { theme, toggleTheme } = useTheme();
 
   const handleSignOut = async () => {
-    await supabase.auth.signOut();
+    await signOut();
     // onAuthStateChange will set user to null, which triggers the load
     // effect below to clear all state automatically.
     setPage('home');
@@ -107,23 +91,6 @@ function AppContent() {
     const timer = setTimeout(() => setSaveStatus('idle'), 2000);
     return () => clearTimeout(timer);
   }, [saveStatus]);
-
-  // -- Theme (light/dark) --------------------------------------------------
-  // Bootstrap 5.3's data-bs-theme attribute on <html> drives the actual
-  // color switch (see global.css's [data-bs-theme] variable blocks); this
-  // just tracks which mode is active and persists the choice across visits.
-  // Surfaced via the settings modal (see SettingsButton/SettingsModal)
-  // rather than a standalone toggle.
-  const [theme, setTheme] = useState<'light' | 'dark'>(() =>
-    localStorage.getItem('theme') === 'dark' ? 'dark' : 'light',
-  );
-
-  useEffect(() => {
-    document.documentElement.setAttribute('data-bs-theme', theme);
-    localStorage.setItem('theme', theme);
-  }, [theme]);
-
-  const toggleTheme = () => setTheme((t) => (t === 'dark' ? 'light' : 'dark'));
 
   // -- Load (or clear) data when the signed-in user changes ----------------
   // Using user?.id as the dependency means this only re-runs when the actual

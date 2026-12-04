@@ -13,7 +13,7 @@ A web app for EPFL Bachelor students: pick a program, add semesters (BA1-BA6), e
 - **Supabase:** project `EPFL GPA Calculator`, ref `buininrpmmdpljdwlyri` (free tier: it pauses after inactivity and must be restored before the app or any MCP query works). Schema and RLS policies are versioned in `supabase/migrations/`.
 - **Deploy:** Vercel builds the `production` branch. Remotes: `origin` (GitHub) and `gitlab` (EPFL GitLab). Push to `gitlab` only when the user asks for it.
 
-Layout: `src/pages/` (full screens), `src/components/` (with `ui/` primitives), `src/lib/` (pure logic: grade math, i18n, scenarios, types), `src/data/` (the hand-written EPFL catalog, 2025-26), `src/services/` (Supabase client and generated types), `tests/` (Vitest tests, mirroring `src/`).
+Layout: `src/pages/` (full screens), `src/components/` (with `ui/` primitives), `src/hooks/` (app-wide React hooks: auth, theme), `src/lib/` (pure logic: grade math, i18n, scenarios, types), `src/data/` (the hand-written EPFL catalog, 2025-26), `src/services/` (Supabase client and generated types), `tests/` (Vitest tests, mirroring `src/`).
 
 ## How to work here
 
