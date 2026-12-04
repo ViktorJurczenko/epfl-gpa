@@ -13,7 +13,7 @@ What is being worked on and what comes next. Finished workstreams move to `.clau
 | Workstream | Status | Next step |
 |---|---|---|
 | [Tests for the grade logic](#tests-for-the-grade-logic) | active | Decide with the user: what an ungraded course is |
-| [Database review and hardening](#database-review-and-hardening) | active | Apply the hardening migration once the user confirms |
+| [Database review and hardening](#database-review-and-hardening) | active | Enforce `@epfl.ch` on the server |
 | [Modularity](#modularity) | active | Persistence behind a repository |
 | [Catalog as data](#catalog-as-data) | backlog | Decide the format with the user |
 | [Code comments](#code-comments) | backlog | Trim the narrative comments |
@@ -22,25 +22,22 @@ What is being worked on and what comes next. Finished workstreams move to `.clau
 
 Across workstreams, in the order to do them. The reasons: tests before any refactor; the real-data-loss risk before anything cosmetic; CI before the refactors and the first new migration, so every later change is checked automatically; the three design decisions before the work that depends on them; the repository before the redesign, so the redesign swaps one implementation.
 
-1. Apply the hardening migration (`rls_auto_enable`, the leftover grants, the policy performance warnings, the missing index) once the user confirms (*Database*).
-2. Enforce `@epfl.ch` on the server; enable leaked-password protection (*Database*).
-3. Decision session with the user: catalog format (*Catalog*), stored-data design (*Database*), what an ungraded course is (*Tests*).
-4. Persistence behind a repository (*Modularity*).
-5. Catalog as data: course codes and conversion (*Catalog*).
-6. Stored-data redesign: safe sync, migrate the existing rows, regenerate the types (*Database*).
-7. The rest: remaining *Tests* and *Modularity* steps, *Code comments*, then 2026-27 data.
+1. Enforce `@epfl.ch` on the server; enable leaked-password protection (*Database*).
+2. Decision session with the user: catalog format (*Catalog*), stored-data design (*Database*), what an ungraded course is (*Tests*).
+3. Persistence behind a repository (*Modularity*).
+4. Catalog as data: course codes and conversion (*Catalog*).
+5. Stored-data redesign: safe sync, migrate the existing rows, regenerate the types (*Database*).
+6. The rest: remaining *Tests* and *Modularity* steps, *Code comments*, then 2026-27 data.
 
 ## Active
 
 ### Database review and hardening
 
-**Goal:** make the stored data safe and the schema future-proof. The schema itself is sound (RLS on both tables, one policy per operation, `auth.uid() = user_id` with `with check` on insert and update, the unique `(user_id, bachelor, semester)` exists), but the way the app writes to it can lose data, a few advisor warnings are open, and the stored JSON copies catalog values that should be looked up. Live state on 05.11.2026: 3 users (all `@epfl.ch`, all confirmed), 10 `semester_entries` rows, 3 `scenarios`. Details in `docs/database.md`.
+**Goal:** make the stored data safe and the schema future-proof. The schema itself is sound (RLS on both tables, one policy per operation, `(select auth.uid()) = user_id` with `with check` on insert and update, the unique `(user_id, bachelor, semester)` exists, and since 04.12.2026 only the grants the app needs), but the way the app writes to it can lose data, leaked-password protection is off, and the stored JSON copies catalog values that should be looked up. Live state on 05.11.2026: 3 users (all `@epfl.ch`, all confirmed), 10 `semester_entries` rows, 3 `scenarios`. Details in `docs/database.md`.
 
 - [x] Read the live database and bring the schema into the repo
-- [ ] Lock down `rls_auto_enable` and the leftover `anon` grants
-  Written with the next step as `supabase/migrations/20261204120000_harden_grants_policies_and_index.sql` (04.12.2026), not applied yet: waits for the user's confirmation, then `apply_migration`, `get_advisors`, and renaming the file to the version `apply_migration` records. Confirmed on 04.12.2026: the advisors still report all of the below, and `rls_auto_enable()` has no explicit privileges, so every role can execute it. Security advisor (WARN, x2): `public.rls_auto_enable()` is `SECURITY DEFINER` (runs with its owner's rights) and callable by `anon` and `authenticated` as `/rest/v1/rpc/rls_auto_enable`. Called outside its event trigger it should just fail, but nothing needs to call it, so revoke `EXECUTE` from `public, anon, authenticated` (its event trigger `ensure_rls` keeps working). In the same migration revoke `anon`'s leftover `REFERENCES, TRIGGER, TRUNCATE` on both tables (`TRUNCATE` ignores RLS; the REST API doesn't expose it, so this is hygiene) and `authenticated`'s `REFERENCES, TRIGGER, TRUNCATE`.
-- [ ] Fix the policy performance warnings and the missing index
-  Performance advisor: all 8 policies call `auth.uid()` once per row (WARN `auth_rls_initplan`); write it `(select auth.uid())` so Postgres evaluates it once per query. `scenarios.user_id` has no index (INFO `unindexed_foreign_keys`), so add one; `semester_entries` is covered by its unique constraint. Negligible at 13 rows; this is about learning the right pattern while it's cheap.
+- [x] Lock down `rls_auto_enable` and the leftover `anon` grants
+- [x] Fix the policy performance warnings and the missing index
 - [ ] Enforce `@epfl.ch` on the server
   The restriction is only the browser regex `EPFL_EMAIL_RE` (`src/pages/AuthPage.tsx:11`); nothing in the database checks it, so anyone can sign up through the API with any email. First check the dashboard's Authentication settings for an existing hook. If there is none, add a "before user created" Auth hook (or a trigger on `auth.users`) that rejects other domains. At the same time, check the regex against real EPFL address formats: it rejects digits and more than one dot in the local part (e.g. `jean.de.la.fontaine@epfl.ch`).
 - [ ] Enable leaked-password protection

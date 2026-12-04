@@ -2,7 +2,7 @@
 
 The app stores signed-in users' data in a Supabase project (`EPFL GPA Calculator`, ref `buininrpmmdpljdwlyri`, region eu-central-1, Postgres 17). Guests never touch it. This page explains what is in the database, how the security rules work, and how to change the schema. The schema itself, as SQL, is in [`supabase/migrations/`](../supabase/migrations/).
 
-State described here was read from the live project on 05.11.2026.
+State described here was read from the live project on 05.11.2026; the grants, policies and advisors were checked again on 04.12.2026.
 
 ## What Supabase is, in this app
 
@@ -43,6 +43,8 @@ Constraint `UNIQUE (user_id, bachelor, semester)`: a user can't have the same se
 | `semester_entries` | `jsonb` | Array of `{bachelor, semester, courses}`, the same shape as one `semester_entries` row each. |
 | `created_at` | `timestamptz` | Insert time. |
 
+Index `scenarios_user_id_idx` on `user_id`: every query filters by the owner (through the policies below), and deleting an account looks up its scenarios. `semester_entries` needs no separate index, since its unique constraint starts with `user_id`.
+
 ### The JSON inside
 
 Every course object stored in `courses` (and inside a scenario's `semester_entries`) has this shape, defined by `CourseWithGrade` in `src/lib/types.ts`:
@@ -59,14 +61,14 @@ Note that `credits` is a *copy* of the catalog value at the moment the course wa
 
 Postgres checks two layers on every request:
 
-1. **Grants**: may this role use the table at all? `authenticated` has `SELECT, INSERT, UPDATE, DELETE` on both tables (migration `20260709143820`). `anon` has no data grants, so a request that isn't signed in is refused outright.
-2. **RLS policies**: of the rows in the table, which ones? RLS is enabled on both tables, and each has four policies, one per operation, all with the same rule `auth.uid() = user_id`:
+1. **Grants**: may this role use the table at all? `authenticated` has `SELECT, INSERT, UPDATE, DELETE` on both tables (migration `20260709143820`) and nothing else. `anon` has no privileges on them at all, so a request that isn't signed in is refused outright. The project's defaults had also given both roles `REFERENCES, TRIGGER, TRUNCATE`, which the app never uses (`TRUNCATE` empties a table and ignores RLS); migration `20261204004708` revoked them.
+2. **RLS policies**: of the rows in the table, which ones? RLS is enabled on both tables, and each has four policies, one per operation, all with the same rule `(select auth.uid()) = user_id`. Wrapping `auth.uid()` in a sub-select lets Postgres compute it once per query instead of once per row (migration `20261204004708`; the advisor calls the slow form `auth_rls_initplan`):
    - `using (...)` filters which existing rows a `select`, `update` or `delete` can see.
    - `with check (...)` validates the rows an `insert` or `update` produces, so a user can't write a row with someone else's `user_id`.
 
 So a signed-in user can only ever see and change their own rows, even if they craft requests by hand with the public anon key.
 
-Also in the database, but not in our migrations: a function `public.rls_auto_enable()` and an event trigger `ensure_rls` that turn RLS on automatically for any new table created in `public`. Our migrations didn't create them, so they most likely come from Supabase's project setup (not confirmed). They are a safety net: a forgotten `enable row level security` can't leave a new table open.
+Also in the database, but not in our migrations: a function `public.rls_auto_enable()` and an event trigger `ensure_rls` that turn RLS on automatically for any new table created in `public`. Our migrations didn't create them, so they most likely come from Supabase's project setup (not confirmed). They are a safety net: a forgotten `enable row level security` can't leave a new table open. The function is `SECURITY DEFINER` (it runs with its owner's rights), and by default every role could execute it, so the REST API exposed it as `/rest/v1/rpc/rls_auto_enable`. Since migration `20261204004708` only its owner `postgres` may execute it; the event trigger still runs it, because Postgres doesn't check that right for event triggers.
 
 **Sign-up restriction.** The app only accepts `name.surname@epfl.ch` addresses, but that check is in the browser (`EPFL_EMAIL_RE` in `src/pages/AuthPage.tsx`). Nothing in the database restricts sign-ups: there is no trigger on `auth.users`. Whether an Auth hook or another dashboard setting enforces it could not be checked from here (Authentication settings in the dashboard). Users must confirm their email before signing in.
 
@@ -90,7 +92,7 @@ Never change the live schema only through the dashboard: the change would exist 
 4. Run the advisors (dashboard: Advisors, or MCP `get_advisors`), which catch a missing RLS policy and similar mistakes.
 5. Update this page.
 
-The two files in `supabase/migrations/` carry the same version numbers as the migrations recorded in the live database, so the CLI sees them as already applied.
+The three files in `supabase/migrations/` carry the same version numbers as the migrations recorded in the live database, so the CLI sees them as already applied.
 
 ## Learning SQL on this database
 
