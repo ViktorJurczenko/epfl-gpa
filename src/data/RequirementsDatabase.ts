@@ -34,9 +34,9 @@
 // drawing from more courses than its credit target), it's deliberately left
 // out rather than guessed at -- see the per-program comments below for what
 // that leaves unmodeled. Mathematics, Microengineering, and Physics are not
-// modeled at all: they're not currently selectable programs in this app
-// (BachelorDatabase.tsx has no course data for them yet), so there is
-// nothing for a requirement to check against.
+// modeled at all: BachelorDatabase.tsx has their courses, but BlocDatabase.ts
+// has no blocs for them and their rulebooks haven't been read yet, so they
+// have no requirements, not even the propedeutic ones.
 import blocDatabase from './BlocDatabase';
 
 export interface BlockRequirement {
@@ -84,10 +84,10 @@ export type Requirement = BlockRequirement | GroupRequirement;
 // final pass/fail state, so it isn't modeled here). The requirement's
 // display `name` drops the "Propedeutics" prefix (just "Bloc 1"/"Bloc 2") --
 // BlocPanel shows this name as-is rather than through formatBlocChip, and
-// spelling out the year read as noise. No collision risk with any
-// bachelor-cycle requirement name: none of those are plainly "Bloc 1"/"Bloc
-// 2" (they're either lettered, like Computer Science's "Block A/B/C", or
-// carry a parenthetical, like "Bloc 1 (Branches de base)").
+// spelling out the year read as noise. A bachelor-cycle requirement must
+// therefore not be named plainly "Bloc 1"/"Bloc 2": BlocPanel keys its chips
+// by name. They are lettered ("Block A") or carry a parenthetical ("Bloc 1
+// (Branches de base)"), and tests/data/catalog.test.ts checks names are unique.
 function propedeuticRequirements(bachelor: string): Requirement[] {
   const blocs = blocDatabase[bachelor] ?? {};
   const requirements: Requirement[] = [];
@@ -438,9 +438,14 @@ const requirementsDatabase: Record<string, Requirement[]> = {
   // https://www.epfl.ch/education/studies/en/rules-and-procedures/study_plans/
   'Mechanical Engineering': [
     ...propedeuticRequirements('Mechanical Engineering'),
-    // Art. 6 al. 2: Bloc 2, 23 credits, weighted average >= 4.00. Exact
-    // credit-sum match (23 = 4+4+3+4+4+4).
-    { kind: 'block', name: 'Bloc 2', courses: blocDatabase['Mechanical Engineering']['Block 2'] },
+    // Art. 6 al. 2: Bloc 2 (2nd year), 23 credits, weighted average >=
+    // 4.00. Exact credit-sum match (23 = 4+4+3+4+4+4). Named with its years
+    // so it doesn't collide with the propedeutic "Bloc 2".
+    {
+      kind: 'block',
+      name: 'Bloc 2 (BA3-BA4)',
+      courses: blocDatabase['Mechanical Engineering']['Block 2'],
+    },
     // Art. 9: Bloc 6 "SHS et MGT transversal", 8 credits, weighted average
     // >= 4.00.
     shsRequirement(),
