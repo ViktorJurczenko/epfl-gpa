@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { createSupabaseRepository } from '../../src/persistence/supabaseRepository';
-import type { PlanRepository } from '../../src/persistence/planRepository';
+import { AccountStorage } from '../../src/persistence/accountStorage';
+import type { GradeStorage } from '../../src/persistence/gradeStorage';
 import type { Database, Json, Tables } from '../../src/persistence/database.types';
 import type { SemesterEntry } from '../../src/domain/types';
 import type { Scenario } from '../../src/features/scenarios/scenarios';
@@ -22,7 +22,7 @@ const ME = 'user-me';
 const OTHER = 'user-other';
 
 /**
- * An in-memory Supabase client over `store`, with the calls the repository uses.
+ * An in-memory Supabase client over `store`, with the calls AccountStorage uses.
  * Like the real one, a query only runs once it is awaited. It has no row level
  * security, so a write without its `user_id` filter does hit other users' rows.
  */
@@ -131,14 +131,14 @@ function scenarioRow(id: string, name: string, userId = ME, createdAt = INSERTED
 
 function setup(rows: Partial<Store> = {}, failures: Failures = {}) {
   const store: Store = { semester_entries: [], scenarios: [], ...rows };
-  return { store, repository: createSupabaseRepository(fakeClient(store, failures), ME) };
+  return { store, storage: new AccountStorage(fakeClient(store, failures), ME) };
 }
 
 const SAVED = { ok: true, data: undefined };
 
 describe('load', () => {
-  it('returns an empty plan for an empty account', async () => {
-    expect(await setup().repository.load()).toEqual({
+  it('returns nothing saved for an empty account', async () => {
+    expect(await setup().storage.load()).toEqual({
       ok: true,
       data: { entries: [], scenarios: [] },
     });
@@ -149,9 +149,9 @@ describe('load', () => {
   it.each(['semester_entries', 'scenarios'] as const)(
     'fails when %s cannot be read, instead of looking empty',
     async (table) => {
-      const { repository } = setup({}, { [`${table}.select`]: 'error' });
+      const { storage } = setup({}, { [`${table}.select`]: 'error' });
 
-      expect(await repository.load()).toEqual({
+      expect(await storage.load()).toEqual({
         ok: false,
         error: { message: `${table}.select failed` },
       });
@@ -159,7 +159,7 @@ describe('load', () => {
   );
 
   it('maps the rows to entries and scenarios, oldest first', async () => {
-    const { repository } = setup({
+    const { storage } = setup({
       semester_entries: [
         entryRow('BA2', ME, '2026-12-02T00:00:00+00:00'),
         entryRow('BA1', ME, '2026-12-01T00:00:00+00:00'),
@@ -170,7 +170,7 @@ describe('load', () => {
       ],
     });
 
-    expect(await repository.load()).toEqual({
+    expect(await storage.load()).toEqual({
       ok: true,
       data: {
         entries: [semester('BA1'), semester('BA2')],
@@ -186,17 +186,17 @@ describe('load', () => {
     ['courses', { semester_entries: [{ ...entryRow('BA1'), courses: null }] }],
     ['semester_entries', { scenarios: [{ ...scenarioRow('a', 'A'), semester_entries: {} }] }],
   ])('fails when the %s column of a row is not a list', async (_column, rows) => {
-    expect(await setup(rows).repository.load()).toEqual({ ok: false, error: expect.any(Error) });
+    expect(await setup(rows).storage.load()).toEqual({ ok: false, error: expect.any(Error) });
   });
 });
 
 describe('saveMain', () => {
   it("replaces the user's rows and leaves other users' rows alone", async () => {
-    const { store, repository } = setup({
+    const { store, storage } = setup({
       semester_entries: [entryRow('BA1'), entryRow('BA1', OTHER)],
     });
 
-    expect(await repository.saveMain([semester('BA2'), semester('BA3')])).toEqual(SAVED);
+    expect(await storage.saveMain([semester('BA2'), semester('BA3')])).toEqual(SAVED);
 
     expect(store.semester_entries).toEqual([
       entryRow('BA1', OTHER),
@@ -206,12 +206,12 @@ describe('saveMain', () => {
   });
 
   it('inserts nothing when the delete fails', async () => {
-    const { store, repository } = setup(
+    const { store, storage } = setup(
       { semester_entries: [entryRow('BA1')] },
       { 'semester_entries.delete': 'error' },
     );
 
-    expect(await repository.saveMain([semester('BA2')])).toEqual({
+    expect(await storage.saveMain([semester('BA2')])).toEqual({
       ok: false,
       error: { message: 'semester_entries.delete failed' },
     });
@@ -219,9 +219,9 @@ describe('saveMain', () => {
   });
 
   it('reports a failed insert', async () => {
-    const { repository } = setup({}, { 'semester_entries.insert': 'error' });
+    const { storage } = setup({}, { 'semester_entries.insert': 'error' });
 
-    expect(await repository.saveMain([semester('BA1')])).toEqual({
+    expect(await storage.saveMain([semester('BA1')])).toEqual({
       ok: false,
       error: { message: 'semester_entries.insert failed' },
     });
@@ -229,31 +229,31 @@ describe('saveMain', () => {
 
   it('erases the rows without sending an insert when there are no entries', async () => {
     // An insert would fail, so a success proves none was sent.
-    const { store, repository } = setup(
+    const { store, storage } = setup(
       { semester_entries: [entryRow('BA1')] },
       { 'semester_entries.insert': 'error' },
     );
 
-    expect(await repository.saveMain([])).toEqual(SAVED);
+    expect(await storage.saveMain([])).toEqual(SAVED);
     expect(store.semester_entries).toEqual([]);
   });
 });
 
 describe('saveScenario', () => {
   it('creates the scenario, then overwrites it when saved again', async () => {
-    const { store, repository } = setup();
+    const { store, storage } = setup();
 
-    expect(await repository.saveScenario(scenario('a', 'Plan A'))).toEqual(SAVED);
+    expect(await storage.saveScenario(scenario('a', 'Plan A'))).toEqual(SAVED);
     expect(store.scenarios).toEqual([scenarioRow('a', 'Plan A')]);
 
-    expect(await repository.saveScenario(scenario('a', 'Renamed'))).toEqual(SAVED);
+    expect(await storage.saveScenario(scenario('a', 'Renamed'))).toEqual(SAVED);
     expect(store.scenarios).toEqual([scenarioRow('a', 'Renamed')]);
   });
 
   it('reports a failed upsert', async () => {
-    const { repository } = setup({}, { 'scenarios.upsert': 'error' });
+    const { storage } = setup({}, { 'scenarios.upsert': 'error' });
 
-    expect(await repository.saveScenario(scenario('a', 'Plan A'))).toEqual({
+    expect(await storage.saveScenario(scenario('a', 'Plan A'))).toEqual({
       ok: false,
       error: { message: 'scenarios.upsert failed' },
     });
@@ -262,26 +262,26 @@ describe('saveScenario', () => {
 
 describe('deleteScenario', () => {
   it('deletes only the scenario with the given id', async () => {
-    const { store, repository } = setup({
+    const { store, storage } = setup({
       scenarios: [scenarioRow('a', 'Plan A'), scenarioRow('b', 'Plan B')],
     });
 
-    expect(await repository.deleteScenario('a')).toEqual(SAVED);
+    expect(await storage.deleteScenario('a')).toEqual(SAVED);
     expect(store.scenarios).toEqual([scenarioRow('b', 'Plan B')]);
   });
 
   it("leaves another user's scenario alone", async () => {
-    const { store, repository } = setup({ scenarios: [scenarioRow('a', 'Plan A', OTHER)] });
+    const { store, storage } = setup({ scenarios: [scenarioRow('a', 'Plan A', OTHER)] });
 
-    await repository.deleteScenario('a');
+    await storage.deleteScenario('a');
 
     expect(store.scenarios).toEqual([scenarioRow('a', 'Plan A', OTHER)]);
   });
 
   it('reports a failed delete', async () => {
-    const { repository } = setup({}, { 'scenarios.delete': 'error' });
+    const { storage } = setup({}, { 'scenarios.delete': 'error' });
 
-    expect(await repository.deleteScenario('a')).toEqual({
+    expect(await storage.deleteScenario('a')).toEqual({
       ok: false,
       error: { message: 'scenarios.delete failed' },
     });
@@ -289,24 +289,24 @@ describe('deleteScenario', () => {
 });
 
 describe('every method', () => {
-  it.each<[string, keyof Failures, (repository: PlanRepository) => Promise<unknown>]>([
+  it.each<[string, keyof Failures, (storage: GradeStorage) => Promise<unknown>]>([
     ['load', 'scenarios.select', (r) => r.load()],
     ['saveMain', 'semester_entries.insert', (r) => r.saveMain([semester('BA1')])],
     ['saveScenario', 'scenarios.upsert', (r) => r.saveScenario(scenario('a', 'Plan A'))],
     ['deleteScenario', 'scenarios.delete', (r) => r.deleteScenario('a')],
   ])('%s returns an exception as a failure', async (_method, operation, call) => {
-    const { repository } = setup({}, { [operation]: 'throw' });
+    const { storage } = setup({}, { [operation]: 'throw' });
 
-    expect(await call(repository)).toEqual({ ok: false, error: new Error(`${operation} threw`) });
+    expect(await call(storage)).toEqual({ ok: false, error: new Error(`${operation} threw`) });
   });
 
   it('leaves its input unchanged', async () => {
-    const { repository } = setup();
+    const { storage } = setup();
     const entries = [semester('BA1')];
     const toSave = scenario('a', 'Plan A');
 
-    await repository.saveMain(entries);
-    await repository.saveScenario(toSave);
+    await storage.saveMain(entries);
+    await storage.saveScenario(toSave);
 
     expect(entries).toEqual([semester('BA1')]);
     expect(toSave).toEqual(scenario('a', 'Plan A'));

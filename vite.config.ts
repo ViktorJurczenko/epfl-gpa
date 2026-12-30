@@ -13,7 +13,7 @@ export default defineConfig({
         'src/domain/**',
         'src/lib/**',
         'src/features/scenarios/scenarios.ts',
-        'src/persistence/*Repository.ts',
+        'src/persistence/*Storage.ts',
       ],
       // text: printed in the terminal; json-summary: read by CI for the run summary.
       reporter: ['text', 'json-summary'],

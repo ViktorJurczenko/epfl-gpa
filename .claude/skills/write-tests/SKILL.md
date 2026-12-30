@@ -100,7 +100,7 @@ src/catalog/BachelorDatabase.tsx   ->  tests/catalog/BachelorDatabase.test.ts
 The tests must pass offline, in CI with no secrets, and never touch the live project, which holds real users' data.
 
 - Importing `src/persistence/supabaseClient.ts` throws without the two `VITE_` variables. A test that imports it, directly or through another module, has the seam in the wrong place. Test the pure logic the module calls instead, or replace the client with `vi.mock('../../src/persistence/supabaseClient', () => ({ supabase: fake }))`.
-- Prefer a small in-memory fake with real behaviour (rows kept in an array, filtered by `user_id`) over a mock that only returns canned values, when the logic around the call is worth exercising. Once persistence sits behind a repository (`.claude/PLAN.md`, Modularisation), its in-memory implementation is that fake.
+- Prefer a small in-memory fake with real behaviour (rows kept in an array, filtered by `user_id`) over a mock that only returns canned values, when the logic around the call is worth exercising. For code that loads or saves grades, `GuestStorage` (`src/persistence/guestStorage.ts`) is that fake.
 - Add at least one test of the failure path whenever code handles a Supabase error: the call returns `{ data: null, error }`, and the code must not report a failed save as saved, and must not delete before a write has succeeded.
 - What a test can't check is RLS or a migration. Those are checked by CI's migration job and by `get_advisors`, not by Vitest.
 
