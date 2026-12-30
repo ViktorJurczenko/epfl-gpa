@@ -13,7 +13,7 @@ What is being worked on and what comes next. Finished workstreams move to `.clau
 | Workstream | Status | Next step |
 |---|---|---|
 | [Tests for the grade logic](#tests-for-the-grade-logic) | active | Filter the `byName` lookups by program |
-| [Database review and hardening](#database-review-and-hardening) | active | Stop a failed load from wiping saved semesters |
+| [Database review and hardening](#database-review-and-hardening) | active | Enforce `@epfl.ch` on the server |
 | [Modularisation](#modularisation) | active | Move the files into the target layout |
 | [Catalog as data](#catalog-as-data) | backlog | Add course codes and convert to CSV |
 | [Semester overview](#semester-overview) | backlog | Design it with the user |
@@ -23,15 +23,14 @@ What is being worked on and what comes next. Finished workstreams move to `.clau
 
 Across workstreams, in the order to do them. The reasons: tests before any refactor; the folder move before new modules are written; the real-data-loss risk before anything cosmetic; CI before the refactors and the first new migration, so every later change is checked automatically; the repository before the redesign, so the redesign swaps one implementation.
 
-1. Stop a failed load from wiping saved semesters (*Database*).
-2. Enforce `@epfl.ch` on the server (*Database*).
-3. Move the files into the target layout (*Modularisation*).
-4. Persistence behind a repository (*Modularisation*).
-5. Pass the program rules into `gradeMath.ts`, and split `App.tsx`, `Calculator.tsx`, `i18n.tsx` and `AuthPage.tsx` (*Modularisation*).
-6. Catalog as data: course codes and conversion to CSV (*Catalog*). The new tables identify courses by code, so it comes before them.
-7. Stored-data redesign: safe sync, migrate the existing rows, regenerate the types (*Database*).
-8. The rest: remaining *Tests* and *Modularisation* steps, *Code comments*, then 2026-27 data.
-9. Design the *Semester overview* with the user. It comes last because it is a new feature on top of the new tables.
+1. Enforce `@epfl.ch` on the server (*Database*).
+2. Move the files into the target layout (*Modularisation*).
+3. Persistence behind a repository (*Modularisation*).
+4. Pass the program rules into `gradeMath.ts`, and split `App.tsx`, `Calculator.tsx`, `i18n.tsx` and `AuthPage.tsx` (*Modularisation*).
+5. Catalog as data: course codes and conversion to CSV (*Catalog*). The new tables identify courses by code, so it comes before them.
+6. Stored-data redesign: safe sync, migrate the existing rows, regenerate the types (*Database*).
+7. The rest: remaining *Tests* and *Modularisation* steps, *Code comments*, then 2026-27 data.
+8. Design the *Semester overview* with the user. It comes last because it is a new feature on top of the new tables.
 
 ## Active
 
@@ -42,10 +41,8 @@ Across workstreams, in the order to do them. The reasons: tests before any refac
 - [x] Read the live database and bring the schema into the repo
 - [x] Lock down `rls_auto_enable` and the leftover `anon` grants
 - [x] Fix the policy performance warnings and the missing index
-- [ ] Stop a failed load from wiping saved semesters
-  The load effect in `src/App.tsx` ignores the read errors: a failed read of `semester_entries` looks like an empty account and still sets `dataLoaded`, so 1.5 s later the sync deletes all of the user's rows (if the connection is back). Found by reading the code on 30.12.2026, not reproduced. On a read error, show it and leave syncing off.
-- [ ] Don't save data that was just loaded
-  The sync effect in `src/App.tsx` also runs when `dataLoaded` turns true, so every sign-in deletes and re-inserts all of the user's rows without any edit. Each one is a needless chance to lose data, since the save is not atomic. A load still in flight at sign-out can also put the previous user's data back on screen.
+- [x] Stop a failed load from wiping saved semesters
+- [x] Don't save data that was just loaded
 - [ ] Enforce `@epfl.ch` on the server
   The restriction is only the browser regex `EPFL_EMAIL_RE` (`src/pages/AuthPage.tsx:11`); nothing in the database checks it, so anyone can sign up through the API with any email. First check the dashboard's Authentication settings for an existing hook. If there is none, add a "before user created" Auth hook (or a trigger on `auth.users`) that rejects other domains. At the same time, check the regex against real EPFL address formats: it rejects digits and more than one dot in the local part (e.g. `jean.de.la.fontaine@epfl.ch`).
 - [x] Check leaked-password protection: it needs Supabase's Pro plan, so it stays off (docs read on 30.12.2026)

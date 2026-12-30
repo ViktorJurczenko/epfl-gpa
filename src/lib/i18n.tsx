@@ -128,6 +128,8 @@ const translations = {
       '"{name}" could not be saved to your account. It is only on this screen and will be lost if you reload.',
     'app.scenarioDeleteFailed':
       '"{name}" could not be deleted and is back in the list. Try again later.',
+    'app.loadFailed':
+      'Your saved semesters and scenarios could not be loaded. Nothing was changed. Check your connection and try again.',
     'app.retry': 'Retry',
     'app.dismiss': 'Dismiss',
     'app.welcome': 'Welcome,',
@@ -276,6 +278,8 @@ const translations = {
       '« {name} » n’a pas pu être enregistré dans votre compte. Il n’existe que sur cet écran et sera perdu si vous rechargez la page.',
     'app.scenarioDeleteFailed':
       '« {name} » n’a pas pu être supprimé et a été remis dans la liste. Réessayez plus tard.',
+    'app.loadFailed':
+      "Vos semestres et scénarios enregistrés n'ont pas pu être chargés. Rien n'a été modifié. Vérifiez votre connexion et réessayez.",
     'app.retry': 'Réessayer',
     'app.dismiss': 'Fermer',
     'app.welcome': 'Bienvenue,',
