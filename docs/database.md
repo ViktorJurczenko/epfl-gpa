@@ -75,8 +75,8 @@ Also in the database, but not in our migrations: a function `public.rls_auto_ena
 ## How the app uses it
 
 All database calls are in `src/App.tsx`:
-- **On sign-in**: load all of the user's `semester_entries` and `scenarios` (sorted by `created_at`). The program shown is taken from the first loaded entry.
-- **While editing the main calculator**: 1.5 s after the last change, *delete every* `semester_entries` row of the user, then insert the current state again. If either request fails, the header shows "Not saved" instead of "Saved"; the state stays in memory and the next change retries the whole save.
+- **On sign-in**: load all of the user's `semester_entries` and `scenarios` (sorted by `created_at`). The program shown is taken from the first loaded entry. If either read fails, the page shows an error with a Retry button instead of the calculator, and nothing is saved. **Why.** A failed read has no rows, exactly like an empty account, and saving that empty state would delete the user's semesters.
+- **While editing the main calculator**: 1.5 s after the last change, *delete every* `semester_entries` row of the user, then insert the current state again. Data that was just loaded and not edited isn't saved again. If either request fails, the header shows "Not saved" instead of "Saved"; the state stays in memory and the next change retries the whole save.
 - **Scenarios**: upsert (insert, or update if the id exists) on "save as new", update on "overwrite", delete on the trash button, each sent right away. The screen updates before the database answers. If a save or overwrite fails, the scenario stays on screen with a warning and a Retry button; if a delete fails, the scenario is put back in the list.
 - **Changing program** empties the semesters, which the sync then deletes, so the app asks for confirmation first when semesters exist.
 

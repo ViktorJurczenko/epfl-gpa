@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { supabase } from './services/supabaseClient';
 import { useAuth } from './hooks/useAuth';
 import { useTheme } from './hooks/useTheme';
@@ -76,6 +76,14 @@ function AppContent() {
   // Set to true after the initial data load completes so the debounced sync
   // effect below does not fire before the data has been fetched from the DB.
   const [dataLoaded, setDataLoaded] = useState(false);
+  // True when the saved data couldn't be read. The calculator is hidden then:
+  // an empty one would look like an empty account.
+  const [loadFailed, setLoadFailed] = useState(false);
+  // Incremented by the Retry button to run the load again.
+  const [loadAttempt, setLoadAttempt] = useState(0);
+  // The entries exactly as they came from the database. While the state is
+  // still this same array, nothing was edited and there is nothing to save.
+  const loadedEntries = useRef<SemesterEntry[] | null>(null);
 
   // -- Save status indicator ------------------------------------------------
   // Surfaces the debounced sync below in the header, since it otherwise
@@ -100,6 +108,7 @@ function AppContent() {
   useEffect(() => {
     if (!userId) {
       // Signed out or guest -- reset everything to empty.
+      setLoadFailed(false);
       setDataLoaded(false);
       setSemesterEntries([]);
       setSelectedBachelor('');
@@ -109,38 +118,71 @@ function AppContent() {
 
     // Signed in -- fetch semester entries and scenarios in parallel.
     setDataLoaded(false);
+    // Set when the user changes before the answer arrives, so one account's
+    // data never shows up after signing out or in another account.
+    let cancelled = false;
+
+    // The error stays on screen during a retry: an empty calculator would
+    // accept edits that the answer then replaces.
+    const showLoadError = (error: unknown) => {
+      console.error('Loading saved data failed:', error);
+      setLoadFailed(true);
+    };
 
     Promise.all([
       supabase.from('semester_entries').select('*').order('created_at', { ascending: true }),
       supabase.from('scenarios').select('*').order('created_at', { ascending: true }),
-    ]).then(([entriesResult, scenariosResult]) => {
-      // Map DB rows back to the app's SemesterEntry shape.
-      const entries: SemesterEntry[] = (entriesResult.data ?? []).map((row) => ({
-        bachelor: row.bachelor,
-        semester: row.semester,
-        // `courses` is stored as JSON -- cast to the runtime type.
-        courses: row.courses as unknown as CourseWithGrade[],
-      }));
-      setSemesterEntries(entries);
-      // Pre-select the bachelor from the first loaded entry.
-      if (entries.length > 0) setSelectedBachelor(entries[0].bachelor);
+    ])
+      .then(([entriesResult, scenariosResult]) => {
+        if (cancelled) return;
 
-      // Map DB rows back to the app's Scenario shape.
-      setScenarios(
-        (scenariosResult.data ?? []).map((row) => ({
-          id: row.id,
-          name: row.name,
+        // A failed read has no rows, like an empty account. Stop here, with
+        // dataLoaded still false: otherwise the sync below would save that empty
+        // state, deleting everything the user has.
+        const loadError = entriesResult.error ?? scenariosResult.error;
+        if (loadError) {
+          showLoadError(loadError);
+          return;
+        }
+
+        // Map DB rows back to the app's SemesterEntry shape.
+        const entries: SemesterEntry[] = (entriesResult.data ?? []).map((row) => ({
           bachelor: row.bachelor,
-          // `semester_entries` is stored as JSON -- cast to runtime type.
-          semesterEntries: row.semester_entries as unknown as SemesterEntry[],
-          createdAt: new Date(row.created_at).getTime(),
-        })),
-      );
+          semester: row.semester,
+          // `courses` is stored as JSON -- cast to the runtime type.
+          courses: row.courses as unknown as CourseWithGrade[],
+        }));
+        loadedEntries.current = entries;
+        setSemesterEntries(entries);
+        // Pre-select the bachelor from the first loaded entry.
+        if (entries.length > 0) setSelectedBachelor(entries[0].bachelor);
 
-      // Allow the sync effect to fire from here on.
-      setDataLoaded(true);
-    });
-  }, [userId]);
+        // Map DB rows back to the app's Scenario shape.
+        setScenarios(
+          (scenariosResult.data ?? []).map((row) => ({
+            id: row.id,
+            name: row.name,
+            bachelor: row.bachelor,
+            // `semester_entries` is stored as JSON -- cast to runtime type.
+            semesterEntries: row.semester_entries as unknown as SemesterEntry[],
+            createdAt: new Date(row.created_at).getTime(),
+          })),
+        );
+
+        // Allow the sync effect to fire from here on.
+        setLoadFailed(false);
+        setDataLoaded(true);
+      })
+      .catch((error: unknown) => {
+        // Supabase returns its errors, so this is an unexpected one, such as a
+        // stored row the mapping above can't read.
+        if (!cancelled) showLoadError(error);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [userId, loadAttempt]);
 
   // -- Debounce-sync semester entries to DB --------------------------------
   // Strategy: delete all current rows for the user, then re-insert the full
@@ -148,6 +190,9 @@ function AppContent() {
   // The 1.5 s debounce prevents a write on every keystroke while typing grades.
   useEffect(() => {
     if (!user || !dataLoaded) return;
+    // Relies on every edit producing a new array (see CLAUDE.md): one made in
+    // place would never be saved.
+    if (semesterEntries === loadedEntries.current) return;
 
     setSaveStatus('saving');
     const timer = setTimeout(async () => {
@@ -459,11 +504,13 @@ function AppContent() {
               )}
             </span>
           )}
-          <NewScenarioMenu
-            canDuplicate={selectedBachelor !== '' && semesterEntries.length > 0}
-            onCreateBlank={handleCreateScenario}
-            onDuplicateCurrent={handleDuplicateCurrentAsScenario}
-          />
+          {!loadFailed && (
+            <NewScenarioMenu
+              canDuplicate={selectedBachelor !== '' && semesterEntries.length > 0}
+              onCreateBlank={handleCreateScenario}
+              onDuplicateCurrent={handleDuplicateCurrentAsScenario}
+            />
+          )}
         </div>
       </div>
       <div className="mb-4">
@@ -483,129 +530,153 @@ function AppContent() {
         )}
       </div>
 
-      <Calculator
-        selectedBachelor={selectedBachelor}
-        setSelectedBachelor={setSelectedBachelor}
-        semesterEntries={semesterEntries}
-        setSemesterEntries={setSemesterEntries}
-      />
-
-      {/* Saved scenarios list — always show the section so the create button is reachable. */}
-      <div className="mb-4">
-        <h3 className="h5 mb-3">{t('app.savedScenarios')}</h3>
-        {scenarioError && (
-          <div
-            className="alert alert-danger d-flex justify-content-between align-items-center gap-2"
-            role="alert"
+      {loadFailed ? (
+        <div
+          className="alert alert-danger d-flex justify-content-between align-items-center gap-2"
+          role="alert"
+        >
+          <span>{t('app.loadFailed')}</span>
+          <Button
+            variant="outline-danger"
+            size="sm"
+            className="flex-shrink-0"
+            onClick={() => setLoadAttempt((attempt) => attempt + 1)}
           >
-            <span>{scenarioError.message}</span>
-            <div className="d-flex gap-2 flex-shrink-0">
-              {scenarioError.retry && (
-                <Button
-                  variant="outline-danger"
-                  size="sm"
-                  onClick={() => {
-                    const retry = scenarioError.retry;
-                    setScenarioError(null);
-                    retry?.();
-                  }}
-                >
-                  {t('app.retry')}
-                </Button>
-              )}
-              <button
-                type="button"
-                className="btn-close"
-                aria-label={t('app.dismiss')}
-                onClick={() => setScenarioError(null)}
-              />
-            </div>
-          </div>
-        )}
-        <div className="card mb-3">
-          <div className="card-body p-0">
-            {scenarios.map((scenario, index) => {
-              const average = computeAverageForCourses(
-                scenario.semesterEntries.flatMap((e) => e.courses),
-              );
-              const blocAverages = computeBlocAverages(scenario.bachelor, scenario.semesterEntries);
-              const requirementStatuses = computeRequirementStatuses(
-                scenario.bachelor,
-                scenario.semesterEntries,
-              );
-              const passedRequirements = requirementStatuses.filter((r) => r.passed).length;
-              return (
-                <div
-                  key={scenario.id}
-                  className={`p-3 ${index < scenarios.length - 1 ? 'border-bottom' : ''}`}
-                >
-                  <div className="d-flex justify-content-between align-items-center gap-2">
-                    <div className="me-2" style={{ minWidth: 0 }}>
-                      <div className="fw-semibold">{scenario.name}</div>
-                      <div className="small text-secondary">
-                        {scenario.bachelor || t('app.noBachelorSelected')}
-                      </div>
-                    </div>
-                    <div className="d-flex align-items-center gap-2 flex-shrink-0">
-                      <span
-                        className={`badge rounded-pill ${average !== null ? gradeTierBadgeClass(average) : 'text-bg-secondary'}`}
-                      >
-                        {average !== null ? average : '--'}
-                      </span>
-                      <Button
-                        variant="outline-secondary"
-                        className="rounded-circle p-0 border-0 d-flex align-items-center justify-content-center"
-                        style={{ width: '28px', height: '28px' }}
-                        ariaLabel={t('app.editScenario')}
-                        onClick={() => handleOpenScenario(scenario)}
-                      >
-                        <EditIcon size={14} />
-                      </Button>
-                      <Button
-                        variant="outline-danger"
-                        className="rounded-circle p-0 border-0 d-flex align-items-center justify-content-center"
-                        style={{ width: '28px', height: '28px' }}
-                        ariaLabel={t('app.deleteScenario')}
-                        onClick={() => handleDeleteScenario(scenario.id)}
-                      >
-                        <TrashIcon size={14} />
-                      </Button>
-                    </div>
-                  </div>
-                  {(requirementStatuses.length > 0 || blocAverages.length > 0) && (
-                    <div className="d-flex flex-wrap align-items-center gap-2 mt-2">
-                      {requirementStatuses.length > 0 && (
-                        <span className="badge rounded-pill bg-body-secondary border">
-                          {passedRequirements}/{requirementStatuses.length}{' '}
-                          {t('app.requirementsMet')}
-                        </span>
-                      )}
-                      {blocAverages.map((b) => (
-                        <span key={b.blocName} className="d-flex align-items-center gap-1">
-                          <span className="small text-secondary">{formatBlocChip(b.blocName)}</span>
-                          <span
-                            className={`badge rounded-pill ${b.average !== null ? gradeTierBadgeClass(b.average) : 'text-bg-secondary'}`}
-                            style={{ fontSize: '0.72rem' }}
-                          >
-                            {b.average !== null ? b.average : '--'}
-                          </span>
-                        </span>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              );
-            })}
-            <div className="p-3">
-              <NewScenarioButtons
-                canDuplicate={selectedBachelor !== '' && semesterEntries.length > 0}
-                onCreateBlank={handleCreateScenario}
-                onDuplicateCurrent={handleDuplicateCurrentAsScenario}
-              />
-            </div>
-          </div>
+            {t('app.retry')}
+          </Button>
         </div>
-      </div>
+      ) : (
+        <>
+          <Calculator
+            selectedBachelor={selectedBachelor}
+            setSelectedBachelor={setSelectedBachelor}
+            semesterEntries={semesterEntries}
+            setSemesterEntries={setSemesterEntries}
+          />
+
+          {/* Saved scenarios list — always show the section so the create button is reachable. */}
+          <div className="mb-4">
+            <h3 className="h5 mb-3">{t('app.savedScenarios')}</h3>
+            {scenarioError && (
+              <div
+                className="alert alert-danger d-flex justify-content-between align-items-center gap-2"
+                role="alert"
+              >
+                <span>{scenarioError.message}</span>
+                <div className="d-flex gap-2 flex-shrink-0">
+                  {scenarioError.retry && (
+                    <Button
+                      variant="outline-danger"
+                      size="sm"
+                      onClick={() => {
+                        const retry = scenarioError.retry;
+                        setScenarioError(null);
+                        retry?.();
+                      }}
+                    >
+                      {t('app.retry')}
+                    </Button>
+                  )}
+                  <button
+                    type="button"
+                    className="btn-close"
+                    aria-label={t('app.dismiss')}
+                    onClick={() => setScenarioError(null)}
+                  />
+                </div>
+              </div>
+            )}
+            <div className="card mb-3">
+              <div className="card-body p-0">
+                {scenarios.map((scenario, index) => {
+                  const average = computeAverageForCourses(
+                    scenario.semesterEntries.flatMap((e) => e.courses),
+                  );
+                  const blocAverages = computeBlocAverages(
+                    scenario.bachelor,
+                    scenario.semesterEntries,
+                  );
+                  const requirementStatuses = computeRequirementStatuses(
+                    scenario.bachelor,
+                    scenario.semesterEntries,
+                  );
+                  const passedRequirements = requirementStatuses.filter((r) => r.passed).length;
+                  return (
+                    <div
+                      key={scenario.id}
+                      className={`p-3 ${index < scenarios.length - 1 ? 'border-bottom' : ''}`}
+                    >
+                      <div className="d-flex justify-content-between align-items-center gap-2">
+                        <div className="me-2" style={{ minWidth: 0 }}>
+                          <div className="fw-semibold">{scenario.name}</div>
+                          <div className="small text-secondary">
+                            {scenario.bachelor || t('app.noBachelorSelected')}
+                          </div>
+                        </div>
+                        <div className="d-flex align-items-center gap-2 flex-shrink-0">
+                          <span
+                            className={`badge rounded-pill ${average !== null ? gradeTierBadgeClass(average) : 'text-bg-secondary'}`}
+                          >
+                            {average !== null ? average : '--'}
+                          </span>
+                          <Button
+                            variant="outline-secondary"
+                            className="rounded-circle p-0 border-0 d-flex align-items-center justify-content-center"
+                            style={{ width: '28px', height: '28px' }}
+                            ariaLabel={t('app.editScenario')}
+                            onClick={() => handleOpenScenario(scenario)}
+                          >
+                            <EditIcon size={14} />
+                          </Button>
+                          <Button
+                            variant="outline-danger"
+                            className="rounded-circle p-0 border-0 d-flex align-items-center justify-content-center"
+                            style={{ width: '28px', height: '28px' }}
+                            ariaLabel={t('app.deleteScenario')}
+                            onClick={() => handleDeleteScenario(scenario.id)}
+                          >
+                            <TrashIcon size={14} />
+                          </Button>
+                        </div>
+                      </div>
+                      {(requirementStatuses.length > 0 || blocAverages.length > 0) && (
+                        <div className="d-flex flex-wrap align-items-center gap-2 mt-2">
+                          {requirementStatuses.length > 0 && (
+                            <span className="badge rounded-pill bg-body-secondary border">
+                              {passedRequirements}/{requirementStatuses.length}{' '}
+                              {t('app.requirementsMet')}
+                            </span>
+                          )}
+                          {blocAverages.map((b) => (
+                            <span key={b.blocName} className="d-flex align-items-center gap-1">
+                              <span className="small text-secondary">
+                                {formatBlocChip(b.blocName)}
+                              </span>
+                              <span
+                                className={`badge rounded-pill ${b.average !== null ? gradeTierBadgeClass(b.average) : 'text-bg-secondary'}`}
+                                style={{ fontSize: '0.72rem' }}
+                              >
+                                {b.average !== null ? b.average : '--'}
+                              </span>
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+                <div className="p-3">
+                  <NewScenarioButtons
+                    canDuplicate={selectedBachelor !== '' && semesterEntries.length > 0}
+                    onCreateBlank={handleCreateScenario}
+                    onDuplicateCurrent={handleDuplicateCurrentAsScenario}
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+        </>
+      )}
     </div>
   );
 }
