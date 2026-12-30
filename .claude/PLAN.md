@@ -13,21 +13,23 @@ What is being worked on and what comes next. Finished workstreams move to `.clau
 | Workstream | Status | Next step |
 |---|---|---|
 | [Tests for the grade logic](#tests-for-the-grade-logic) | active | Decide with the user: what an ungraded course is |
-| [Database review and hardening](#database-review-and-hardening) | active | Enforce `@epfl.ch` on the server |
-| [Modularity](#modularity) | active | Persistence behind a repository |
+| [Database review and hardening](#database-review-and-hardening) | active | Stop a failed load from wiping saved semesters |
+| [Modularisation](#modularisation) | active | Move the files into the target layout |
 | [Catalog as data](#catalog-as-data) | backlog | Decide the format with the user |
 | [Code comments](#code-comments) | backlog | Trim the narrative comments |
 
 ### Order of work
 
-Across workstreams, in the order to do them. The reasons: tests before any refactor; the real-data-loss risk before anything cosmetic; CI before the refactors and the first new migration, so every later change is checked automatically; the three design decisions before the work that depends on them; the repository before the redesign, so the redesign swaps one implementation.
+Across workstreams, in the order to do them. The reasons: tests before any refactor; the folder move before new modules are written; the real-data-loss risk before anything cosmetic; CI before the refactors and the first new migration, so every later change is checked automatically; the three design decisions before the work that depends on them; the repository before the redesign, so the redesign swaps one implementation.
 
-1. Enforce `@epfl.ch` on the server; enable leaked-password protection (*Database*).
-2. Decision session with the user: catalog format (*Catalog*), stored-data design (*Database*), what an ungraded course is (*Tests*).
-3. Persistence behind a repository (*Modularity*).
-4. Catalog as data: course codes and conversion (*Catalog*).
-5. Stored-data redesign: safe sync, migrate the existing rows, regenerate the types (*Database*).
-6. The rest: remaining *Tests* and *Modularity* steps, *Code comments*, then 2026-27 data.
+1. Stop a failed load from wiping saved semesters (*Database*).
+2. Enforce `@epfl.ch` on the server; enable leaked-password protection (*Database*).
+3. Decision session with the user: catalog format (*Catalog*), stored-data design (*Database*), what an ungraded course is (*Tests*).
+4. Move the files into the target layout (*Modularisation*).
+5. Persistence behind a repository (*Modularisation*).
+6. Pass the program rules into `gradeMath.ts` (*Modularisation*), then catalog as data: course codes and conversion (*Catalog*).
+7. Stored-data redesign: safe sync, migrate the existing rows, regenerate the types (*Database*).
+8. The rest: remaining *Tests* and *Modularisation* steps, *Code comments*, then 2026-27 data.
 
 ## Active
 
@@ -38,6 +40,8 @@ Across workstreams, in the order to do them. The reasons: tests before any refac
 - [x] Read the live database and bring the schema into the repo
 - [x] Lock down `rls_auto_enable` and the leftover `anon` grants
 - [x] Fix the policy performance warnings and the missing index
+- [ ] Stop a failed load from wiping saved semesters
+  The load effect in `src/App.tsx` ignores the read errors: a failed read of `semester_entries` looks like an empty account and still sets `dataLoaded`, so 1.5 s later the sync deletes all of the user's rows (if the connection is back). Found by reading the code on 30.12.2026, not reproduced. On a read error, show it and leave syncing off.
 - [ ] Enforce `@epfl.ch` on the server
   The restriction is only the browser regex `EPFL_EMAIL_RE` (`src/pages/AuthPage.tsx:11`); nothing in the database checks it, so anyone can sign up through the API with any email. First check the dashboard's Authentication settings for an existing hook. If there is none, add a "before user created" Auth hook (or a trigger on `auth.users`) that rejects other domains. At the same time, check the regex against real EPFL address formats: it rejects digits and more than one dot in the local part (e.g. `jean.de.la.fontaine@epfl.ch`).
 - [ ] Enable leaked-password protection
@@ -66,9 +70,34 @@ Across workstreams, in the order to do them. The reasons: tests before any refac
 - [ ] Filter the `byName` lookups by program
   `blockCourseSets` and `computeRequirementStatuses` (`src/lib/gradeMath.ts`) look courses up by name across every semester entry, whatever its program. Harmless today, since changing program empties the semesters, but it would mix programs if that ever changed.
 
-### Modularity
+### Modularisation
 
-**Goal:** split `App.tsx` (536 lines: auth, navigation, persistence, scenario list) and `Calculator.tsx` (472 lines) along clear seams, so each part can be understood, tested and changed alone. Small steps, behaviour unchanged at each one.
+**Goal:** make each part of the code easy to find, understand, test and change alone. Split `App.tsx` (613 lines: navigation, persistence, scenario list) and `Calculator.tsx` (560 lines) along clear seams, and group the files by feature instead of the flat `components/` folder. Small steps, behaviour unchanged at each one. Target layout:
+
+```
+src/
+  app/              App, main
+  features/
+    calculator/     Calculator, SemesterCard, CourseRow, SemesterAdder, SummaryBar, BlocPanel
+    scenarios/      ScenarioList, ScenarioNameModal, NewScenarioMenu, NewScenarioButtons, scenarios.ts
+    auth/           AuthPage, useAuth
+    settings/       SettingsButton, SettingsModal, useTheme
+    home/           HomePage
+  domain/           gradeMath, gradeTier, types
+  catalog/          program data and lookups
+  persistence/      repository, Supabase client and generated types
+  i18n/             provider, en, fr
+  components/ui/    generic pieces, no EPFL knowledge
+    buttons/        Button, ToggleCourseButton
+    fields/         AutoCompleteField, IncrementField
+    modals/         ConfirmModal
+    icons/          Icons
+  lib/              generic helpers (fuzzyMatch)
+  styles/           global.css, gradeTier.css
+```
+
+- [ ] Move the files into the target layout
+  One commit of `git mv` and import updates, no code changes, so later steps put new code in the right place. `tests/` follows `src/`; update the coverage settings (today `src/lib/` only), `.claude/CLAUDE.md`, `README.md`, `docs/architecture.md`, `docs/database.md` and the skills that name these paths, including CLAUDE.md's rule that grade and credit rules live in `src/lib/` (they move to `domain/`).
 
 - [ ] Persistence behind a repository
   One interface (`load`, `saveMain`, `saveScenario`, `deleteScenario`) with a Supabase implementation and an in-memory one for guests (a `localStorage` one could then give guests persistence for free), used through a `usePlans` hook. All `supabase.from(...)` calls leave `App.tsx`.
@@ -80,6 +109,12 @@ Across workstreams, in the order to do them. The reasons: tests before any refac
 - [ ] Extract `ScenarioList` from `App.tsx`
 - [ ] Move the program structure into config
   The semester list, the lookback pairs (`ELECTIVE_LOOKBACK_SEMESTER`), the propedeutic semesters and the 60/120 thresholds become program data instead of constants spread over `Calculator.tsx` and `gradeMath.ts`.
+- [ ] Pass the program rules into `gradeMath.ts`
+  It imports the three catalog files directly, so its tests have to mock them and a new catalog format would reach into the rules. Take the blocs, requirements and courses as arguments.
+- [ ] Split the translations from the provider
+  `i18n.tsx` holds both dictionaries and the React provider: `en.ts`, `fr.ts` and the provider, keeping the key type from `en`.
+- [ ] Separate logic from the screen in `AuthPage.tsx`
+  The email validation becomes a tested pure function and the Supabase auth calls move to the auth feature, leaving the page with the form.
 
 ## Backlog
 

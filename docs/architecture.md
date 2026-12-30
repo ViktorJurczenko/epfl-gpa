@@ -88,7 +88,7 @@ Unit tests use Vitest, which reuses `vite.config.ts`, so tests import the code e
 
 ## Hardcoded parts
 
-These are the places that make the app rigid today. Each is a step under "Modularity" or "Catalog as data" in `.claude/PLAN.md`.
+These are the places that make the app rigid today. Each is a step under "Modularisation" or "Catalog as data" in `.claude/PLAN.md`.
 - The catalog is TypeScript code pinned to one academic year (2025-26), so a new year means editing code.
 - Semesters `BA1`-`BA6` (`Calculator.tsx`), the lookback pairs (`Calculator.tsx`), the propedeutic semesters and the 60/120 thresholds (`gradeMath.ts`).
 - Course identity is the display name, in the catalog and in saved user data.
