@@ -110,8 +110,7 @@ src/
   The semester list, the lookback pairs (`ELECTIVE_LOOKBACK_SEMESTER`), the propedeutic semesters and the 60/120 thresholds become program data instead of constants spread over `Calculator.tsx` and `gradeMath.ts`.
 - [ ] Pass the program rules into `gradeMath.ts`
   It imports the three catalog files directly, so its tests have to mock them and a new catalog format would reach into the rules. Take the blocs, requirements and courses as arguments.
-- [ ] Split the translations from the provider
-  `i18n.tsx` holds both dictionaries and the React provider: `en.ts`, `fr.ts` and the provider, keeping the key type from `en`.
+- [x] Split the translations from the provider
 - [ ] Separate logic from the screen in `AuthPage.tsx`
   The email validation becomes a tested pure function and the Supabase auth calls move to the auth feature, leaving the page with the form.
 

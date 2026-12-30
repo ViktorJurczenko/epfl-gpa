@@ -35,7 +35,7 @@ Calculator ──edits──► SemesterEntry[]  (React state in App.tsx)
 | `src/domain/` | The rules, with no UI, React state or Supabase call: `gradeMath.ts` (all grade/credit rules), `gradeTier.ts` (grade → colour), `types.ts` (`CourseWithGrade`, `SemesterEntry`). |
 | `src/components/ui/` | Generic pieces with no EPFL knowledge: `buttons/` (`Button`, `ToggleCourseButton`), `fields/` (`AutoCompleteField`, a fuzzy search combobox, and `IncrementField`, a grade stepper, 1.00-6.00 by 0.25, click to type), `modals/` (`ConfirmModal`), `icons/` (`Icons`). |
 | `src/lib/` | Generic helpers: `fuzzyMatch.ts`. |
-| `src/i18n/` | `i18n.tsx` (EN/FR dictionary + `useTranslation`). |
+| `src/i18n/` | `en.ts` and `fr.ts` (the texts), `i18n.tsx` (the provider and `useTranslation`). |
 | `src/catalog/` | The EPFL catalog, hand-written from the 2025-26 study plans: `BachelorDatabase.tsx`, `BlocDatabase.ts`, `RequirementsDatabase.ts` (below). |
 | `src/persistence/` | `supabaseClient.ts` (the single Supabase client, reads `.env.local`), `database.types.ts` (generated from the schema). |
 | `src/styles/` | `global.css` (light/dark variables on `[data-bs-theme]`), `gradeTier.css`. |
@@ -88,7 +88,7 @@ Unit tests use Vitest, which reuses `vite.config.ts`, so tests import the code e
 
 ## Translations
 
-`src/i18n/i18n.tsx` holds one flat `key → string` dictionary per language (`en`, `fr`). Components call `const { t } = useTranslation()` and `t('calc.average')`; `{name}` placeholders are filled with `t(key, { name })`. The TypeScript type of the keys comes from the `en` dictionary, so a typo in a key is a compile error. Catalog names (programs, courses, blocs) are not translated.
+`src/i18n/en.ts` and `src/i18n/fr.ts` each hold one flat `key → string` dictionary, and `src/i18n/i18n.tsx` serves them. Components call `const { t } = useTranslation()` and `t('calc.average')`; `{name}` placeholders are filled with `t(key, { name })`. The TypeScript type of the keys comes from the `en` dictionary, so a typo in a key, or a key missing from `fr`, is a compile error. A test checks that both languages use the same placeholders. Catalog names (programs, courses, blocs) are not translated.
 
 ## Hardcoded parts
 
