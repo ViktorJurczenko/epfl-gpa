@@ -13,17 +13,17 @@ What is being worked on and what comes next. Finished workstreams move to `.clau
 | Workstream | Status | Next step |
 |---|---|---|
 | [Database review and hardening](#database-review-and-hardening) | active | Enforce `@epfl.ch` on the server |
-| [Modularisation](#modularisation) | active | Persistence behind a repository |
+| [Modularisation](#modularisation) | active | Use the storage classes in the app |
 | [Catalog as data](#catalog-as-data) | backlog | Add course codes and convert to CSV |
 | [Semester overview](#semester-overview) | backlog | Design it with the user |
 | [Code comments](#code-comments) | backlog | Trim the narrative comments |
 
 ### Order of work
 
-Across workstreams, in the order to do them. The reasons: tests before any refactor; the folder move before new modules are written; the real-data-loss risk before anything cosmetic; CI before the refactors and the first new migration, so every later change is checked automatically; the repository before the redesign, so the redesign swaps one implementation.
+Across workstreams, in the order to do them. The reasons: tests before any refactor; the folder move before new modules are written; the real-data-loss risk before anything cosmetic; CI before the refactors and the first new migration, so every later change is checked automatically; the storage classes before the redesign, so the redesign changes one of them.
 
 1. Enforce `@epfl.ch` on the server (*Database*).
-2. Persistence behind a repository (*Modularisation*).
+2. Persistence behind storage classes (*Modularisation*).
 3. Split `App.tsx`, `Calculator.tsx`, `i18n.tsx` and `AuthPage.tsx` (*Modularisation*).
 4. Catalog as data: course codes and conversion to CSV (*Catalog*). The new tables identify courses by code, so it comes before them.
 5. Stored-data redesign: safe sync, migrate the existing rows, regenerate the types (*Database*).
@@ -70,7 +70,7 @@ src/
     home/           HomePage
   domain/           gradeMath, gradeTier, types
   catalog/          program data and lookups
-  persistence/      repository, Supabase client and generated types
+  persistence/      storage classes, Supabase client and generated types
   i18n/             provider, en, fr
   components/ui/    generic pieces, no EPFL knowledge
     buttons/        Button, ToggleCourseButton
@@ -82,8 +82,9 @@ src/
 ```
 
 - [x] Move the files into the target layout
-- [ ] Persistence behind a repository
-  One interface (`load`, `saveMain`, `saveScenario`, `deleteScenario`) with a Supabase implementation and an in-memory one for guests (a `localStorage` one could then give guests persistence for free), used through a `usePlans` hook. All `supabase.from(...)` calls leave `App.tsx`.
+- [x] Write the storage classes
+- [ ] Use the storage classes in the app
+  A `usePlans` hook holds the loaded data and calls `AccountStorage` or `GuestStorage`, so all `supabase.from(...)` calls leave `App.tsx`. Saves run one at a time: two overlapping ones can interleave their delete and insert. A `localStorage` implementation could later give guests persistence for free.
 - [x] Extract `useAuth` and `useTheme`
 - [ ] Real URLs
   Replace the `page` state with a router (e.g. React Router) so the back button, refresh and links work.
