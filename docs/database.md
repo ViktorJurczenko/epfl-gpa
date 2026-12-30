@@ -7,7 +7,7 @@ State described here was read from the live project on 05.11.2026; the grants, p
 ## What Supabase is, in this app
 
 Supabase is a hosted Postgres database with three extras the app uses:
-- **Auth**: accounts (email + password), stored in Supabase's own `auth.users` table. The app calls `supabase.auth.signUp` / `signInWithPassword` (`src/features/auth/AuthPage.tsx`).
+- **Auth**: accounts (email + password), stored in Supabase's own `auth.users` table. The app calls `supabase.auth.signUp` / `signInWithPassword` (`src/features/auth/authService.ts`).
 - **An automatic REST API**: every table in the `public` schema can be queried over HTTPS. `supabase.from('scenarios').select('*')` in the app becomes a request to that API.
 - **Row Level Security** (RLS), below, which decides which rows each request may see.
 

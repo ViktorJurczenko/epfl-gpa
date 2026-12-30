@@ -1,14 +1,10 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
-import { supabase } from '../../persistence/supabaseClient';
 import Button from '../../components/ui/buttons/Button';
 import { TOP_LEFT_CLEARANCE } from '../settings/SettingsButton';
 import { useTranslation } from '../../i18n/i18n';
-
-// EPFL email addresses follow the pattern name.surname@epfl.ch.
-// Both segments must start with a letter and may contain hyphens
-// (e.g. jean-pierre.dupont@epfl.ch is valid).
-const EPFL_EMAIL_RE = /^[a-zA-Z][a-zA-Z-]*\.[a-zA-Z][a-zA-Z-]*@epfl\.ch$/;
+import { signIn, signUp } from './authService';
+import { parseEpflEmail } from './epflEmail';
 
 interface AuthPageProps {
   /** Navigate back to the home page without signing in. */
@@ -44,10 +40,8 @@ function AuthPage({ onBack, onSuccess }: AuthPageProps) {
     e.preventDefault();
     setErrorMessage(null);
 
-    const trimmedEmail = email.trim().toLowerCase();
-
-    // Client-side EPFL email format check -- catches typos before hitting the network.
-    if (!EPFL_EMAIL_RE.test(trimmedEmail)) {
+    const epflEmail = parseEpflEmail(email);
+    if (!epflEmail) {
       setErrorMessage(t('auth.invalidEmail'));
       return;
     }
@@ -59,36 +53,20 @@ function AuthPage({ onBack, onSuccess }: AuthPageProps) {
     }
 
     setLoading(true);
-
-    if (mode === 'signin') {
-      const { error } = await supabase.auth.signInWithPassword({
-        email: trimmedEmail,
-        password,
-      });
-      if (error) {
-        // Supabase returns "Invalid login credentials" for wrong password/email;
-        // we surface it as-is since it doesn't reveal which field is wrong. This
-        // message comes from Supabase itself, so it stays in English regardless
-        // of the app's language setting.
-        setErrorMessage(error.message);
-      } else {
-        // The onAuthStateChange listener in App.tsx will update the user state.
+    try {
+      const error =
+        mode === 'signin' ? await signIn(epflEmail, password) : await signUp(epflEmail, password);
+      if (error !== null) {
+        setErrorMessage(error);
+      } else if (mode === 'signin') {
         onSuccess();
-      }
-    } else {
-      const { error } = await supabase.auth.signUp({
-        email: trimmedEmail,
-        password,
-      });
-      if (error) {
-        setErrorMessage(error.message);
       } else {
-        // Supabase sends a confirmation email; show the waiting screen.
         setConfirmSent(true);
       }
+    } finally {
+      // Also after an unexpected throw, so the button doesn't stay disabled.
+      setLoading(false);
     }
-
-    setLoading(false);
   };
 
   // Waiting-for-confirmation screen, shown after a successful sign-up call.

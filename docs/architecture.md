@@ -29,7 +29,7 @@ Calculator ──edits──► SemesterEntry[]  (React state in App.tsx)
 | `src/features/calculator/Calculator.tsx` | The program picker, the semester adder and the semester cards with their courses. It is *controlled*: it owns no grade data, only receives `semesterEntries` and a setter, so the same component edits either the main calculation or a scenario draft. |
 | `src/features/calculator/` (others) | `SummaryBar` (semester count, cycle credits, overall average), `BlocPanel` (bloc averages and requirement status chips), `SemesterAdder`. |
 | `src/features/scenarios/` | `ScenarioNameModal`, `NewScenarioMenu` / `NewScenarioButtons`, and `scenarios.ts` (the `Scenario` type, ids, default names). |
-| `src/features/auth/` | `AuthPage` (sign in / sign up) and `useAuth` (the signed-in user, kept in sync with the Supabase session, and sign-out). |
+| `src/features/auth/` | `AuthPage` (the sign-in / sign-up form), `epflEmail.ts` (which addresses the form accepts), `authService.ts` (the Supabase sign-in and sign-up calls) and `useAuth` (the signed-in user, kept in sync with the Supabase session, and sign-out). |
 | `src/features/settings/` | `SettingsButton` (gear that opens `SettingsModal`: theme and language) and `useTheme` (light/dark, saved in `localStorage`). |
 | `src/features/home/` | `HomePage` (guest or account entry). |
 | `src/domain/` | The rules, with no UI, React state or Supabase call: `gradeMath.ts` (all grade/credit rules), `gradeTier.ts` (grade → colour), `types.ts` (`CourseWithGrade`, `SemesterEntry`). |
