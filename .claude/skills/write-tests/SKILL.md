@@ -1,6 +1,6 @@
 ---
 name: write-tests
-description: Use when writing or expanding automated tests in this repo, such as Vitest unit tests for the grade and credit rules in src/lib/, a catalog integrity test for src/data/, tests for a pure state helper, or a regression test for a bug that was just fixed. Applies whether invoked directly or by test-agent. It requires searching for existing tests before writing, a hand-computed expected value behind every numeric check, the EPFL edge cases (the 4.00 pass line, compensation, incomplete blocks, the BA2/BA3 cycle boundary, null averages), no Supabase calls, and a tests/ tree that mirrors src/. Work happens in the main checkout, never in a worktree. Trigger on "write tests", "add test coverage", "test this module", "add a regression test".
+description: Use when writing or expanding automated tests in this repo, such as Vitest unit tests for the grade and credit rules in src/lib/, a catalog integrity test for src/data/, tests for a pure state helper, or a regression test for a bug that was just fixed. Applies whether invoked directly or by test-agent. It requires searching for existing tests before writing, a hand-computed expected value behind every numeric check, the EPFL edge cases (the 4.00 pass line, compensation, incomplete blocks, the BA2/BA3 cycle boundary, null averages), no Supabase calls, and a tests/ tree that mirrors src/. Work happens in the checkout that holds the code under test, never in a new worktree. Trigger on "write tests", "add test coverage", "test this module", "add a regression test".
 ---
 
 # Writing tests
@@ -11,7 +11,7 @@ The suite is Vitest, which reuses `vite.config.ts`, so tests import the code exa
 
 ## 0. Where to work: the main checkout
 
-Write tests directly in the project's working directory, on the branch that is checked out (normally `main`). Don't create or enter a git worktree (no `isolation: "worktree"`, no `EnterWorktree`), and don't create or switch branches. **Why.** The tests must run against the code just written, which sits uncommitted in the main checkout. A worktree starts from the last commit and doesn't see it. Don't commit either: the dispatcher reviews and commits, after showing the user the message.
+Write tests directly in the project's working directory, on the branch that is checked out. Don't create or enter a git worktree (no `isolation: "worktree"`, no `EnterWorktree`), and don't create or switch branches. **Why.** The tests must run against the code just written, which sits uncommitted in the main checkout. A worktree starts from the last commit and doesn't see it. The exception is an agent dispatched into a worktree that already holds the code under test: it writes the tests there. Don't commit either: the dispatcher reviews and commits.
 
 ## 1. Search before you write: no duplicate checks
 
@@ -123,7 +123,7 @@ When a bug is fixed, add a test that fails without the fix:
 
 ## Checklist
 
-- [ ] Worked in the main checkout, no worktree, no new branch, no commit.
+- [ ] Worked in the checkout that holds the code under test, no new worktree, no new branch, no commit.
 - [ ] Searched `tests/` first. No new test duplicates an existing check, and weak existing tests were strengthened rather than shadowed.
 - [ ] Every test and every `expect` names a behaviour that breaks if it is deleted.
 - [ ] Every expected number is computed by hand, with the arithmetic in a comment.
