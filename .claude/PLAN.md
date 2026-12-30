@@ -14,7 +14,7 @@ What is being worked on and what comes next. Finished workstreams move to `.clau
 |---|---|---|
 | [Tests for the grade logic](#tests-for-the-grade-logic) | active | Filter the `byName` lookups by program |
 | [Database review and hardening](#database-review-and-hardening) | active | Enforce `@epfl.ch` on the server |
-| [Modularisation](#modularisation) | active | Move the files into the target layout |
+| [Modularisation](#modularisation) | active | Persistence behind a repository |
 | [Catalog as data](#catalog-as-data) | backlog | Add course codes and convert to CSV |
 | [Semester overview](#semester-overview) | backlog | Design it with the user |
 | [Code comments](#code-comments) | backlog | Trim the narrative comments |
@@ -24,13 +24,12 @@ What is being worked on and what comes next. Finished workstreams move to `.clau
 Across workstreams, in the order to do them. The reasons: tests before any refactor; the folder move before new modules are written; the real-data-loss risk before anything cosmetic; CI before the refactors and the first new migration, so every later change is checked automatically; the repository before the redesign, so the redesign swaps one implementation.
 
 1. Enforce `@epfl.ch` on the server (*Database*).
-2. Move the files into the target layout (*Modularisation*).
-3. Persistence behind a repository (*Modularisation*).
-4. Pass the program rules into `gradeMath.ts`, and split `App.tsx`, `Calculator.tsx`, `i18n.tsx` and `AuthPage.tsx` (*Modularisation*).
-5. Catalog as data: course codes and conversion to CSV (*Catalog*). The new tables identify courses by code, so it comes before them.
-6. Stored-data redesign: safe sync, migrate the existing rows, regenerate the types (*Database*).
-7. The rest: remaining *Tests* and *Modularisation* steps, *Code comments*, then 2026-27 data.
-8. Design the *Semester overview* with the user. It comes last because it is a new feature on top of the new tables.
+2. Persistence behind a repository (*Modularisation*).
+3. Pass the program rules into `gradeMath.ts`, and split `App.tsx`, `Calculator.tsx`, `i18n.tsx` and `AuthPage.tsx` (*Modularisation*).
+4. Catalog as data: course codes and conversion to CSV (*Catalog*). The new tables identify courses by code, so it comes before them.
+5. Stored-data redesign: safe sync, migrate the existing rows, regenerate the types (*Database*).
+6. The rest: remaining *Tests* and *Modularisation* steps, *Code comments*, then 2026-27 data.
+7. Design the *Semester overview* with the user. It comes last because it is a new feature on top of the new tables.
 
 ## Active
 
@@ -44,14 +43,14 @@ Across workstreams, in the order to do them. The reasons: tests before any refac
 - [x] Stop a failed load from wiping saved semesters
 - [x] Don't save data that was just loaded
 - [ ] Enforce `@epfl.ch` on the server
-  The restriction is only the browser regex `EPFL_EMAIL_RE` (`src/pages/AuthPage.tsx:11`); nothing in the database checks it, so anyone can sign up through the API with any email. First check the dashboard's Authentication settings for an existing hook. If there is none, add a "before user created" Auth hook (or a trigger on `auth.users`) that rejects other domains. At the same time, check the regex against real EPFL address formats: it rejects digits and more than one dot in the local part (e.g. `jean.de.la.fontaine@epfl.ch`).
+  The restriction is only the browser regex `EPFL_EMAIL_RE` (`src/features/auth/AuthPage.tsx:11`); nothing in the database checks it, so anyone can sign up through the API with any email. First check the dashboard's Authentication settings for an existing hook. If there is none, add a "before user created" Auth hook (or a trigger on `auth.users`) that rejects other domains. At the same time, check the regex against real EPFL address formats: it rejects digits and more than one dot in the local part (e.g. `jean.de.la.fontaine@epfl.ch`).
 - [x] Check leaked-password protection: it needs Supabase's Pro plan, so it stays off (docs read on 30.12.2026)
 - [x] Decide the stored-data design with the user
 - [ ] Create the new tables
   Decided on 30.12.2026: typed rows instead of JSON documents, since the shape is fixed and known. `plans` (`id`, `user_id`, `name`, `bachelor`, `academic_year`, `is_main`, `created_at`, `updated_at`, at most one main plan per user) holds the main calculation and the scenarios. `plan_semesters` (`plan_id`, `semester`, checked `BA1`-`BA6`) keeps semesters that have no course. `plan_courses` (`plan_id`, `semester`, `course_code`, `grade numeric(3,2)` checked 1.00-6.00, `disabled`, key `plan_id, course_code`) holds one grade per row. It fixes today's problems: copied `credits` that a catalog fix never reaches, courses identified by display name, a program choice lost on reload when it has no semesters, and values the database doesn't check. Storage size stays about the same. Depends on the course codes from **Catalog as data**.
 - [x] Stop-gap: don't report a failed save as saved
 - [ ] Make the main-calculation sync safe
-  The sync effect in `src/App.tsx` deletes all of the user's rows, then inserts the current state. These are two separate requests with no transaction (a transaction would make them succeed or fail together): if the insert fails after the delete, the user's data is gone. Two open tabs also overwrite each other. Replace with one Postgres function, `save_plan`, that writes a whole plan in a transaction.
+  The sync effect in `src/app/App.tsx` deletes all of the user's rows, then inserts the current state. These are two separate requests with no transaction (a transaction would make them succeed or fail together): if the insert fails after the delete, the user's data is gone. Two open tabs also overwrite each other. Replace with one Postgres function, `save_plan`, that writes a whole plan in a transaction.
 - [x] Confirm before changing program wipes the semesters
 - [x] Surface scenario write failures
 - [ ] Migrate the existing rows and regenerate the types
@@ -68,7 +67,7 @@ Across workstreams, in the order to do them. The reasons: tests before any refac
 - [x] Decide with the user: an ungraded course keeps the default 4.00 for now (see **Semester overview**)
 - [x] Fix group availability for a course offered in several semesters
 - [ ] Filter the `byName` lookups by program
-  `blockCourseSets` and `computeRequirementStatuses` (`src/lib/gradeMath.ts`) look courses up by name across every semester entry, whatever its program. Harmless today, since changing program empties the semesters, but it would mix programs if that ever changed.
+  `blockCourseSets` and `computeRequirementStatuses` (`src/domain/gradeMath.ts`) look courses up by name across every semester entry, whatever its program. Harmless today, since changing program empties the semesters, but it would mix programs if that ever changed.
 
 ### Modularisation
 
@@ -96,18 +95,16 @@ src/
   styles/           global.css, gradeTier.css
 ```
 
-- [ ] Move the files into the target layout
-  One commit of `git mv` and import updates, no code changes, so later steps put new code in the right place. `tests/` follows `src/`; update the coverage settings (today `src/lib/` only), `.claude/CLAUDE.md`, `README.md`, `docs/architecture.md`, `docs/database.md` and the skills that name these paths, including CLAUDE.md's rule that grade and credit rules live in `src/lib/` (they move to `domain/`).
-
+- [x] Move the files into the target layout
 - [ ] Persistence behind a repository
   One interface (`load`, `saveMain`, `saveScenario`, `deleteScenario`) with a Supabase implementation and an in-memory one for guests (a `localStorage` one could then give guests persistence for free), used through a `usePlans` hook. All `supabase.from(...)` calls leave `App.tsx`.
 - [x] Extract `useAuth` and `useTheme`
 - [ ] Real URLs
   Replace the `page` state with a router (e.g. React Router) so the back button, refresh and links work.
 - [ ] Don't list a course twice
-  `loadSemester` (`src/components/Calculator.tsx:80`) loads every mandatory course without checking what is already added. A BA3 course picked through BA5's search is listed again when BA3 is added, and its credits count twice. The same happens with BA4 and BA6. Skip the courses already added in the program.
+  `loadSemester` (`src/features/calculator/Calculator.tsx:80`) loads every mandatory course without checking what is already added. A BA3 course picked through BA5's search is listed again when BA3 is added, and its credits count twice. The same happens with BA4 and BA6. Skip the courses already added in the program.
 - [ ] Split `Calculator.tsx`
-  `SemesterCard` and `CourseRow` components; the edit handlers (add semester, set grade, add or remove an elective) as pure functions in `src/lib/` that take and return `SemesterEntry[]`, tested.
+  `SemesterCard` and `CourseRow` components; the edit handlers (add semester, set grade, add or remove an elective) as pure functions in `src/domain/` that take and return `SemesterEntry[]`, tested.
 - [ ] Extract `ScenarioList` from `App.tsx`
 - [ ] Move the program structure into config
   The semester list, the lookback pairs (`ELECTIVE_LOOKBACK_SEMESTER`), the propedeutic semesters and the 60/120 thresholds become program data instead of constants spread over `Calculator.tsx` and `gradeMath.ts`.

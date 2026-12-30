@@ -33,7 +33,7 @@ Prettier reads the paths in an ignore file relative to the file's own folder, so
 
 ## Test coverage
 
-`npm run test:coverage` runs the tests and reports, for each file in `src/lib/`, the share of lines, branches (each side of an `if`) and functions they executed. It is a report, with no minimum: it shows what is untested, not whether the tests are good. CI shows the totals on each run's summary page. The report is written to `coverage/` (gitignored).
+`npm run test:coverage` runs the tests and reports, for each file of pure logic (listed in `vite.config.ts`), the share of lines, branches (each side of an `if`) and functions they executed. It is a report, with no minimum: it shows what is untested, not whether the tests are good. CI shows the totals on each run's summary page. The report is written to `coverage/` (gitignored).
 
 ## commitlint: commit messages
 
@@ -71,7 +71,7 @@ GitHub Actions runs the workflow on GitHub's machines for every push to `main` o
 2. **Commit messages**: commitlint on the commits the push or pull request adds, never the older history.
 3. **Migrations**: `supabase start` runs a local Supabase in Docker, which applies every file in `supabase/migrations/` to an empty database. An SQL error, or a migration that depends on something only the live project has, fails the job.
 
-**Why CI doesn't check `src/services/database.types.ts`.** The first version of the migration job also generated the TypeScript types from the local database and compared them with the committed file. It failed even though the schema matched, because the Supabase CLI in CI and the MCP tool `generate_typescript_types` write the same schema differently (for example quoting, extra schemas, `NonNullable<Json>`). Making them agree would tie the file to one exact CLI version. The schema changes rarely, and regenerating the types is already a step of [changing the schema](../docs/database.md#changing-the-schema), so I dropped the comparison (04.12.2026).
+**Why CI doesn't check `src/persistence/database.types.ts`.** The first version of the migration job also generated the TypeScript types from the local database and compared them with the committed file. It failed even though the schema matched, because the Supabase CLI in CI and the MCP tool `generate_typescript_types` write the same schema differently (for example quoting, extra schemas, `NonNullable<Json>`). Making them agree would tie the file to one exact CLI version. The schema changes rarely, and regenerating the types is already a step of [changing the schema](../docs/database.md#changing-the-schema), so I dropped the comparison (04.12.2026).
 
 A ruleset on `production` makes the three jobs required: a pull request into it can't be merged until they pass (release steps in the [README](../README.md#deployment)). Changes reach `main` through pull requests too, which run the same three jobs. A newer push to the same branch cancels the older run (`concurrency`), and the jobs can only read the repository (`permissions: contents: read`). No job uses a secret or touches the live Supabase project: migrations are still applied to it by hand, as described in [`docs/database.md`](../docs/database.md#changing-the-schema).
 
