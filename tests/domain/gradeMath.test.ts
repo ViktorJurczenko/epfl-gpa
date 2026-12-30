@@ -1,71 +1,74 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import {
   computeAverageForCourses,
   computeBlocAverages,
   computeCycleCredits,
   computeRequirementStatuses,
 } from '../../src/domain/gradeMath';
+import type { BachelorStructure, Program } from '../../src/domain/program';
 import type { CourseWithGrade, SemesterEntry } from '../../src/domain/types';
 import type { BlockRequirementStatus, GroupRequirementStatus } from '../../src/domain/gradeMath';
 
-// A small fake catalog replaces the real 2025-26 one, so these tests pin the
-// rules and keep passing when the catalog data changes. 'Test' has one
-// ordinary block (Analysis 6 + Physics 4 credits), an SHS-style block whose
-// courses validate on their own, and an 8-credit group. 'Empty' has a
-// semester but no blocs and no requirements, like Mathematics today.
-vi.mock('../../src/catalog/BachelorDatabase', () => ({
-  default: {
-    Test: {
-      BA1: [
-        { name: 'Analysis', credits: 6 },
-        { name: 'Physics', credits: 4 },
-      ],
-      BA3: [
-        { name: 'Algorithms', credits: 6 },
-        { name: 'SHS 3', credits: 2 },
-        { name: 'Elective A', credits: 4, optional: true },
-      ],
-      BA4: [
-        { name: 'SHS 4', credits: 2 },
-        { name: 'Elective B', credits: 4, optional: true },
-      ],
-      BA5: [{ name: 'Elective C', credits: 3, optional: true }],
-      // Offered again in BA6, like the electives open in both semesters of a year.
-      BA6: [{ name: 'Elective C', credits: 3, optional: true }],
-    },
-    Empty: { BA1: [{ name: 'Algebra', credits: 6 }] },
-  },
-}));
-vi.mock('../../src/catalog/BlocDatabase', () => ({
-  default: {
-    Test: {
-      'Bloc X': ['Analysis', 'Physics'],
-      'Bloc Y': ['Algorithms', 'Elective C'],
-      'Bloc Z': ['Not added'],
-    },
-    Empty: {},
-  },
-}));
-vi.mock('../../src/catalog/RequirementsDatabase', () => ({
-  default: {
-    Test: [
-      { kind: 'block', name: 'Block P', courses: ['Analysis', 'Physics'] },
-      {
-        kind: 'block',
-        name: 'SHS',
-        courses: ['SHS 3', 'SHS 4'],
-        individualCreditValidation: true,
-      },
-      {
-        kind: 'group',
-        name: 'Group G',
-        courses: ['Elective A', 'Elective B', 'Elective C'],
-        requiredCredits: 8,
-      },
+// A small made-up program, so these tests pin the rules and keep passing when
+// the catalog data changes. TEST has one ordinary block (Analysis 6 + Physics
+// 4 credits), an SHS-style block whose courses validate on their own, and an
+// 8-credit group. EMPTY has a semester but no blocs and no requirements, like
+// Mathematics today.
+const STRUCTURE: BachelorStructure = {
+  semesters: ['BA1', 'BA2', 'BA3', 'BA4', 'BA5', 'BA6'],
+  propedeuticSemesters: ['BA1', 'BA2'],
+  requiredCredits: { propedeutic: 60, bachelorCycle: 120 },
+  electiveLookback: {},
+};
+const TEST: Program = {
+  name: 'Test',
+  structure: STRUCTURE,
+  courses: {
+    BA1: [
+      { name: 'Analysis', credits: 6 },
+      { name: 'Physics', credits: 4 },
     ],
-    Empty: [],
+    BA3: [
+      { name: 'Algorithms', credits: 6 },
+      { name: 'SHS 3', credits: 2 },
+      { name: 'Elective A', credits: 4, optional: true },
+    ],
+    BA4: [
+      { name: 'SHS 4', credits: 2 },
+      { name: 'Elective B', credits: 4, optional: true },
+    ],
+    BA5: [{ name: 'Elective C', credits: 3, optional: true }],
+    // Offered again in BA6, like the electives open in both semesters of a year.
+    BA6: [{ name: 'Elective C', credits: 3, optional: true }],
   },
-}));
+  blocs: {
+    'Bloc X': ['Analysis', 'Physics'],
+    'Bloc Y': ['Algorithms', 'Elective C'],
+    'Bloc Z': ['Not added'],
+  },
+  requirements: [
+    { kind: 'block', name: 'Block P', courses: ['Analysis', 'Physics'] },
+    {
+      kind: 'block',
+      name: 'SHS',
+      courses: ['SHS 3', 'SHS 4'],
+      individualCreditValidation: true,
+    },
+    {
+      kind: 'group',
+      name: 'Group G',
+      courses: ['Elective A', 'Elective B', 'Elective C'],
+      requiredCredits: 8,
+    },
+  ],
+};
+const EMPTY: Program = {
+  name: 'Empty',
+  structure: STRUCTURE,
+  courses: { BA1: [{ name: 'Algebra', credits: 6 }] },
+  blocs: {},
+  requirements: [],
+};
 
 function course(grade: number, credits: number, disabled = false): CourseWithGrade {
   return { name: `Course ${grade}/${credits}`, credits, grade, disabled };
@@ -123,7 +126,7 @@ describe('computeAverageForCourses', () => {
 
 describe('computeCycleCredits', () => {
   it('validates nothing without semesters', () => {
-    expect(computeCycleCredits('Test', [])).toEqual({
+    expect(computeCycleCredits(TEST, [])).toEqual({
       propedeuticEarned: 0,
       bachelorCycleEarned: 0,
     });
@@ -133,27 +136,27 @@ describe('computeCycleCredits', () => {
     // Block P: (3.50 * 6 + 5.00 * 4) / 10 = 41 / 10 = 4.1 >= 4.00, so
     // Analysis counts despite its 3.50: 6 + 4 = 10 propedeutic credits.
     const entries = [semester('BA1', [named('Analysis', 3.5), named('Physics', 5)])];
-    expect(computeCycleCredits('Test', entries).propedeuticEarned).toBe(10);
+    expect(computeCycleCredits(TEST, entries).propedeuticEarned).toBe(10);
   });
 
   it('passes a block whose average is exactly 4.00', () => {
     // (3.50 * 6 + 4.75 * 4) / 10 = (21 + 19) / 10 = 4.00
     const entries = [semester('BA1', [named('Analysis', 3.5), named('Physics', 4.75)])];
-    expect(computeCycleCredits('Test', entries).propedeuticEarned).toBe(10);
+    expect(computeCycleCredits(TEST, entries).propedeuticEarned).toBe(10);
   });
 
   it('validates no course of a block failed on its average', () => {
     // (3.50 * 6 + 4.50 * 4) / 10 = (21 + 18) / 10 = 3.9 < 4.00: Physics'
     // 4.50 does not validate its own 4 credits.
     const entries = [semester('BA1', [named('Analysis', 3.5), named('Physics', 4.5)])];
-    expect(computeCycleCredits('Test', entries).propedeuticEarned).toBe(0);
+    expect(computeCycleCredits(TEST, entries).propedeuticEarned).toBe(0);
   });
 
   it.each([
     ['absent', [named('Physics', 6)]],
     ['disabled', [named('Analysis', 6, true), named('Physics', 6)]],
   ])('validates no credits of a block with a course %s', (_label, courses) => {
-    expect(computeCycleCredits('Test', [semester('BA1', courses)]).propedeuticEarned).toBe(0);
+    expect(computeCycleCredits(TEST, [semester('BA1', courses)]).propedeuticEarned).toBe(0);
   });
 
   it.each([
@@ -161,16 +164,16 @@ describe('computeCycleCredits', () => {
     [3.75, 0],
   ])('validates a course outside every block on its own grade (%d gives %d)', (grade, earned) => {
     const entries = [semester('BA3', [named('Algorithms', grade)])];
-    expect(computeCycleCredits('Test', entries).bachelorCycleEarned).toBe(earned);
+    expect(computeCycleCredits(TEST, entries).bachelorCycleEarned).toBe(earned);
   });
 
   it('counts a course toward the cycle of the semester it sits in', () => {
     // The same 6-credit course in BA2 is propedeutic, in BA3 Bachelor cycle.
-    expect(computeCycleCredits('Test', [semester('BA2', [named('Algorithms', 5)])])).toEqual({
+    expect(computeCycleCredits(TEST, [semester('BA2', [named('Algorithms', 5)])])).toEqual({
       propedeuticEarned: 6,
       bachelorCycleEarned: 0,
     });
-    expect(computeCycleCredits('Test', [semester('BA3', [named('Algorithms', 5)])])).toEqual({
+    expect(computeCycleCredits(TEST, [semester('BA3', [named('Algorithms', 5)])])).toEqual({
       propedeuticEarned: 0,
       bachelorCycleEarned: 6,
     });
@@ -178,7 +181,7 @@ describe('computeCycleCredits', () => {
 
   it('leaves a disabled course out even when its grade passes', () => {
     const entries = [semester('BA3', [named('Algorithms', 6, true)])];
-    expect(computeCycleCredits('Test', entries).bachelorCycleEarned).toBe(0);
+    expect(computeCycleCredits(TEST, entries).bachelorCycleEarned).toBe(0);
   });
 
   it.each([
@@ -189,13 +192,13 @@ describe('computeCycleCredits', () => {
     (grade, earned) => {
       // SHS 4 is not added, so the SHS block is incomplete.
       const entries = [semester('BA3', [named('SHS 3', grade)])];
-      expect(computeCycleCredits('Test', entries).bachelorCycleEarned).toBe(earned);
+      expect(computeCycleCredits(TEST, entries).bachelorCycleEarned).toBe(earned);
     },
   );
 
   it('validates courses individually for a program without requirements', () => {
-    const entries = [semester('BA1', [named('Algebra', 4)], 'Unknown')];
-    expect(computeCycleCredits('Unknown', entries).propedeuticEarned).toBe(6);
+    const entries = [semester('BA1', [named('Algebra', 4)], 'Empty')];
+    expect(computeCycleCredits(EMPTY, entries).propedeuticEarned).toBe(6);
   });
 
   it('sums the credits of every validated course across semesters', () => {
@@ -206,7 +209,7 @@ describe('computeCycleCredits', () => {
       semester('BA3', [named('Algorithms', 4.5), named('SHS 3', 5), named('Elective A', 4)]),
       semester('BA4', [named('Elective B', 3.75)]),
     ];
-    expect(computeCycleCredits('Test', entries)).toEqual({
+    expect(computeCycleCredits(TEST, entries)).toEqual({
       propedeuticEarned: 10,
       bachelorCycleEarned: 12,
     });
@@ -215,7 +218,7 @@ describe('computeCycleCredits', () => {
   it('does not change its input', () => {
     const entries = [semester('BA1', [named('Analysis', 3.5), named('Physics', 5)])];
     const before = structuredClone(entries);
-    computeCycleCredits('Test', entries);
+    computeCycleCredits(TEST, entries);
     expect(entries).toEqual(before);
   });
 });
@@ -229,7 +232,7 @@ describe('computeBlocAverages', () => {
       semester('BA1', [named('Analysis', 5), named('Physics', 4)]),
       semester('BA3', [named('Algorithms', 4.25)]),
     ];
-    expect(computeBlocAverages('Test', entries)).toEqual([
+    expect(computeBlocAverages(TEST, entries)).toEqual([
       { blocName: 'Bloc X', average: 4.6, totalCredits: 10 },
       { blocName: 'Bloc Y', average: 4.25, totalCredits: 6 },
     ]);
@@ -237,7 +240,7 @@ describe('computeBlocAverages', () => {
 
   it('leaves disabled courses out of the average and the credits', () => {
     const entries = [semester('BA1', [named('Analysis', 1, true), named('Physics', 4)])];
-    expect(computeBlocAverages('Test', entries)).toEqual([
+    expect(computeBlocAverages(TEST, entries)).toEqual([
       { blocName: 'Bloc X', average: 4, totalCredits: 4 },
     ]);
   });
@@ -248,14 +251,14 @@ describe('computeBlocAverages', () => {
       semester('BA3', [named('Algorithms', 5)]),
       semester('BA5', [named('Elective C', 4)]),
     ];
-    expect(computeBlocAverages('Test', entries)).toEqual([
+    expect(computeBlocAverages(TEST, entries)).toEqual([
       { blocName: 'Bloc Y', average: 4.667, totalCredits: 9 },
     ]);
   });
 
-  it.each(['Empty', 'Unknown'])('returns no blocs for %s', (program) => {
-    const entries = [semester('BA1', [named('Algebra', 5)], program)];
-    expect(computeBlocAverages(program, entries)).toEqual([]);
+  it('returns no blocs for a program without blocs', () => {
+    const entries = [semester('BA1', [named('Algebra', 5)], 'Empty')];
+    expect(computeBlocAverages(EMPTY, entries)).toEqual([]);
   });
 });
 
@@ -270,7 +273,7 @@ describe('computeRequirementStatuses', () => {
   it('passes a complete block at an average of exactly 4.00', () => {
     // (3.50 * 6 + 4.75 * 4) / 10 = 4.00
     const entries = [semester('BA1', [named('Analysis', 3.5), named('Physics', 4.75)])];
-    expect(block(computeRequirementStatuses('Test', entries), 'Block P')).toEqual({
+    expect(block(computeRequirementStatuses(TEST, entries), 'Block P')).toEqual({
       kind: 'block',
       name: 'Block P',
       passed: true,
@@ -283,7 +286,7 @@ describe('computeRequirementStatuses', () => {
   it('fails a complete block whose average is below 4.00', () => {
     // (3.50 * 6 + 4.50 * 4) / 10 = 3.9
     const entries = [semester('BA1', [named('Analysis', 3.5), named('Physics', 4.5)])];
-    const status = block(computeRequirementStatuses('Test', entries), 'Block P');
+    const status = block(computeRequirementStatuses(TEST, entries), 'Block P');
     expect(status.average).toBe(3.9);
     expect(status.passed).toBe(false);
   });
@@ -291,7 +294,7 @@ describe('computeRequirementStatuses', () => {
   it('fails an incomplete block whatever its average, and names what is missing', () => {
     // Analysis is disabled, so only Physics counts: average 6.00 over 4 credits.
     const entries = [semester('BA1', [named('Analysis', 6, true), named('Physics', 6)])];
-    expect(block(computeRequirementStatuses('Test', entries), 'Block P')).toEqual({
+    expect(block(computeRequirementStatuses(TEST, entries), 'Block P')).toEqual({
       kind: 'block',
       name: 'Block P',
       passed: false,
@@ -302,7 +305,7 @@ describe('computeRequirementStatuses', () => {
   });
 
   it('gives a block with no added course a null average', () => {
-    const status = block(computeRequirementStatuses('Test', []), 'Block P');
+    const status = block(computeRequirementStatuses(TEST, []), 'Block P');
     expect(status.average).toBeNull();
     expect(status.totalCredits).toBe(0);
   });
@@ -310,7 +313,7 @@ describe('computeRequirementStatuses', () => {
   it('still needs every SHS course for the SHS block itself to pass', () => {
     // SHS 3 validates its credits on its own, but the block lacks SHS 4.
     const entries = [semester('BA3', [named('SHS 3', 6)])];
-    const status = block(computeRequirementStatuses('Test', entries), 'SHS');
+    const status = block(computeRequirementStatuses(TEST, entries), 'SHS');
     expect(status.passed).toBe(false);
     expect(status.missingCourses).toEqual(['SHS 4']);
   });
@@ -324,7 +327,7 @@ describe('computeRequirementStatuses', () => {
     ['above', [named('Elective A', 5)], [named('Elective B', 6), named('Elective C', 4)], 11, true],
   ])('passes a group only from its target on (%s)', (_label, ba3, ba4, earned, passed) => {
     const entries = [semester('BA3', ba3), semester('BA4', ba4)];
-    const status = group(computeRequirementStatuses('Test', entries));
+    const status = group(computeRequirementStatuses(TEST, entries));
     expect(status.earnedCredits).toBe(earned);
     expect(status.passed).toBe(passed);
   });
@@ -336,7 +339,7 @@ describe('computeRequirementStatuses', () => {
       semester('BA3', [named('Elective A', 6)]),
       semester('BA4', [named('Elective B', 3.75)]),
     ];
-    const status = group(computeRequirementStatuses('Test', entries));
+    const status = group(computeRequirementStatuses(TEST, entries));
     expect(status.passedCourses).toEqual([{ name: 'Elective A', credits: 4 }]);
     expect(status.earnedCredits).toBe(4);
     expect(status.passed).toBe(false);
@@ -344,9 +347,9 @@ describe('computeRequirementStatuses', () => {
 
   it('marks a group available once a semester offering one of its courses is added', () => {
     // BA1 offers no elective of the group; BA5 offers Elective C, even empty.
-    const withoutPool = computeRequirementStatuses('Test', [semester('BA1', [])]);
+    const withoutPool = computeRequirementStatuses(TEST, [semester('BA1', [])]);
     expect(group(withoutPool).hasAvailableSemester).toBe(false);
-    const withPool = computeRequirementStatuses('Test', [semester('BA1', []), semester('BA5', [])]);
+    const withPool = computeRequirementStatuses(TEST, [semester('BA1', []), semester('BA5', [])]);
     expect(group(withPool).hasAvailableSemester).toBe(true);
   });
 
@@ -355,20 +358,42 @@ describe('computeRequirementStatuses', () => {
     (offered) => {
       // Elective C is offered in BA5 and BA6. Only the last semester of a
       // course used to be remembered, so adding BA5 alone hid the group.
-      const statuses = computeRequirementStatuses('Test', [semester(offered, [])]);
+      const statuses = computeRequirementStatuses(TEST, [semester(offered, [])]);
       expect(group(statuses).hasAvailableSemester).toBe(true);
     },
   );
 
   it('returns the requirements in catalog order', () => {
-    expect(computeRequirementStatuses('Test', []).map((s) => s.name)).toEqual([
+    expect(computeRequirementStatuses(TEST, []).map((s) => s.name)).toEqual([
       'Block P',
       'SHS',
       'Group G',
     ]);
   });
 
-  it.each(['Empty', 'Unknown'])('returns no requirements for %s', (program) => {
-    expect(computeRequirementStatuses(program, [semester('BA1', [], program)])).toEqual([]);
+  it('returns no requirements for a program without requirements', () => {
+    expect(computeRequirementStatuses(EMPTY, [semester('BA1', [], 'Empty')])).toEqual([]);
+  });
+});
+
+describe('entries of another program', () => {
+  // Both programs have an "Analysis". Lookups by name alone would let the
+  // other program's grade complete or replace this one's.
+  const other = semester('BA1', [named('Analysis', 6)], 'Other');
+  const own = semester('BA1', [named('Physics', 5)]);
+
+  it('validates none of their credits', () => {
+    expect(computeCycleCredits(TEST, [own, other]).propedeuticEarned).toBe(0);
+  });
+
+  it('leaves them out of the bloc averages', () => {
+    expect(computeBlocAverages(TEST, [own, other])).toEqual([
+      { blocName: 'Bloc X', average: 5, totalCredits: 4 },
+    ]);
+  });
+
+  it('does not complete a block with their courses', () => {
+    const [blockP] = computeRequirementStatuses(TEST, [own, other]);
+    expect(blockP).toMatchObject({ passed: false, average: 5, missingCourses: ['Analysis'] });
   });
 });

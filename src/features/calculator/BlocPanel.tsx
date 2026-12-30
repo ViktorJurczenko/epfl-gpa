@@ -1,14 +1,14 @@
 import { useMemo } from 'react';
 import { computeBlocAverages, computeRequirementStatuses } from '../../domain/gradeMath';
-import blocDatabase, { formatBlocChip } from '../../catalog/BlocDatabase';
-import requirementsDatabase from '../../catalog/RequirementsDatabase';
+import { formatBlocChip } from '../../catalog/BlocDatabase';
 import { gradeTierBadgeClass } from '../../domain/gradeTier';
 import { CheckIcon } from '../../components/ui/icons/Icons';
 import { useTranslation } from '../../i18n/i18n';
+import type { Program } from '../../domain/program';
 import type { SemesterEntry } from '../../domain/types';
 
 interface BlocPanelProps {
-  bachelor: string;
+  program: Program;
   semesterEntries: SemesterEntry[];
 }
 
@@ -37,12 +37,12 @@ interface DisplayChip {
 // up to a dozen blocs/requirements across a full Bachelor, a card-per-row
 // layout got bulky fast, and a flat, wrapping row of chips reads just as
 // clearly in a fraction of the vertical space.
-function BlocPanel({ bachelor, semesterEntries }: BlocPanelProps) {
+function BlocPanel({ program, semesterEntries }: BlocPanelProps) {
   const { t } = useTranslation();
 
   const chips = useMemo((): DisplayChip[] => {
-    const blocAverages = computeBlocAverages(bachelor, semesterEntries);
-    const requirementStatuses = computeRequirementStatuses(bachelor, semesterEntries);
+    const blocAverages = computeBlocAverages(program, semesterEntries);
+    const requirementStatuses = computeRequirementStatuses(program, semesterEntries);
 
     // A bloc's plain average chip is redundant once a formal requirement
     // covers the exact same set of courses -- matched by comparing course
@@ -51,15 +51,14 @@ function BlocPanel({ bachelor, semesterEntries }: BlocPanelProps) {
     // (Sciences de l'environnement I)" vs BlocDatabase's plain "Block 2"),
     // so a name-based comparison would miss the overlap and show both.
     const requirementCourseSignatures = new Set(
-      (requirementsDatabase[bachelor] ?? []).map((req) => [...req.courses].sort().join('|')),
+      program.requirements.map((req) => [...req.courses].sort().join('|')),
     );
-    const blocsForBachelor = blocDatabase[bachelor] ?? {};
 
     const result: DisplayChip[] = [];
 
     // Blocs with no formal requirement modeled -- unchanged from before.
     for (const bloc of blocAverages) {
-      const blocCourses = blocsForBachelor[bloc.blocName] ?? [];
+      const blocCourses = program.blocs[bloc.blocName] ?? [];
       const signature = [...blocCourses].sort().join('|');
       if (requirementCourseSignatures.has(signature)) continue; // shown via the loop below instead
       result.push({
@@ -107,7 +106,7 @@ function BlocPanel({ bachelor, semesterEntries }: BlocPanelProps) {
     }
 
     return result;
-  }, [bachelor, semesterEntries, t]);
+  }, [program, semesterEntries, t]);
 
   // Don't render anything if there's nothing to show yet.
   if (chips.length === 0) return null;
