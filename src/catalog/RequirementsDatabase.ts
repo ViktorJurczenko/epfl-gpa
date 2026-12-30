@@ -38,38 +38,7 @@
 // has no blocs for them and their rulebooks haven't been read yet, so they
 // have no requirements, not even the propedeutic ones.
 import blocDatabase from './BlocDatabase';
-
-export interface BlockRequirement {
-  kind: 'block';
-  name: string;
-  /** Every one of these must be present (added, non-disabled) and the
-   * credit-weighted average across them must be >= 4.00. */
-  courses: string[];
-  /** When true, this block's formal pass/fail status still requires every
-   * course present + weighted average >= 4.00 (unchanged), but each
-   * course's credits count toward the bachelor-cycle credit total on its
-   * own (grade >= 4.00) as soon as it's added, without waiting for the
-   * rest of the block to be complete. Used for "SHS & MGT transversal":
-   * unlike every other block, it's spread one course per semester across
-   * all four bachelor-cycle semesters (BA3-BA6) and identical for every
-   * program, so gating its credits on full completion would mean a
-   * student's SHS credits never count until their very last semester --
-   * see computeCycleCredits() in gradeMath.ts. */
-  individualCreditValidation?: boolean;
-}
-
-export interface GroupRequirement {
-  kind: 'group';
-  name: string;
-  /** Pool of courses to choose from; only individually-passed (>= 4.00)
-   * courses count, and their credits are summed independently (no
-   * averaging/compensation between them). */
-  courses: string[];
-  /** Total credits of individually-passed courses needed to pass the group. */
-  requiredCredits: number;
-}
-
-export type Requirement = BlockRequirement | GroupRequirement;
+import type { Requirement } from '../domain/program';
 
 // First-year (propedeutic) pass condition, per
 // https://www.epfl.ch/education/studies/en/rules-and-procedures/pass-conditions/propedeutical-pass/:

@@ -1,8 +1,5 @@
 import { gradeTierTextClass } from '../../domain/gradeTier';
-import {
-  PROPEDEUTIC_REQUIRED_CREDITS,
-  BACHELOR_CYCLE_REQUIRED_CREDITS,
-} from '../../domain/gradeMath';
+import type { BachelorStructure } from '../../domain/program';
 import type { CycleCredits } from '../../domain/gradeMath';
 import { useTranslation } from '../../i18n/i18n';
 
@@ -11,6 +8,8 @@ interface SummaryBarProps {
   semesterCount: number;
   /** Credits validated (passed, non-disabled) so far in each cycle. */
   cycleCredits: CycleCredits;
+  /** Credits each cycle needs to be passed. */
+  requiredCredits: BachelorStructure['requiredCredits'];
   /** Overall weighted average, or null if nothing counts toward it yet. */
   average: number | null;
 }
@@ -22,11 +21,11 @@ interface SummaryBarProps {
 // (60 validated in the propedeutic cycle, 120 in the Bachelor cycle)
 // rather than a flat "credits attempted" count -- a flat total didn't say
 // anything about whether the cycle was actually on track to pass.
-function SummaryBar({ semesterCount, cycleCredits, average }: SummaryBarProps) {
+function SummaryBar({ semesterCount, cycleCredits, requiredCredits, average }: SummaryBarProps) {
   const { t } = useTranslation();
   const { propedeuticEarned, bachelorCycleEarned } = cycleCredits;
-  const propedeuticDone = propedeuticEarned >= PROPEDEUTIC_REQUIRED_CREDITS;
-  const bachelorCycleDone = bachelorCycleEarned >= BACHELOR_CYCLE_REQUIRED_CREDITS;
+  const propedeuticDone = propedeuticEarned >= requiredCredits.propedeutic;
+  const bachelorCycleDone = bachelorCycleEarned >= requiredCredits.bachelorCycle;
 
   return (
     <div className="row text-center g-3 mb-4">
@@ -43,7 +42,7 @@ function SummaryBar({ semesterCount, cycleCredits, average }: SummaryBarProps) {
           <div className="card-body py-3">
             <div className="text-muted small">{t('summary.propedeuticCycle')}</div>
             <div className={`fs-3 fw-semibold ${propedeuticDone ? 'text-success' : ''}`}>
-              {propedeuticEarned}/{PROPEDEUTIC_REQUIRED_CREDITS}
+              {propedeuticEarned}/{requiredCredits.propedeutic}
             </div>
           </div>
         </div>
@@ -53,7 +52,7 @@ function SummaryBar({ semesterCount, cycleCredits, average }: SummaryBarProps) {
           <div className="card-body py-3">
             <div className="text-muted small">{t('summary.bachelorCycle')}</div>
             <div className={`fs-3 fw-semibold ${bachelorCycleDone ? 'text-success' : ''}`}>
-              {bachelorCycleEarned}/{BACHELOR_CYCLE_REQUIRED_CREDITS}
+              {bachelorCycleEarned}/{requiredCredits.bachelorCycle}
             </div>
           </div>
         </div>

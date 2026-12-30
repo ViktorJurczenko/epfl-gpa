@@ -32,11 +32,11 @@ Calculator ──edits──► SemesterEntry[]  (React state in App.tsx)
 | `src/features/auth/` | `AuthPage` (sign in / sign up) and `useAuth` (the signed-in user, kept in sync with the Supabase session, and sign-out). |
 | `src/features/settings/` | `SettingsButton` (gear that opens `SettingsModal`: theme and language) and `useTheme` (light/dark, saved in `localStorage`). |
 | `src/features/home/` | `HomePage` (guest or account entry). |
-| `src/domain/` | The rules, with no UI, React state or Supabase call: `gradeMath.ts` (all grade/credit rules), `gradeTier.ts` (grade → colour), `types.ts` (`CourseWithGrade`, `SemesterEntry`). |
+| `src/domain/` | The rules, with no UI, React state or Supabase call: `gradeMath.ts` (all grade/credit rules), `gradeTier.ts` (grade → colour), `program.ts` (what the rules need to know about a program), `types.ts` (`CourseWithGrade`, `SemesterEntry`). |
 | `src/components/ui/` | Generic pieces with no EPFL knowledge: `buttons/` (`Button`, `ToggleCourseButton`), `fields/` (`AutoCompleteField`, a fuzzy search combobox, and `IncrementField`, a grade stepper, 1.00-6.00 by 0.25, click to type), `modals/` (`ConfirmModal`), `icons/` (`Icons`). |
 | `src/lib/` | Generic helpers: `fuzzyMatch.ts`. |
 | `src/i18n/` | `i18n.tsx` (EN/FR dictionary + `useTranslation`). |
-| `src/catalog/` | The EPFL catalog, hand-written from the 2025-26 study plans: `BachelorDatabase.tsx`, `BlocDatabase.ts`, `RequirementsDatabase.ts` (below). |
+| `src/catalog/` | The EPFL catalog, hand-written from the 2025-26 study plans: `BachelorDatabase.tsx`, `BlocDatabase.ts`, `RequirementsDatabase.ts`, joined by `programs.ts` (below). |
 | `src/persistence/` | `supabaseClient.ts` (the single Supabase client, reads `.env.local`), `database.types.ts` (generated from the schema). |
 | `src/styles/` | `global.css` (light/dark variables on `[data-bs-theme]`), `gradeTier.css`. |
 | `supabase/migrations/` | The database schema and security rules as SQL. |
@@ -64,9 +64,14 @@ A `SemesterEntry` is `{bachelor, semester, courses: CourseWithGrade[]}`, and a `
 
 The three files are linked only by exact course names.
 
+- **`bachelorStructure.ts`**: what every program shares, namely the semesters `BA1`-`BA6`, which of them are propedeutic, the credits each cycle needs, and the elective lookback pairs.
+- **`programs.ts`**: `getProgram(name)` joins all of this into one `Program` (`src/domain/program.ts`).
+
+**Why a `Program` object.** The rules in `gradeMath.ts` take it as an argument and never import the catalog. They can be tested with a small made-up program, and a new catalog format changes only `src/catalog/`.
+
 ## The rules, as implemented
 
-All in `src/domain/gradeMath.ts`. A course counts only if it is added and not disabled.
+All in `src/domain/gradeMath.ts`. A course counts only if it is added and not disabled. Credits, bloc averages and requirements look only at the semesters of the given program.
 
 - **Averages** (semester, overall, bloc, scenario): credit-weighted, rounded to 3 decimals, `null` when nothing counts.
 - **Block requirement**: passed when every course of the block is present and the block's weighted average is >= 4.00. Compensation applies: a passed block validates all of its credits, including courses below 4.00. An unpassed or incomplete block validates none of them.
@@ -74,7 +79,7 @@ All in `src/domain/gradeMath.ts`. A course counts only if it is added and not di
 - **SHS & MGT transversal** is a block with `individualCreditValidation`: its pass status follows the block rule, but each SHS course's credits count on their own as soon as it is >= 4.00, because it is spread one course per semester over BA3-BA6.
 - **Propedeutic requirements** (Bloc 1, Bloc 2) are generated from `BlocDatabase.ts`'s `Propedeutics Block 1/2` for each program that has requirements modeled.
 - **Cycle credits**: credits validated in BA1-BA2 count toward 60 (propedeutic), BA3-BA6 toward 120 (Bachelor cycle). A course outside every block validates its own credits at >= 4.00.
-- **Elective lookback**: a BA5 card's search also offers every BA3 course, and BA6 every BA4 course (`ELECTIVE_LOOKBACK_SEMESTER` in `Calculator.tsx`), since those semesters run in the same season. A course already added anywhere in the program isn't offered again.
+- **Elective lookback**: a BA5 card's search also offers every BA3 course, and BA6 every BA4 course (`electiveLookback` in `src/catalog/bachelorStructure.ts`), since those semesters run in the same season. A course already added anywhere in the program isn't offered again.
 
 Sources: EPFL's [Bachelor cycle requirements](https://www.epfl.ch/education/studies/en/rules-and-procedures/pass-conditions/requirements-passing-bachelor-cycle/), [propedeutic pass](https://www.epfl.ch/education/studies/en/rules-and-procedures/pass-conditions/propedeutical-pass/), and each section's rulebook linked from the [study plans page](https://www.epfl.ch/education/studies/en/rules-and-procedures/study_plans/).
 
@@ -84,7 +89,7 @@ Guests: nothing is saved (only the theme and language, in `localStorage`). Signe
 
 ## Tests
 
-Unit tests use Vitest, which reuses `vite.config.ts`, so tests import the code exactly as the app does. Tests live in `tests/`, which mirrors `src/` (`tests/domain/gradeMath.test.ts` tests `src/domain/gradeMath.ts`) and is type-checked by `npm run build` through `tsconfig.app.json`. Each test file imports `describe`, `it` and `expect` from `vitest` explicitly. Tests cover the pure logic in `src/domain/`, `src/lib/` and `src/features/scenarios/scenarios.ts` through its exported functions, with expected values computed by hand in a comment. `tests/domain/gradeMath.test.ts` replaces the catalog with a small fake program (`vi.mock`), so the rules are tested apart from the 2025-26 data. `tests/catalog/catalog.test.ts` checks the real catalog: every bloc and requirement course exists in its program, a course has one credit value, requirement names are unique per program, and each modeled block adds up to the credit total its rulebook states. `npm test` runs them once; `npx vitest` re-runs them on every save.
+Unit tests use Vitest, which reuses `vite.config.ts`, so tests import the code exactly as the app does. Tests live in `tests/`, which mirrors `src/` (`tests/domain/gradeMath.test.ts` tests `src/domain/gradeMath.ts`) and is type-checked by `npm run build` through `tsconfig.app.json`. Each test file imports `describe`, `it` and `expect` from `vitest` explicitly. Tests cover the pure logic in `src/domain/`, `src/lib/` and `src/features/scenarios/scenarios.ts` through its exported functions, with expected values computed by hand in a comment. `tests/domain/gradeMath.test.ts` uses a small made-up program, so the rules are tested apart from the 2025-26 data. `tests/catalog/catalog.test.ts` checks the real catalog: every bloc and requirement course exists in its program, a course has one credit value, requirement names are unique per program, and each modeled block adds up to the credit total its rulebook states. `npm test` runs them once; `npx vitest` re-runs them on every save.
 
 ## Translations
 
@@ -94,7 +99,7 @@ Unit tests use Vitest, which reuses `vite.config.ts`, so tests import the code e
 
 These are the places that make the app rigid today. Each is a step under "Modularisation" or "Catalog as data" in `.claude/PLAN.md`.
 - The catalog is TypeScript code pinned to one academic year (2025-26), so a new year means editing code.
-- Semesters `BA1`-`BA6` (`Calculator.tsx`), the lookback pairs (`Calculator.tsx`), the propedeutic semesters and the 60/120 thresholds (`gradeMath.ts`).
+- The semesters, the lookback pairs and the 60/120 thresholds are one constant shared by every program (`src/catalog/bachelorStructure.ts`).
 - Course identity is the display name, in the catalog and in saved user data.
 - `App.tsx` combines navigation, persistence and rendering; navigation has no URLs.
 - New courses default to grade 4.00, which counts as passed.

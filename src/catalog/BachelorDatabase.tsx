@@ -1,12 +1,4 @@
-// Define the structure for a course
-export interface Course {
-  name: string;
-  credits: number;
-  // Courses that EPFL marks as elective/optional (e.g. "Group options",
-  // "Specializations", or blocks that structurally offer far more courses
-  // than fit the semester's credit budget) default to disabled in the UI.
-  optional?: boolean;
-}
+import type { Course } from '../domain/program';
 
 // Define the structure for a semester (BA1, BA2, etc.)
 export interface Semester {

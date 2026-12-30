@@ -1,7 +1,20 @@
 import type { CourseWithGrade, SemesterEntry } from './types';
-import blocDatabase from '../catalog/BlocDatabase';
-import requirementsDatabase from '../catalog/RequirementsDatabase';
-import bachelorDatabase from '../catalog/BachelorDatabase';
+import type { Program } from './program';
+
+/** The entries of this program only, so that two programs sharing a course name never mix. */
+function entriesOf(program: Program, entries: SemesterEntry[]): SemesterEntry[] {
+  return entries.filter((entry) => entry.bachelor === program.name);
+}
+
+/** The enabled courses of these entries, by name. */
+function enabledCoursesByName(entries: SemesterEntry[]): Map<string, CourseWithGrade> {
+  return new Map(
+    entries
+      .flatMap((entry) => entry.courses)
+      .filter((course) => !course.disabled)
+      .map((course) => [course.name, course]),
+  );
+}
 
 // Shared weighted-average math, used for a single semester's courses, the
 // overall average in the main calculator, and each saved scenario's GPA
@@ -52,11 +65,6 @@ export function computeAverageForCourses(courses: CourseWithGrade[]): number | n
 // while the block as a whole remains incomplete or unpassed. The block's
 // own formal pass/fail status (shown as its checkmark/average elsewhere)
 // still requires full completion + weighted average >= 4.00, unchanged.
-const PROPEDEUTIC_SEMESTERS = new Set(['BA1', 'BA2']);
-
-export const PROPEDEUTIC_REQUIRED_CREDITS = 60;
-export const BACHELOR_CYCLE_REQUIRED_CREDITS = 120;
-
 export interface CycleCredits {
   propedeuticEarned: number;
   bachelorCycleEarned: number;
@@ -72,20 +80,12 @@ interface BlockCourseSets {
   passedBlockCourses: Set<string>;
 }
 
-function blockCourseSets(bachelor: string, entries: SemesterEntry[]): BlockCourseSets {
-  const requirements = requirementsDatabase[bachelor];
+function blockCourseSets(program: Program, entries: SemesterEntry[]): BlockCourseSets {
   const allBlockCourses = new Set<string>();
   const passedBlockCourses = new Set<string>();
-  if (!requirements) return { allBlockCourses, passedBlockCourses };
+  const byName = enabledCoursesByName(entries);
 
-  const byName = new Map(
-    entries
-      .flatMap((e) => e.courses)
-      .filter((c) => !c.disabled)
-      .map((c) => [c.name, c]),
-  );
-
-  for (const req of requirements) {
+  for (const req of program.requirements) {
     if (req.kind !== 'block') continue;
     req.courses.forEach((name) => allBlockCourses.add(name));
 
@@ -120,13 +120,15 @@ function blockCourseSets(bachelor: string, entries: SemesterEntry[]): BlockCours
   return { allBlockCourses, passedBlockCourses };
 }
 
-export function computeCycleCredits(bachelor: string, entries: SemesterEntry[]): CycleCredits {
-  const { allBlockCourses, passedBlockCourses } = blockCourseSets(bachelor, entries);
+/** Credits validated so far in each cycle, by the rules above. */
+export function computeCycleCredits(program: Program, entries: SemesterEntry[]): CycleCredits {
+  const programEntries = entriesOf(program, entries);
+  const { allBlockCourses, passedBlockCourses } = blockCourseSets(program, programEntries);
   let propedeuticEarned = 0;
   let bachelorCycleEarned = 0;
 
-  for (const entry of entries) {
-    const isPropedeutic = PROPEDEUTIC_SEMESTERS.has(entry.semester);
+  for (const entry of programEntries) {
+    const isPropedeutic = program.structure.propedeuticSemesters.includes(entry.semester);
     for (const course of entry.courses) {
       if (course.disabled) continue;
       const validated = allBlockCourses.has(course.name)
@@ -149,20 +151,17 @@ export interface BlocAverage {
 }
 
 /**
- * Compute weighted averages for every bloc of the given bachelor program
+ * Compute weighted averages for every bloc of the given program
  * that has at least one course present in the semester entries.
- * Disabled courses are excluded. Returns blocs in BlocDatabase insertion order.
+ * Disabled courses are excluded. Returns blocs in catalog order.
  */
-export function computeBlocAverages(bachelor: string, entries: SemesterEntry[]): BlocAverage[] {
-  const blocs = blocDatabase[bachelor];
-  if (!blocs || Object.keys(blocs).length === 0) return [];
-
+export function computeBlocAverages(program: Program, entries: SemesterEntry[]): BlocAverage[] {
   // Flatten all courses across all semesters once.
-  const allCourses = entries.flatMap((e) => e.courses);
+  const allCourses = entriesOf(program, entries).flatMap((e) => e.courses);
 
   const result: BlocAverage[] = [];
 
-  for (const [blocName, courseNames] of Object.entries(blocs)) {
+  for (const [blocName, courseNames] of Object.entries(program.blocs)) {
     // Enabled courses in this bloc that the user has added.
     const activeCourses = allCourses.filter((c) => !c.disabled && courseNames.includes(c.name));
 
@@ -225,7 +224,7 @@ export type RequirementStatus = BlockRequirementStatus | GroupRequirementStatus;
 
 /**
  * Compute pass/fail status for every formal requirement defined for the
- * given bachelor program (see RequirementsDatabase.ts). Returns an empty
+ * given program (see RequirementsDatabase.ts). Returns an empty
  * array for programs that don't have any requirements modeled yet.
  *
  * A course counts toward a requirement only if it has been added to the
@@ -234,41 +233,29 @@ export type RequirementStatus = BlockRequirementStatus | GroupRequirementStatus;
  * averages elsewhere in the app.
  */
 export function computeRequirementStatuses(
-  bachelor: string,
+  program: Program,
   entries: SemesterEntry[],
 ): RequirementStatus[] {
-  const requirements = requirementsDatabase[bachelor];
-  if (!requirements || requirements.length === 0) return [];
+  const programEntries = entriesOf(program, entries);
+  const byName = enabledCoursesByName(programEntries);
 
-  // Map by name for quick lookup. If the same course name were ever added
-  // twice (it shouldn't be, within one bachelor's semesters), the last one
-  // wins -- acceptable here since this is a lookup by name, not a list.
-  const byName = new Map(
-    entries
-      .flatMap((e) => e.courses)
-      .filter((c) => !c.disabled)
-      .map((c) => [c.name, c]),
-  );
-
-  // Which semester (BA1-BA6) each course of this bachelor is offered in --
+  // Which semester (BA1-BA6) each course of this program is offered in --
   // covers mandatory and elective courses alike. Used below to tell whether
   // a group's elective pool is "available" yet, without requiring the user
   // to have already picked one of its courses.
   // A course can be offered in several semesters (an elective open in BA5
   // and BA6), so keep every one, not just the last.
   const semestersOfCourse = new Map<string, Set<string>>();
-  for (const [semester, courses] of Object.entries(bachelorDatabase[bachelor] ?? {})) {
+  for (const [semester, courses] of Object.entries(program.courses)) {
     for (const course of courses) {
       const semesters = semestersOfCourse.get(course.name) ?? new Set<string>();
       semesters.add(semester);
       semestersOfCourse.set(course.name, semesters);
     }
   }
-  const addedSemesters = new Set(
-    entries.filter((e) => e.bachelor === bachelor).map((e) => e.semester),
-  );
+  const addedSemesters = new Set(programEntries.map((e) => e.semester));
 
-  return requirements.map((req): RequirementStatus => {
+  return program.requirements.map((req): RequirementStatus => {
     if (req.kind === 'block') {
       const missingCourses = req.courses.filter((name) => !byName.has(name));
 
