@@ -36,7 +36,7 @@ export const fr: Record<keyof typeof en, string> = {
   'auth.hasAccount': 'Vous avez déjà un compte ?',
   'auth.createOne': 'En créer un',
   'auth.signInLink': 'Se connecter',
-  'auth.invalidEmail': 'Veuillez saisir une adresse e-mail EPFL valide (nom.prenom@epfl.ch).',
+  'auth.invalidEmail': 'Veuillez saisir une adresse e-mail EPFL valide (prenom.nom@epfl.ch).',
   'auth.passwordTooShort': 'Le mot de passe doit contenir au moins 8 caractères.',
 
   // -- Calculator --
