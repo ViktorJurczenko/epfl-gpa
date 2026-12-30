@@ -48,8 +48,8 @@ Across workstreams, in the order to do them. The reasons: tests before any refac
   The sync effect in `src/App.tsx` also runs when `dataLoaded` turns true, so every sign-in deletes and re-inserts all of the user's rows without any edit. Each one is a needless chance to lose data, since the save is not atomic. A load still in flight at sign-out can also put the previous user's data back on screen.
 - [ ] Enforce `@epfl.ch` on the server
   The restriction was only a check in the browser. The migration `restrict_signup_to_epfl` adds the Auth hook function that refuses other domains. Left to do: apply it to the live project, then switch the hook on in the dashboard (Authentication > Hooks).
-- [ ] Accept every real EPFL address in the form
-  `EPFL_EMAIL_RE` (`src/pages/AuthPage.tsx:11`) rejects digits and more than one dot before the `@` (e.g. `jean.de.la.fontaine@epfl.ch`), so some students can't sign up.
+- [ ] Accept more address formats in the form
+  `EPFL_EMAIL_RE` (`src/pages/AuthPage.tsx:11`) rejects digits and more than one dot before the `@` (e.g. `jean.de.la.fontaine@epfl.ch`), so a student with such an address couldn't sign up. Whether EPFL gives out such addresses isn't confirmed: accepting them costs nothing, refusing a real one locks a student out.
 - [x] Check leaked-password protection: it needs Supabase's Pro plan, so it stays off (docs read on 30.12.2026)
 - [x] Decide the stored-data design with the user
 - [ ] Create the new tables
