@@ -34,7 +34,7 @@ Layout: `src/app/` (`App` and the entry point), `src/features/` (one folder per 
 
 ## Conventions
 
-- Every UI string goes through `t()` from `src/i18n/i18n.tsx`, with both `en` and `fr` keys. Catalog data (program, course, bloc names) is not translated.
+- Every UI string goes through `t()` from `src/i18n/i18n.tsx`, with a key in both `src/i18n/en.ts` and `src/i18n/fr.ts`. Catalog data (program, course, bloc names) is not translated.
 - State updates are immutable: map/filter to new arrays and objects, never mutate entries in place (saved scenarios share array references with the main state).
 - Grade and credit rules are pure functions in `src/domain/`, not inside components.
 - Catalog courses are identified by their exact display name across `BachelorDatabase.tsx`, `BlocDatabase.ts` and `RequirementsDatabase.ts`; a rename must be made in all three.

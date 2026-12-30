@@ -1,6 +1,6 @@
 # Glossary
 
-The terms of the app and of EPFL's rules, so every doc, comment and UI string says the same thing the same way. Code names are the ones in `src/`, the French words are the ones in `src/i18n/i18n.tsx`. Add a row the first time a doc introduces a term.
+The terms of the app and of EPFL's rules, so every doc, comment and UI string says the same thing the same way. Code names are the ones in `src/`, the French words are the ones in `src/i18n/fr.ts`. Add a row the first time a doc introduces a term.
 
 ## The study plan
 

@@ -95,8 +95,7 @@ src/
 - [ ] Extract `ScenarioList` from `App.tsx`
 - [x] Move the program structure into config
 - [x] Pass the program rules into `gradeMath.ts`
-- [ ] Split the translations from the provider
-  `i18n.tsx` holds both dictionaries and the React provider: `en.ts`, `fr.ts` and the provider, keeping the key type from `en`.
+- [x] Split the translations from the provider
 - [ ] Separate logic from the screen in `AuthPage.tsx`
   The email validation becomes a tested pure function and the Supabase auth calls move to the auth feature, leaving the page with the form.
 

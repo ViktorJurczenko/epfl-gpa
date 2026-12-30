@@ -53,7 +53,7 @@ References, read when needed:
    | grade or credit rule | the line in `src/domain/gradeMath.ts` that implements it, and EPFL's source linked in `docs/architecture.md` |
    | catalog fact (a program, a course's credits, a bloc) | `src/catalog/`, by exact name |
    | table, column, policy | the files in `supabase/migrations/`. For the live state (row counts, advisors), a read-only Supabase MCP query, with its date |
-   | UI text | the `en` and `fr` keys in `src/i18n/i18n.tsx` |
+   | UI text | the keys in `src/i18n/en.ts` and `src/i18n/fr.ts` |
    | tool setting | `package.json`, `tooling/`, `vite.config.ts`, `eslint.config.js`, `.github/workflows/ci.yml` |
 
    Anything you cannot confirm goes to the user as an open question.
