@@ -19,6 +19,7 @@ import {
   computeRequirementStatuses,
 } from '../domain/gradeMath';
 import { formatBlocChip } from '../catalog/BlocDatabase';
+import { getProgram } from '../catalog/programs';
 import { createScenario, nextDefaultScenarioName } from '../features/scenarios/scenarios';
 import type { Scenario } from '../features/scenarios/scenarios';
 import type { SemesterEntry, CourseWithGrade } from '../domain/types';
@@ -592,12 +593,10 @@ function AppContent() {
                   const average = computeAverageForCourses(
                     scenario.semesterEntries.flatMap((e) => e.courses),
                   );
-                  const blocAverages = computeBlocAverages(
-                    scenario.bachelor,
-                    scenario.semesterEntries,
-                  );
+                  const program = getProgram(scenario.bachelor);
+                  const blocAverages = computeBlocAverages(program, scenario.semesterEntries);
                   const requirementStatuses = computeRequirementStatuses(
-                    scenario.bachelor,
+                    program,
                     scenario.semesterEntries,
                   );
                   const passedRequirements = requirementStatuses.filter((r) => r.passed).length;
