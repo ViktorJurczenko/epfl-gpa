@@ -16,7 +16,10 @@ export interface SavedPlan {
 /** No method throws, rejects or changes its input: every failure is `ok: false`. */
 export interface PlanRepository {
   load(): Promise<Result<SavedPlan>>;
-  /** Replaces the whole main calculation, so an empty list erases it. */
+  /**
+   * Replaces the whole main calculation, so an empty list erases it. Wait for
+   * one save to finish before starting the next: two at once can mix their rows.
+   */
   saveMain(entries: SemesterEntry[]): Promise<Result<void>>;
   /** Creates the scenario, or overwrites the saved one with the same id. */
   saveScenario(scenario: Scenario): Promise<Result<void>>;

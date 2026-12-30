@@ -32,6 +32,7 @@ function fakeClient(store: Store, failures: Failures = {}): SupabaseClient<Datab
   function query(table: TableName, operation: Operation, run: (matches: Row[]) => Row[] | null) {
     const filters: ((row: Row) => boolean)[] = [];
     let orderColumn: string | null = null;
+    let direction = 1;
 
     async function execute() {
       const failure = failures[`${table}.${operation}`];
@@ -41,7 +42,9 @@ function fakeClient(store: Store, failures: Failures = {}): SupabaseClient<Datab
       }
       const matches = tables[table].filter((row) => filters.every((matchesRow) => matchesRow(row)));
       const column = orderColumn;
-      if (column) matches.sort((a, b) => String(a[column]).localeCompare(String(b[column])));
+      if (column) {
+        matches.sort((a, b) => direction * String(a[column]).localeCompare(String(b[column])));
+      }
       return { data: structuredClone(run(matches)), error: null };
     }
 
@@ -50,8 +53,9 @@ function fakeClient(store: Store, failures: Failures = {}): SupabaseClient<Datab
         filters.push((row) => row[column] === value);
         return builder;
       },
-      order(column: string) {
+      order(column: string, { ascending = true } = {}) {
         orderColumn = column;
+        direction = ascending ? 1 : -1;
         return builder;
       },
       then(...handlers: Parameters<ReturnType<typeof execute>['then']>) {
