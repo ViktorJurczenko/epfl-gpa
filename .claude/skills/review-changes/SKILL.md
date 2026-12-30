@@ -47,13 +47,13 @@ Read every changed file in full before starting. Points 1 to 4 are the bug hunt,
    - Every Supabase call checks `error`, and a failure is shown, never reported as saved.
    - Nothing deletes before a write has succeeded, and a sync can't wipe rows when the state is empty because it hasn't loaded yet.
    - A schema change is a new file in `supabase/migrations/`, never an edit of an applied one. A new table has RLS enabled and one policy per operation, with `(select auth.uid()) = user_id` in `using` and in `with check` on insert and update.
-   - `src/services/database.types.ts` was regenerated in the same change, and code uses its types rather than hand-written row shapes.
+   - `src/persistence/database.types.ts` was regenerated in the same change, and code uses its types rather than hand-written row shapes.
    - Run the read-only `get_advisors` (security and performance) after a schema change, if the project is up. If it is paused, mark this part CANNOT VERIFY.
    - No secret in a tracked file. The anon key is public by design, but a service-role key, a password or `.env.local` must never be committed or reach the browser.
 
 5. **Security in the browser.** No `dangerouslySetInnerHTML` with user or stored data. Input from the user (a scenario name, a typed grade) is validated before it is stored. A check that only the browser does (the `@epfl.ch` regex) is not security, since anyone can call the API directly: flag a change that relies on one.
 
-6. **Translations.** Every new or changed UI string goes through `t()` from `src/lib/i18n.tsx`, with both an `en` and an `fr` key, and the French is real French, not a copy of the English. Catalog names (programs, courses, blocs) are not translated.
+6. **Translations.** Every new or changed UI string goes through `t()` from `src/i18n/i18n.tsx`, with both an `en` and an `fr` key, and the French is real French, not a copy of the English. Catalog names (programs, courses, blocs) are not translated.
 
 7. **Self-explanatory names.** A reader shouldn't need to open the surrounding function to guess what a name holds. Flag opaque ones (`tmp`, `data2`, `res`, single letters outside a short callback), and a new name that contradicts the terms in `.claude/skills/write-docs/references/glossary.md` (a "block" for an informational bloc, a "bachelor" for a program).
 
@@ -61,11 +61,11 @@ Read every changed file in full before starting. Points 1 to 4 are the bug hunt,
 
 9. **Documentation present and useful.** New or changed modules and exported functions follow `.claude/skills/write-docs/guides/code-docs.md`: a module header, and a doc comment on each exported function that says what a caller could get wrong (`null` returns, units, what counts, whether the input is changed). Comments explain why, not what, and don't narrate history.
 
-10. **No code smells.** Grade or credit logic inside a component instead of a pure function in `src/lib/` (CLAUDE.md's conventions). Duplicated logic that should be a shared helper, weighed against overengineering (three similar simple lines beat a premature abstraction). Also: needless nesting, unexplained magic numbers (4, 60, 120 belong in named constants), a silent `catch {}`, dead code, `console.log` left in, a component or function doing several separable things.
+10. **No code smells.** Grade or credit logic inside a component instead of a pure function in `src/domain/` (CLAUDE.md's conventions). Duplicated logic that should be a shared helper, weighed against overengineering (three similar simple lines beat a premature abstraction). Also: needless nesting, unexplained magic numbers (4, 60, 120 belong in named constants), a silent `catch {}`, dead code, `console.log` left in, a component or function doing several separable things.
 
-11. **Tests actually test something, and pass.** New logic in `src/lib/` has tests (the done bar). Tests assert real values, with the arithmetic of each expected number in a comment, not a count, a non-null check or "no exception". Ids and time are stubbed or checked by format. Ask of each test "what breaks if it is deleted?", and try one mental mutation of the code (`>=` to `>`, drop the `disabled` check) to see whether a test would catch it. No new test duplicates an existing one. Test files sit where `write-tests` (section 4) says. The full bar is `.claude/skills/write-tests/SKILL.md`.
+11. **Tests actually test something, and pass.** New pure logic (`src/domain/`, `src/lib/`) has tests (the done bar). Tests assert real values, with the arithmetic of each expected number in a comment, not a count, a non-null check or "no exception". Ids and time are stubbed or checked by format. Ask of each test "what breaks if it is deleted?", and try one mental mutation of the code (`>=` to `>`, drop the `disabled` check) to see whether a test would catch it. No new test duplicates an existing one. Test files sit where `write-tests` (section 4) says. The full bar is `.claude/skills/write-tests/SKILL.md`.
 
-12. **Error handling and edge cases.** New code handles its failure modes explicitly: a clear error state in the UI, a thrown error with a message in `src/lib/` or `src/data/` (as `c()` does for a course without credits), never a silent fallback to a plausible-looking value. The edge cases that matter for the change (no semesters, every course disabled, a grade of exactly 4.00, a program without requirements) are exercised by a test, not only handled in the code.
+12. **Error handling and edge cases.** New code handles its failure modes explicitly: a clear error state in the UI, a thrown error with a message in `src/domain/` or `src/catalog/` (as `c()` does for a course without credits), never a silent fallback to a plausible-looking value. The edge cases that matter for the change (no semesters, every course disabled, a grade of exactly 4.00, a program without requirements) are exercised by a test, not only handled in the code.
 
 13. **Diff is bounded.** A single-purpose change doesn't touch unrelated files. Formatting churn outside the changed lines, or a diff spanning unrelated areas, is flagged with a recommendation to split it.
 

@@ -30,7 +30,7 @@ npm run build    # type-check and production build
 npm run lint     # ESLint
 npm test         # unit tests (Vitest)
 npm run format   # format the code with Prettier (format:check only checks)
-npm run test:coverage  # unit tests, with the share of src/lib/ they cover
+npm run test:coverage  # unit tests, with the share of the tested logic they cover
 ```
 
 `npm install` also turns on two Git hooks: before each commit, ESLint and Prettier run on the staged files, and commitlint checks the message. Every tool, its settings and why it is set up that way are explained in [`tooling/README.md`](tooling/README.md).

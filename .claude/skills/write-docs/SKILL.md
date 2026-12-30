@@ -50,10 +50,10 @@ References, read when needed:
    |---|---|
    | function, type, constant name | read the definition |
    | npm command | the `scripts` block of `package.json`, then run the cheap ones |
-   | grade or credit rule | the line in `src/lib/gradeMath.ts` that implements it, and EPFL's source linked in `docs/architecture.md` |
-   | catalog fact (a program, a course's credits, a bloc) | `src/data/`, by exact name |
+   | grade or credit rule | the line in `src/domain/gradeMath.ts` that implements it, and EPFL's source linked in `docs/architecture.md` |
+   | catalog fact (a program, a course's credits, a bloc) | `src/catalog/`, by exact name |
    | table, column, policy | the files in `supabase/migrations/`. For the live state (row counts, advisors), a read-only Supabase MCP query, with its date |
-   | UI text | the `en` and `fr` keys in `src/lib/i18n.tsx` |
+   | UI text | the `en` and `fr` keys in `src/i18n/i18n.tsx` |
    | tool setting | `package.json`, `tooling/`, `vite.config.ts`, `eslint.config.js`, `.github/workflows/ci.yml` |
 
    Anything you cannot confirm goes to the user as an open question.

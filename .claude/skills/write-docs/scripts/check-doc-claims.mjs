@@ -14,7 +14,7 @@
 // - Tokens that aren't names are skipped: anything with a space or an operator (commands,
 //   formulas, SQL), quoted literals ('BA1'), commit hashes, dotfiles, template placeholders such
 //   as docs/<topic>.md, and URLs.
-// - Relative Markdown links, [label](../src/lib/gradeMath.ts#L10-L20), must point to an existing
+// - Relative Markdown links, [label](../src/domain/gradeMath.ts#L10-L20), must point to an existing
 //   file, resolved from the doc's own folder. A #Lx or #Lx-Ly anchor must be a line range inside
 //   that file. Any other anchor on a Markdown file (#changing-the-schema), and in-page anchors,
 //   must match one of its headings, slugged as GitHub does. URLs are not checked.

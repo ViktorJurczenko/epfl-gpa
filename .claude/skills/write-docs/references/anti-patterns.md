@@ -4,7 +4,7 @@ Common accuracy failures, the ones that make a doc wrong rather than less pleasa
 
 | Anti-pattern | Example | Instead |
 |---|---|---|
-| A rule stated from memory | "a course validates its credits at 4.00" for a course inside an incomplete block | Read `src/lib/gradeMath.ts` and `docs/architecture.md`. A block course validates only when its block passes |
+| A rule stated from memory | "a course validates its credits at 4.00" for a course inside an incomplete block | Read `src/domain/gradeMath.ts` and `docs/architecture.md`. A block course validates only when its block passes |
 | A live number without a date | "the database has 10 rows" | "10 `semester_entries` rows on 05.11.2026", or a description |
 | A hard-coded count that goes stale | "12 tests pass", "App.tsx is 536 lines" | A description, or the count with its date in a log |
 | A command that doesn't exist | `npm run test:watch` | The scripts in `package.json`. `npx vitest` for watch mode |
