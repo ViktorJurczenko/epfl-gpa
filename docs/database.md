@@ -70,7 +70,7 @@ So a signed-in user can only ever see and change their own rows, even if they cr
 
 Also in the database, but not in our migrations: a function `public.rls_auto_enable()` and an event trigger `ensure_rls` that turn RLS on automatically for any new table created in `public`. Our migrations didn't create them, so they most likely come from Supabase's project setup (not confirmed). They are a safety net: a forgotten `enable row level security` can't leave a new table open. The function is `SECURITY DEFINER` (it runs with its owner's rights), and by default every role could execute it, so the REST API exposed it as `/rest/v1/rpc/rls_auto_enable`. Since migration `20261204004708` only its owner `postgres` may execute it; the event trigger still runs it, because Postgres doesn't check that right for event triggers.
 
-**Sign-up restriction.** The app only accepts `name.surname@epfl.ch` addresses, but that check is in the browser (`EPFL_EMAIL_RE` in `src/features/auth/AuthPage.tsx`). Nothing in the database restricts sign-ups: there is no trigger on `auth.users`. Whether an Auth hook or another dashboard setting enforces it could not be checked from here (Authentication settings in the dashboard). Users must confirm their email before signing in.
+**Sign-up restriction.** The app only accepts `name.surname@epfl.ch` addresses, but that check is in the browser (`EPFL_EMAIL_RE` in `src/pages/AuthPage.tsx`). Nothing in the database restricts sign-ups: there is no trigger on `auth.users`. Whether an Auth hook or another dashboard setting enforces it could not be checked from here (Authentication settings in the dashboard). Users must confirm their email before signing in.
 
 ## How the app uses it
 

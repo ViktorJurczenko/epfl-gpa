@@ -43,7 +43,7 @@ Across workstreams, in the order to do them. The reasons: tests before any refac
 - [x] Stop a failed load from wiping saved semesters
 - [x] Don't save data that was just loaded
 - [ ] Enforce `@epfl.ch` on the server
-  The restriction is only the browser regex `EPFL_EMAIL_RE` (`src/features/auth/AuthPage.tsx:11`); nothing in the database checks it, so anyone can sign up through the API with any email. First check the dashboard's Authentication settings for an existing hook. If there is none, add a "before user created" Auth hook (or a trigger on `auth.users`) that rejects other domains. At the same time, check the regex against real EPFL address formats: it rejects digits and more than one dot in the local part (e.g. `jean.de.la.fontaine@epfl.ch`).
+  The restriction is only the browser regex `EPFL_EMAIL_RE` (`src/pages/AuthPage.tsx:11`); nothing in the database checks it, so anyone can sign up through the API with any email. First check the dashboard's Authentication settings for an existing hook. If there is none, add a "before user created" Auth hook (or a trigger on `auth.users`) that rejects other domains. At the same time, check the regex against real EPFL address formats: it rejects digits and more than one dot in the local part (e.g. `jean.de.la.fontaine@epfl.ch`).
 - [x] Check leaked-password protection: it needs Supabase's Pro plan, so it stays off (docs read on 30.12.2026)
 - [x] Decide the stored-data design with the user
 - [ ] Create the new tables
