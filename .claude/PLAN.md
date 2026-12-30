@@ -97,6 +97,10 @@ src/
 - [x] Pass the program rules into `gradeMath.ts`
 - [x] Split the translations from the provider
 - [x] Separate logic from the screen in `AuthPage.tsx`
+- [ ] Save an edit made just before signing out
+  The sync waits 1.5 s after an edit. Signing out within that time cancels it, and the edit is lost without a message. Fix it with the `usePlans` hook.
+- [ ] Fill in texts whose value contains `$`
+  `t()` in `src/i18n/i18n.tsx` passes the value to `String.replace`, which gives `$&` and `$$` a special meaning, so a scenario name containing them is shown wrong. Pass a function instead, with a test.
 
 ## Backlog
 
