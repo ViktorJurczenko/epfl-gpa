@@ -52,7 +52,7 @@ Every push to `main` or `production` and every pull request runs [`.github/workf
 
 ## Deployment
 
-Vercel builds and serves the `production` branch (`npm run build`, output `dist/`), with the two `VITE_` variables set in the Vercel project settings. Each change is made on its own branch, named after its type and purpose (`fix/failed-load-data-loss`), and reaches `main` through a pull request. `production` only moves through a release.
+Vercel builds and serves the `production` branch (`npm run build`, output `dist/`), with the two `VITE_` variables set in the Vercel project settings. A change usually gets its own branch, named after its type and purpose (`fix/failed-load-data-loss`), and reaches `main` through a pull request. A small one can also go to `main` directly. `production` only moves through a release.
 
 To release:
 1. Check that the latest CI run on `main` is green, and that every new migration is applied to the live Supabase project.

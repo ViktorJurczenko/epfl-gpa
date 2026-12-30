@@ -25,7 +25,7 @@ Layout: `src/pages/` (full screens), `src/components/` (with `ui/` primitives), 
   - Conventional Commits: `type(scope): description`, lowercase, imperative, subject <= 50 characters, body on why.
   - Types: feat, fix, refactor, perf, test, docs, style, chore.
   - Scopes: calc, data, db, auth, ui, i18n, docs, tooling.
-  - Work on a branch per change, named `<type>/<what-it-does>` (`fix/failed-load-data-loss`), and open a focused pull request into `main`, written with the `write-pr` skill. The user reviews and merges it there, once the CI checks are green. Never merge it yourself, and never commit on `main`.
+  - By default, work on a branch per change, named `<type>/<what-it-does>` (`fix/failed-load-data-loss`), and open a focused pull request into `main`, written with the `write-pr` skill. The user reviews and merges it there, once the CI checks are green. Merge a pull request, or commit directly on `main`, only when the user asks for it.
   - Within a plan the user approved, commit, push the branch to `origin` and open its pull request without asking each time: the pull request is the review. Outside one, ask first.
   - Parallel tracks each get a branch in a temporary git worktree, removed as soon as its pull request is open. A branch that needs an unmerged one starts from it and targets it (a stacked pull request).
   - `production` is what Vercel deploys. It moves only through a release pull request from `main`, opened only when asked.
