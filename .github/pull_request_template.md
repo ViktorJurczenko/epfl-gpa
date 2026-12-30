@@ -1,5 +1,5 @@
 <!--
-Short and precise: a reader should understand the release in under a minute.
+Short and precise: a reader should understand the change in under a minute.
 How to fill it in: .claude/skills/write-pr/SKILL.md
 -->
 
@@ -21,8 +21,12 @@ How to fill it in: .claude/skills/write-pr/SKILL.md
 |---|---|---|---|
 | | | | |
 
+## How to review
+
+<!-- Which file to read first, how it was tested, what is left out on purpose. Delete this section in a release. -->
+
 ## Before merging
 
 - [ ] The three CI checks pass: "Format, lint, build and test", "Commit messages" and "Migrations"
-- [ ] Every migration in this release is applied to the live Supabase project
+- [ ] Every migration in it is applied to the live Supabase project
 - [ ] The living docs match the code

@@ -25,9 +25,12 @@ Layout: `src/pages/` (full screens), `src/components/` (with `ui/` primitives), 
   - Conventional Commits: `type(scope): description`, lowercase, imperative, subject <= 50 characters, body on why.
   - Types: feat, fix, refactor, perf, test, docs, style, chore.
   - Scopes: calc, data, db, auth, ui, i18n, docs, tooling.
-  - Work on `main`; `production` is what Vercel deploys, and it moves only through a GitHub pull request from `main` with green checks, opened only when asked and written with the `write-pr` skill. Print the full commit message and wait for explicit confirmation before `git commit`. Push only when asked.
+  - By default, work on a branch per change, named `<type>/<what-it-does>` (`fix/failed-load-data-loss`), and open a focused pull request into `main`, written with the `write-pr` skill. The user reviews and merges it there, once the CI checks are green. Merge a pull request, or commit directly on `main`, only when the user asks for it.
+  - Within a plan the user approved, commit, push the branch to `origin` and open its pull request without asking each time: the pull request is the review. Outside one, ask first.
+  - Parallel tracks each get a branch in a temporary git worktree, removed as soon as its pull request is open. A branch that needs an unmerged one starts from it and targets it (a stacked pull request).
+  - `production` is what Vercel deploys. It moves only through a release pull request from `main`, opened only when asked.
 - **Skills.** Tests follow the `write-tests` skill: write them inline, and use `test-agent` only when the user asks. Docs, comments, plan entries and commit bodies follow the `write-docs` skill, pull requests the `write-pr` skill. Before committing, review the change with the `review-changes` skill: `deep-review-agent` (Sonnet) for any change to code logic or the schema, `quick-review-agent` (Haiku) for docs-only or test-only changes and small fixes after a deep review. Give the reviewer the exact check commands you ran and their results.
-- **Done bar.** A change is done only when `npm run format:check`, `npm run build`, `npm run lint` and `npm test` are clean, new logic in `src/lib/` has tests, the living docs are updated, and the change has been reviewed with the user.
+- **Done bar.** A change is done only when `npm run format:check`, `npm run build`, `npm run lint` and `npm test` are clean, new logic in `src/lib/` has tests, the living docs are updated, and the change is in a pull request the user can review.
 
 ## Conventions
 

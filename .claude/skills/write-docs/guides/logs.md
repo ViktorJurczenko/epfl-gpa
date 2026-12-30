@@ -27,7 +27,7 @@ Logs are dated records. They are the right place for history ("found on", "chose
 - **The body says why**, wrapped at 72 characters. What changed is in the diff. Why it changed is not. A step of the plan can be named.
 - One commit per logical change. A docs update that the change makes necessary goes in the same commit, not a later one.
 - The attribution trailer the session asks for ends the message.
-- The full message is shown to the user, who confirms before `git commit`. The hooks run commitlint on it: never bypass them with `--no-verify`.
+- The user reads the messages in the pull request, so each one makes sense without the conversation behind it. The hooks run commitlint on it: never bypass them with `--no-verify`.
 
 ## Checklist
 

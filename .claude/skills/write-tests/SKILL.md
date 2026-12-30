@@ -1,6 +1,6 @@
 ---
 name: write-tests
-description: Use when writing or expanding automated tests in this repo, such as Vitest unit tests for the grade and credit rules in src/lib/, a catalog integrity test for src/data/, tests for a pure state helper, or a regression test for a bug that was just fixed. Applies whether invoked directly or by test-agent. It requires searching for existing tests before writing, a hand-computed expected value behind every numeric check, the EPFL edge cases (the 4.00 pass line, compensation, incomplete blocks, the BA2/BA3 cycle boundary, null averages), no Supabase calls, and a tests/ tree that mirrors src/. Work happens in the main checkout, never in a worktree. Trigger on "write tests", "add test coverage", "test this module", "add a regression test".
+description: Use when writing or expanding automated tests in this repo, such as Vitest unit tests for the grade and credit rules in src/lib/, a catalog integrity test for src/data/, tests for a pure state helper, or a regression test for a bug that was just fixed. Applies whether invoked directly or by test-agent. It requires searching for existing tests before writing, a hand-computed expected value behind every numeric check, the EPFL edge cases (the 4.00 pass line, compensation, incomplete blocks, the BA2/BA3 cycle boundary, null averages), no Supabase calls, and a tests/ tree that mirrors src/. Work happens in the checkout that holds the code under test, never in a new worktree. Trigger on "write tests", "add test coverage", "test this module", "add a regression test".
 ---
 
 # Writing tests
@@ -11,7 +11,7 @@ The suite is Vitest, which reuses `vite.config.ts`, so tests import the code exa
 
 ## 0. Where to work: the main checkout
 
-Write tests directly in the project's working directory, on the branch that is checked out (normally `main`). Don't create or enter a git worktree (no `isolation: "worktree"`, no `EnterWorktree`), and don't create or switch branches. **Why.** The tests must run against the code just written, which sits uncommitted in the main checkout. A worktree starts from the last commit and doesn't see it. Don't commit either: the dispatcher reviews and commits, after showing the user the message.
+Write tests directly in the project's working directory, on the branch that is checked out. Don't create or enter a git worktree (no `isolation: "worktree"`, no `EnterWorktree`), and don't create or switch branches. **Why.** The tests must run against the code just written, which sits uncommitted in the main checkout. A worktree starts from the last commit and doesn't see it. The exception is an agent dispatched into a worktree that already holds the code under test: it writes the tests there. Don't commit either: the dispatcher reviews and commits.
 
 ## 1. Search before you write: no duplicate checks
 
@@ -69,7 +69,7 @@ The happy path alone is not a test suite. For each function under test, go throu
 
 An edge case handled in the code but not tested is unprotected: the next refactor can drop the guard silently. Use `it.each` to cover several edges in one test when they share the same assertion.
 
-**Immutability check.** Keep a `structuredClone` copy of the input and compare after the call. Here `setGrade` stands for one of the edit helpers that `.claude/PLAN.md` (Modularity) plans to move out of `Calculator.tsx`, and `semester` and `course` are local builders:
+**Immutability check.** Keep a `structuredClone` copy of the input and compare after the call. Here `setGrade` stands for one of the edit helpers that `.claude/PLAN.md` (Modularisation) plans to move out of `Calculator.tsx`, and `semester` and `course` are local builders:
 
 ```ts
 const entries = [semester('BA1', [course(5, 6)])];
@@ -100,7 +100,7 @@ src/data/BachelorDatabase.tsx   ->  tests/data/BachelorDatabase.test.ts
 The tests must pass offline, in CI with no secrets, and never touch the live project, which holds real users' data.
 
 - Importing `src/services/supabaseClient.ts` throws without the two `VITE_` variables. A test that imports it, directly or through another module, has the seam in the wrong place. Test the pure logic the module calls instead, or replace the client with `vi.mock('../../src/services/supabaseClient', () => ({ supabase: fake }))`.
-- Prefer a small in-memory fake with real behaviour (rows kept in an array, filtered by `user_id`) over a mock that only returns canned values, when the logic around the call is worth exercising. Once persistence sits behind a repository (`.claude/PLAN.md`, Modularity), its in-memory implementation is that fake.
+- Prefer a small in-memory fake with real behaviour (rows kept in an array, filtered by `user_id`) over a mock that only returns canned values, when the logic around the call is worth exercising. Once persistence sits behind a repository (`.claude/PLAN.md`, Modularisation), its in-memory implementation is that fake.
 - Add at least one test of the failure path whenever code handles a Supabase error: the call returns `{ data: null, error }`, and the code must not report a failed save as saved, and must not delete before a write has succeeded.
 - What a test can't check is RLS or a migration. Those are checked by CI's migration job and by `get_advisors`, not by Vitest.
 
@@ -123,7 +123,7 @@ When a bug is fixed, add a test that fails without the fix:
 
 ## Checklist
 
-- [ ] Worked in the main checkout, no worktree, no new branch, no commit.
+- [ ] Worked in the checkout that holds the code under test, no new worktree, no new branch, no commit.
 - [ ] Searched `tests/` first. No new test duplicates an existing check, and weak existing tests were strengthened rather than shadowed.
 - [ ] Every test and every `expect` names a behaviour that breaks if it is deleted.
 - [ ] Every expected number is computed by hand, with the arithmetic in a comment.
