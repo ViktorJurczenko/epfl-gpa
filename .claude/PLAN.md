@@ -14,7 +14,7 @@ What is being worked on and what comes next. Finished workstreams move to `.clau
 |---|---|---|
 | [Tests for the grade logic](#tests-for-the-grade-logic) | active | Filter the `byName` lookups by program |
 | [Database review and hardening](#database-review-and-hardening) | active | Enforce `@epfl.ch` on the server |
-| [Modularisation](#modularisation) | active | Persistence behind a repository |
+| [Modularisation](#modularisation) | active | Use the repository in the app |
 | [Catalog as data](#catalog-as-data) | backlog | Add course codes and convert to CSV |
 | [Semester overview](#semester-overview) | backlog | Design it with the user |
 | [Code comments](#code-comments) | backlog | Trim the narrative comments |
@@ -96,8 +96,9 @@ src/
 ```
 
 - [x] Move the files into the target layout
-- [ ] Persistence behind a repository
-  One interface (`load`, `saveMain`, `saveScenario`, `deleteScenario`) with a Supabase implementation and an in-memory one for guests (a `localStorage` one could then give guests persistence for free), used through a `usePlans` hook. All `supabase.from(...)` calls leave `App.tsx`.
+- [x] Write the plan repository
+- [ ] Use the repository in the app
+  A `usePlans` hook holds the loaded data and calls the repository, so all `supabase.from(...)` calls leave `App.tsx`. Saves run one at a time: two overlapping ones can interleave their delete and insert. A `localStorage` implementation could later give guests persistence for free.
 - [x] Extract `useAuth` and `useTheme`
 - [ ] Real URLs
   Replace the `page` state with a router (e.g. React Router) so the back button, refresh and links work.

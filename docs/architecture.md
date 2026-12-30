@@ -37,7 +37,7 @@ Calculator ──edits──► SemesterEntry[]  (React state in App.tsx)
 | `src/lib/` | Generic helpers: `fuzzyMatch.ts`. |
 | `src/i18n/` | `i18n.tsx` (EN/FR dictionary + `useTranslation`). |
 | `src/catalog/` | The EPFL catalog, hand-written from the 2025-26 study plans: `BachelorDatabase.tsx`, `BlocDatabase.ts`, `RequirementsDatabase.ts` (below). |
-| `src/persistence/` | `supabaseClient.ts` (the single Supabase client, reads `.env.local`), `database.types.ts` (generated from the schema). |
+| `src/persistence/` | `supabaseClient.ts` (the single Supabase client, reads `.env.local`), `database.types.ts` (generated from the schema), `planRepository.ts` (the interface for loading and saving a user's plan) with its two implementations, `supabaseRepository.ts` and `memoryRepository.ts` (for guests). `App.tsx` doesn't use the repository yet. |
 | `src/styles/` | `global.css` (light/dark variables on `[data-bs-theme]`), `gradeTier.css`. |
 | `supabase/migrations/` | The database schema and security rules as SQL. |
 | `tests/` | Vitest unit tests, mirroring `src/` (see Tests below). |
@@ -84,7 +84,7 @@ Guests: nothing is saved (only the theme and language, in `localStorage`). Signe
 
 ## Tests
 
-Unit tests use Vitest, which reuses `vite.config.ts`, so tests import the code exactly as the app does. Tests live in `tests/`, which mirrors `src/` (`tests/domain/gradeMath.test.ts` tests `src/domain/gradeMath.ts`) and is type-checked by `npm run build` through `tsconfig.app.json`. Each test file imports `describe`, `it` and `expect` from `vitest` explicitly. Tests cover the pure logic in `src/domain/`, `src/lib/` and `src/features/scenarios/scenarios.ts` through its exported functions, with expected values computed by hand in a comment. `tests/domain/gradeMath.test.ts` replaces the catalog with a small fake program (`vi.mock`), so the rules are tested apart from the 2025-26 data. `tests/catalog/catalog.test.ts` checks the real catalog: every bloc and requirement course exists in its program, a course has one credit value, requirement names are unique per program, and each modeled block adds up to the credit total its rulebook states. `npm test` runs them once; `npx vitest` re-runs them on every save.
+Unit tests use Vitest, which reuses `vite.config.ts`, so tests import the code exactly as the app does. Tests live in `tests/`, which mirrors `src/` (`tests/domain/gradeMath.test.ts` tests `src/domain/gradeMath.ts`) and is type-checked by `npm run build` through `tsconfig.app.json`. Each test file imports `describe`, `it` and `expect` from `vitest` explicitly. Tests cover the pure logic in `src/domain/`, `src/lib/` and `src/features/scenarios/scenarios.ts`, and the repositories in `src/persistence/` (against an in-memory fake of Supabase), through its exported functions, with expected values computed by hand in a comment. `tests/domain/gradeMath.test.ts` replaces the catalog with a small fake program (`vi.mock`), so the rules are tested apart from the 2025-26 data. `tests/catalog/catalog.test.ts` checks the real catalog: every bloc and requirement course exists in its program, a course has one credit value, requirement names are unique per program, and each modeled block adds up to the credit total its rulebook states. `npm test` runs them once; `npx vitest` re-runs them on every save.
 
 ## Translations
 
