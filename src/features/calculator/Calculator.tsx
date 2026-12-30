@@ -7,32 +7,15 @@ import ToggleCourseButton from '../../components/ui/buttons/ToggleCourseButton';
 import SummaryBar from './SummaryBar';
 import ConfirmModal from '../../components/ui/modals/ConfirmModal';
 import BlocPanel from './BlocPanel';
-import bachelorDatabase from '../../catalog/BachelorDatabase';
-import type { Course } from '../../catalog/BachelorDatabase';
+import { getProgram, programNames } from '../../catalog/programs';
 import { getBlocForCourse, formatBlocChip } from '../../catalog/BlocDatabase';
 import { getGroupForCourse } from '../../catalog/RequirementsDatabase';
 import { TrashIcon, CalendarIcon } from '../../components/ui/icons/Icons';
 import { gradeTierBadgeClass } from '../../domain/gradeTier';
 import { computeAverageForCourses, computeCycleCredits } from '../../domain/gradeMath';
 import { useTranslation } from '../../i18n/i18n';
+import type { Course } from '../../domain/program';
 import type { CourseWithGrade, SemesterEntry } from '../../domain/types';
-
-// List of EPFL Bachelor programs
-const epflBachelors: string[] = Object.keys(bachelorDatabase);
-
-// List of semesters (BA1 to BA6)
-const semesters: string[] = ['BA1', 'BA2', 'BA3', 'BA4', 'BA5', 'BA6'];
-
-// EPFL's academic calendar pairs semesters two years apart by season (BA1,
-// BA3 and BA5 all fall in autumn; BA2, BA4 and BA6 all fall in spring), so a
-// course scheduled for BA3 is also actually offered during the BA5 term --
-// likewise BA4 during BA6. That lets a student who's now in BA5/BA6 pick up
-// (or retake) a BA3/BA4 course via that later semester's elective search,
-// without having to have added BA3/BA4 itself.
-const ELECTIVE_LOOKBACK_SEMESTER: Record<string, string> = {
-  BA5: 'BA3',
-  BA6: 'BA4',
-};
 
 interface CalculatorProps {
   selectedBachelor: string;
@@ -52,6 +35,8 @@ function Calculator({
   setSemesterEntries,
 }: CalculatorProps) {
   const { t } = useTranslation();
+  const program = getProgram(selectedBachelor);
+  const { semesters, requiredCredits } = program.structure;
   // When false (default), show the compact "Program: X [Change]" row if a
   // bachelor is already selected. When true, expand the full search picker.
   const [changingBachelor, setChangingBachelor] = useState(false);
@@ -70,7 +55,7 @@ function Calculator({
   // Credits validated so far toward each cycle's pass threshold (60 for
   // propedeutic, 120 for the Bachelor cycle), shown in the summary bar.
   const cycleCredits = useMemo(
-    () => computeCycleCredits(selectedBachelor, semesterEntries),
+    () => computeCycleCredits(getProgram(selectedBachelor), semesterEntries),
     [selectedBachelor, semesterEntries],
   );
 
@@ -80,7 +65,7 @@ function Calculator({
   const loadSemester = (bachelor: string, semester: string) => {
     if (!bachelor || !semester) return;
 
-    const allCourses = bachelorDatabase[bachelor]?.[semester] || [];
+    const allCourses = getProgram(bachelor).courses[semester] ?? [];
     const mandatoryCourses = allCourses.filter((course) => !course.optional);
     const initializedCourses: CourseWithGrade[] = mandatoryCourses.map((course) => ({
       ...course,
@@ -180,7 +165,7 @@ function Calculator({
   // Add an elective/optional course found via the search bar to a semester entry.
   // Checked against every entry of this Bachelor, not just the target one --
   // now that a course can be reachable from two different semesters' elective
-  // searches (see ELECTIVE_LOOKBACK_SEMESTER), a course already added under
+  // searches (see `electiveLookback`), a course already added under
   // its own semester (e.g. a BA3 course added via the actual BA3 entry)
   // must not also be addable via BA5's search, which would double-count its
   // credits toward the average.
@@ -235,7 +220,7 @@ function Calculator({
   // then by semester (BA1 -> BA6), so the list stays consistently aligned
   // even if a semester is removed and later added back.
   const sortedSemesterEntries = [...semesterEntries].sort((a, b) => {
-    const bachelorDiff = epflBachelors.indexOf(a.bachelor) - epflBachelors.indexOf(b.bachelor);
+    const bachelorDiff = programNames.indexOf(a.bachelor) - programNames.indexOf(b.bachelor);
     if (bachelorDiff !== 0) return bachelorDiff;
     return semesters.indexOf(a.semester) - semesters.indexOf(b.semester);
   });
@@ -265,6 +250,7 @@ function Calculator({
       <SummaryBar
         semesterCount={semesterEntries.length}
         cycleCredits={cycleCredits}
+        requiredCredits={requiredCredits}
         average={weightedAverage}
       />
 
@@ -294,7 +280,7 @@ function Calculator({
             <>
               <h3 className="h5">{t('calc.selectBachelor')}</h3>
               <AutoCompleteField
-                items={epflBachelors}
+                items={programNames}
                 getLabel={(b) => b}
                 placeholder={t('calc.searchBachelorPlaceholder')}
                 onSelect={handleSelectBachelor}
@@ -336,7 +322,7 @@ function Calculator({
           status where the program has one modeled (RequirementsDatabase.ts).
           Only visible once semesters with blocs/requirements are added. */}
       {selectedBachelor && semesterEntries.length > 0 && (
-        <BlocPanel bachelor={selectedBachelor} semesterEntries={semesterEntries} />
+        <BlocPanel program={program} semesterEntries={semesterEntries} />
       )}
 
       {/* Semester Entries with Courses and Grades. */}
@@ -354,15 +340,16 @@ function Calculator({
         ) : (
           <div className="row g-3">
             {sortedSemesterEntries.map((entry) => {
-              const allCourses = bachelorDatabase[entry.bachelor]?.[entry.semester] || [];
+              const entryProgram = getProgram(entry.bachelor);
+              const allCourses = entryProgram.courses[entry.semester] ?? [];
 
               // Courses reachable from a paired earlier semester (BA5 -> BA3,
-              // BA6 -> BA4 -- see ELECTIVE_LOOKBACK_SEMESTER) -- every course
+              // BA6 -> BA4 -- see `electiveLookback`) -- every course
               // there, not just its electives, since the point is picking up
               // (or retaking) anything from that term, mandatory or not.
-              const lookbackSemester = ELECTIVE_LOOKBACK_SEMESTER[entry.semester];
+              const lookbackSemester = entryProgram.structure.electiveLookback[entry.semester];
               const lookbackCourses = lookbackSemester
-                ? bachelorDatabase[entry.bachelor]?.[lookbackSemester] || []
+                ? (entryProgram.courses[lookbackSemester] ?? [])
                 : [];
 
               // Deduped by name in case a course somehow appears in both lists.

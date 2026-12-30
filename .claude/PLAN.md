@@ -12,7 +12,6 @@ What is being worked on and what comes next. Finished workstreams move to `.clau
 
 | Workstream | Status | Next step |
 |---|---|---|
-| [Tests for the grade logic](#tests-for-the-grade-logic) | active | Filter the `byName` lookups by program |
 | [Database review and hardening](#database-review-and-hardening) | active | Enforce `@epfl.ch` on the server |
 | [Modularisation](#modularisation) | active | Use the repository in the app |
 | [Catalog as data](#catalog-as-data) | backlog | Add course codes and convert to CSV |
@@ -25,10 +24,10 @@ Across workstreams, in the order to do them. The reasons: tests before any refac
 
 1. Enforce `@epfl.ch` on the server (*Database*).
 2. Persistence behind a repository (*Modularisation*).
-3. Pass the program rules into `gradeMath.ts`, and split `App.tsx`, `Calculator.tsx`, `i18n.tsx` and `AuthPage.tsx` (*Modularisation*).
+3. Split `App.tsx`, `Calculator.tsx`, `i18n.tsx` and `AuthPage.tsx` (*Modularisation*).
 4. Catalog as data: course codes and conversion to CSV (*Catalog*). The new tables identify courses by code, so it comes before them.
 5. Stored-data redesign: safe sync, migrate the existing rows, regenerate the types (*Database*).
-6. The rest: remaining *Tests* and *Modularisation* steps, *Code comments*, then 2026-27 data.
+6. The rest: remaining *Modularisation* steps, *Code comments*, then 2026-27 data.
 7. Design the *Semester overview* with the user. It comes last because it is a new feature on top of the new tables.
 
 ## Active
@@ -55,19 +54,6 @@ Across workstreams, in the order to do them. The reasons: tests before any refac
 - [x] Surface scenario write failures
 - [ ] Migrate the existing rows and regenerate the types
   A migration converting the 10 + 3 existing rows to the new design, verified by counting courses before and after, then `generate_typescript_types`.
-
-### Tests for the grade logic
-
-**Goal:** the grade and credit rules are the core of the app and have no tests. Add Vitest (Vite's test runner) and test `src/lib/` through its public functions against hand-computed EPFL cases, so the coming refactors can be checked. While reading the code, a few rule behaviours turned up that may be wrong: they are listed as decisions, not fixed silently.
-
-- [x] Add Vitest
-- [x] Test `gradeMath.ts`
-- [x] Test `fuzzyMatch.ts` and `scenarios.ts`
-- [x] Catalog integrity test
-- [x] Decide with the user: an ungraded course keeps the default 4.00 for now (see **Semester overview**)
-- [x] Fix group availability for a course offered in several semesters
-- [ ] Filter the `byName` lookups by program
-  `blockCourseSets` and `computeRequirementStatuses` (`src/domain/gradeMath.ts`) look courses up by name across every semester entry, whatever its program. Harmless today, since changing program empties the semesters, but it would mix programs if that ever changed.
 
 ### Modularisation
 
@@ -107,10 +93,8 @@ src/
 - [ ] Split `Calculator.tsx`
   `SemesterCard` and `CourseRow` components; the edit handlers (add semester, set grade, add or remove an elective) as pure functions in `src/domain/` that take and return `SemesterEntry[]`, tested.
 - [ ] Extract `ScenarioList` from `App.tsx`
-- [ ] Move the program structure into config
-  The semester list, the lookback pairs (`ELECTIVE_LOOKBACK_SEMESTER`), the propedeutic semesters and the 60/120 thresholds become program data instead of constants spread over `Calculator.tsx` and `gradeMath.ts`.
-- [ ] Pass the program rules into `gradeMath.ts`
-  It imports the three catalog files directly, so its tests have to mock them and a new catalog format would reach into the rules. Take the blocs, requirements and courses as arguments.
+- [x] Move the program structure into config
+- [x] Pass the program rules into `gradeMath.ts`
 - [ ] Split the translations from the provider
   `i18n.tsx` holds both dictionaries and the React provider: `en.ts`, `fr.ts` and the provider, keeping the key type from `en`.
 - [ ] Separate logic from the screen in `AuthPage.tsx`
