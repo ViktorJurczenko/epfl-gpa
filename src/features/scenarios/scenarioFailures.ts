@@ -1,5 +1,5 @@
 // Remembers which scenario changes didn't reach the storage, so none is
-// forgotten when another change succeeds. usePlans.ts keeps the list, App.tsx
+// forgotten when another change succeeds. usePlans.ts keeps the list, ScenarioList.tsx
 // shows one message at a time from it. Every function returns a new list.
 
 import type { Scenario } from './scenarios';
