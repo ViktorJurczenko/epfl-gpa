@@ -1,0 +1,52 @@
+code,name,credits,semester,optional,bloc,requirement,notes
+MATH-101(a),Analysis I,6,BA1,,Propedeutics Block 1,Bloc 1,
+PHYS-101(a),General physics: mechanics,6,BA1,,Propedeutics Block 1,Bloc 1,
+MATH-111(a),Linear Algebra,6,BA1,,Propedeutics Block 1,Bloc 1,
+CIVIL-126,Drawing structures,3,BA1,,Propedeutics Block 2,Bloc 2,Not in the 2026-27 plan. Code from https://graphsearch.epfl.ch/en/course/CIVIL-126
+CH-164,General chemistry,3,BA1,,Propedeutics Block 2,Bloc 2,
+CS-119(h),"Information, Computation, Communication",6,BA1,,Propedeutics Block 2,Bloc 2,
+MATH-106(a),Analysis II,6,BA2,,Propedeutics Block 1,Bloc 1,
+PHYS-106(a),General physics: thermodynamics,6,BA2,,Propedeutics Block 1,Bloc 1,
+ENV-140,Fundamentals of geomatics,2,BA2,,Propedeutics Block 2,Bloc 2,Not in the 2026-27 plan. Code from https://graphsearch.epfl.ch/en/course/ENV-140
+MSE-171,Materials,6,BA2,,Propedeutics Block 2,Bloc 2,
+CIVIL-127,Programming and software development for engineers,3,BA2,,Propedeutics Block 2,Bloc 2,EPFL's 2026-27 plan gives 4 credits for this code
+CIVIL-124,Statics (for GC),5,BA2,,Propedeutics Block 2,Bloc 2,
+LOCAL-SUSTAINABILITY-BA2,Sustainability (Propedeutic BA2),2,BA2,,,,EPFL gives no code in the study plan
+MATH-203(b),Analysis III,4,BA3,,Block 1,Bloc 1 (Branches de base),"Not the 5-credit Analysis III of other programs, MATH-202(c)"
+MATH-265,Introduction to optimization and operations research,4,BA3,,Block 1,Bloc 1 (Branches de base),
+MATH-234(a),Probability and statistics,3,BA3,,Block 1,Bloc 1 (Branches de base),
+CIVIL-225,Continuum mechanics (for GC),5,BA3,,Block 2,Bloc 2 (Branches spécifiques A),
+CIVIL-239,Engineering a sustainable built environment,3,BA3,,Block 2,Bloc 2 (Branches spécifiques A),
+CIVIL-212,Fundamentals of indoor climate,2,BA3,,Block 3,Bloc 3 (Branches spécifiques B),
+CIVIL-211,Geology,4,BA3,,Block 3,Bloc 3 (Branches spécifiques B),
+LOCAL-SEMAINE-ENAC,Semaine ENAC,4,BA3,,,,EPFL gives no code in the study plan
+LOCAL-SHS-BA3,SHS: Bachelor cycle BA3,2,BA3,,,SHS & MGT transversal,"A choice of many SHS courses, so EPFL gives no code"
+MATH-207(d),Analysis IV,4,BA4,,Block 1,Bloc 1 (Branches de base),
+CIVIL-210,Fluids mechanics (for GC),5,BA4,,Block 2,Bloc 2 (Branches spécifiques A),
+CIVIL-238,Structural mechanics (for GC),4,BA4,,Block 2,Bloc 2 (Branches spécifiques A),EPFL's 2026-27 plan gives 6 credits for this code
+CIVIL-226,Introduction to machine learning for engineers,5,BA4,,Block 3,Bloc 3 (Branches spécifiques B),
+CIVIL-355,Introduction to transportation systems,3,BA4,,Block 3,Bloc 3 (Branches spécifiques B),
+CIVIL-203,Soil mechanics and flow through porous media,5,BA4,,Block 3,Bloc 3 (Branches spécifiques B),EPFL's 2026-27 plan gives 6 credits for this code
+LOCAL-UE-ENAC,Unités d'enseignement ENAC,4,BA4,,,,EPFL gives no code in the study plan
+LOCAL-SHS-BA4,SHS: Bachelor cycle BA4,2,BA4,,,SHS & MGT transversal,"A choice of many SHS courses, so EPFL gives no code"
+CIVIL-390,Project in civil engineering,5,BA5,,Block 5,Bloc 5 (Projet),
+CIVIL-312,Hydraulic engineering and infrastructures,5,BA5,yes,Block 4,,"Called ""Hydraulic analysis and design"" in the 2026-27 plan. Old name and code: https://edu.epfl.ch/coursebook/en/hydraulic-engineering-and-infrastructures-CIVIL-312 (since removed)"
+MATH-251(a),Numerical analysis,3,BA5,yes,Block 4,,
+CIVIL-323,Reinforced concrete structures,5,BA5,yes,Block 4,,
+CIVIL-308,Rock mechanics,5,BA5,yes,Block 4,,
+CIVIL-349,Traffic engineering,4,BA5,yes,Block 4,,
+CIVIL-309,Urban thermodynamics,3,BA5,yes,Block 4,,
+CIVIL-331,Dimensioning of Timber structures,3,BA5,yes,Block 6,,
+ENG-267,Estimation methods,4,BA5,yes,Block 6,,EPFL's 2026-27 plan gives 5 credits for this code
+ENV-221,Hydrology for engineers,5,BA5,yes,Block 6,,
+LOCAL-SHS-BA5,SHS: Bachelor cycle BA5,2,BA5,,,SHS & MGT transversal,"A choice of many SHS courses, so EPFL gives no code"
+CIVIL-235,Design of steel structures,5,BA6,yes,Block 4,,
+CIVIL-306,Geotechnical engineering,5,BA6,yes,Block 4,,
+CIVIL-321,Numerical modelling of solids and structures,4,BA6,yes,Block 4,,
+CIVIL-324,Urban public transport systems,3,BA6,yes,Block 4,,
+CIVIL-332,Data Science for infrastructure condition monitoring,3,BA6,yes,Block 6,,
+ENV-342,Geographic information system (GIS),5,BA6,yes,Block 6,,
+ME-341,Heat and mass transfer,4,BA6,yes,Block 6,,
+CIVIL-307,Numerical representation / BIM,3,BA6,yes,Block 6,,
+ENG-366,"Signals, instruments and systems",5,BA6,yes,Block 6,,
+LOCAL-SHS-BA6,SHS: Bachelor cycle BA6,2,BA6,,,SHS & MGT transversal,"A choice of many SHS courses, so EPFL gives no code"

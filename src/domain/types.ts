@@ -6,7 +6,7 @@
  */
 
 /**
- * A course as it appears in the grade calculator: the static BachelorDatabase
+ * A course as it appears in the grade calculator: the catalog's
  * fields (name, credits, optional) plus the user's live grade and on/off state.
  */
 export interface CourseWithGrade {

@@ -1,34 +1,83 @@
-/**
- * The single entry point to the catalog for the rest of the app: it joins the
- * three hand-written files into one Program per Bachelor.
- */
-import bachelorDatabase from './BachelorDatabase';
-import blocDatabase from './BlocDatabase';
-import requirementsDatabase from './RequirementsDatabase';
+// The single entry point to the catalog for the rest of the app: it loads the
+// CSV files of the 2025-26 study plans and gives one Program per Bachelor.
+//
+// The data comes from edu.epfl.ch/studyplan. The variants of one course (French,
+// English, German, flipped classroom) are one line, since they carry the same
+// credits. Courses "not given in 2025-26" are left out, and the many studios or
+// projects a student picks one of are one line too. Only EPFL's numbered or
+// lettered blocs are kept, not "Group options", "Transverse block HSS"...
+// Mathematics, Microengineering and Physics have none.
+//
+// The requirements come from each section's "Règlement d'application du contrôle
+// des études" 2025-26, linked from
+// https://www.epfl.ch/education/studies/en/rules-and-procedures/study_plans/, and
+// what blocks and groups mean from
+// https://www.epfl.ch/education/studies/en/rules-and-procedures/pass-conditions/.
+// One is modeled only when its courses add up to exactly the credits its
+// rulebook states. The others are listed in requirements.csv as "not modeled".
 import bachelorStructure from './bachelorStructure';
+import { readCatalog } from './readCatalog';
 import type { Program } from '../domain/program';
 
-function buildProgram(name: string): Program {
-  return {
-    name,
-    structure: bachelorStructure,
-    courses: bachelorDatabase[name] ?? {},
-    blocs: blocDatabase[name] ?? {},
-    requirements: requirementsDatabase[name] ?? [],
-  };
-}
-
 /** Every program name, in catalog order. */
-export const programNames: string[] = Object.keys(bachelorDatabase);
+export const programNames: string[] = [
+  'Architecture',
+  'Civil Engineering',
+  'Communication Systems',
+  'Chemistry',
+  'Chemical Engineering',
+  'Computer Science',
+  'Electrical and Electronics Engineering',
+  'Environmental Sciences and Engineering',
+  'Life Sciences Engineering',
+  'Materials Science and Engineering',
+  'Mathematics',
+  'Mechanical Engineering',
+  'Microengineering',
+  'Physics',
+];
+
+// Vite puts the text of every file in the bundle, so nothing is fetched later.
+const textByPath = import.meta.glob<string>('./data/2025-26/*.csv', {
+  query: '?raw',
+  import: 'default',
+  eager: true,
+});
+const textByFile = Object.fromEntries(
+  Object.entries(textByPath).map(([path, text]) => [path.slice(path.lastIndexOf('/') + 1), text]),
+);
 
 // Built once, so a program is the same object on every render and can be a
 // useMemo dependency.
-const programs = new Map(programNames.map((name) => [name, buildProgram(name)]));
+const catalog = new Map(
+  readCatalog(textByFile, programNames, bachelorStructure).map((entry) => [
+    entry.program.name,
+    entry,
+  ]),
+);
 
 /**
  * The program with this exact name. An unknown name, or '' before a program is
  * chosen, gives a program with no courses, blocs or requirements.
  */
 export function getProgram(name: string): Program {
-  return programs.get(name) ?? buildProgram(name);
+  return (
+    catalog.get(name)?.program ?? {
+      name,
+      structure: bachelorStructure,
+      courses: {},
+      blocs: {},
+      requirements: [],
+    }
+  );
+}
+
+/**
+ * EPFL's code for a course of a program ("CS-250"), or null when the program or
+ * the course is unknown. An id starting with "LOCAL-" is ours: EPFL has no
+ * single code for that course. Codes are not part of Course, because a course's
+ * fields are saved with the user's grades.
+ */
+export function getCourseCode(bachelor: string, courseName: string): string | null {
+  return catalog.get(bachelor)?.codes.get(courseName) ?? null;
 }

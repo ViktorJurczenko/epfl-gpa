@@ -1,0 +1,47 @@
+code,name,credits,semester,optional,bloc,requirement,notes
+CH-160(f),Advanced general chemistry,6,BA1,,Propedeutics Block 1,Bloc 1,
+MATH-101(a),Analysis I,6,BA1,,Propedeutics Block 1,Bloc 1,
+PHYS-101(a),General physics: mechanics,6,BA1,,Propedeutics Block 1,Bloc 1,
+MATH-111(a),Linear Algebra,6,BA1,,Propedeutics Block 1,Bloc 1,
+ENV-167,Introduction to environmental engineering,4,BA1,,Propedeutics Block 2,Bloc 2,EPFL's 2026-27 plan gives 2 credits for this code
+MATH-106(a),Analysis II,6,BA2,,Propedeutics Block 1,Bloc 1,
+PHYS-106(a),General physics: thermodynamics,6,BA2,,Propedeutics Block 1,Bloc 1,
+ENV-103,Biology,6,BA2,,Propedeutics Block 2,Bloc 2,
+ENV-140,Fundamentals of geomatics,2,BA2,,Propedeutics Block 2,Bloc 2,Not in the 2026-27 plan. Code from https://graphsearch.epfl.ch/en/course/ENV-140
+CS-119(h),"Information, Computation, Communication",6,BA2,,Propedeutics Block 2,Bloc 2,
+MATH-131,Probability and statistics,4,BA2,,Propedeutics Block 2,Bloc 2,
+LOCAL-SUSTAINABILITY-BA2,Sustainability (Propedeutic BA2),2,BA2,,,,EPFL gives no code in the study plan
+MATH-203(b),Analysis III,4,BA3,,Block 1,,"Not the 5-credit Analysis III of other programs, MATH-202(c)"
+PHYS-201(e),General physics: electromagnetism,4,BA3,,Block 1,,
+ENV-200,Environmental chemistry,5,BA3,,Block 2,Bloc 2 (Sciences de l'environnement I),
+ENV-222,Soil sciences,5,BA3,,Block 2,Bloc 2 (Sciences de l'environnement I),Not in the 2026-27 plan. Code from https://graphsearch.epfl.ch/en/course/ENV-222
+ENG-270,Computational methods and tools,6,BA3,,Block 3,Bloc 3 (Sciences de l'ingénieur I),EPFL's 2026-27 plan gives 5 credits for this code
+ENG-267,Estimation methods,4,BA3,,Block 3,Bloc 3 (Sciences de l'ingénieur I),EPFL's 2026-27 plan gives 5 credits for this code
+LOCAL-SEMAINE-ENAC,Semaine ENAC,4,BA3,,,,EPFL gives no code in the study plan
+LOCAL-SHS-BA3,SHS: Bachelor cycle BA3,2,BA3,,,SHS & MGT transversal,"A choice of many SHS courses, so EPFL gives no code"
+MATH-207(d),Analysis IV,4,BA4,,Block 1,,
+ENG-272,Fluid mechanics (for SIE),5,BA4,,Block 1,,
+ENV-220,Fundamentals in ecology,5,BA4,,Block 2,Bloc 2 (Sciences de l'environnement I),
+ENV-202,Microbiology for engineers,5,BA4,,Block 2,Bloc 2 (Sciences de l'environnement I),
+ENV-342,Geographic information system (GIS),5,BA4,,Block 3,Bloc 3 (Sciences de l'ingénieur I),
+LOCAL-UE-ENAC,Unités d'enseignement ENAC,4,BA4,,,,EPFL gives no code in the study plan
+LOCAL-SHS-BA4,SHS: Bachelor cycle BA4,2,BA4,,,SHS & MGT transversal,"A choice of many SHS courses, so EPFL gives no code"
+ENV-367,Environmental and construction law,4,BA5,,Block 4,,
+ENV-221,Hydrology for engineers,5,BA5,,Block 4,,
+MATH-251(a),Numerical analysis,3,BA5,,Block 4,,
+CIVIL-312,Hydraulic engineering and infrastructures,5,BA5,,Block 5,Bloc 5 (Sciences de l'ingénieur II),"Called ""Hydraulic analysis and design"" in the 2026-27 plan. Old name and code: https://edu.epfl.ch/coursebook/en/hydraulic-engineering-and-infrastructures-CIVIL-312 (since removed)"
+ENV-304,Treatment and valorization of water and waste,5,BA5,,Block 5,Bloc 5 (Sciences de l'ingénieur II),
+MATH-265,Introduction to optimization and operations research,4,BA5,,Block 6,,
+ENV-300,Pollutants analysis in the environment,3,BA5,,Block 6,,
+ENV-415,Prototyping at the interface between disciplines,4,BA5,,Block 6,,
+LOCAL-SHS-BA5,SHS: Bachelor cycle BA5,2,BA5,,,SHS & MGT transversal,"A choice of many SHS courses, so EPFL gives no code"
+ENV-370,Environmental system analysis and assessment,5,BA6,,Block 4,,
+ENV-320,Physics and chemistry of the atmosphere,5,BA6,,Block 4,,
+ME-273,Introduction to control of dynamical systems,3,BA6,,Block 5,Bloc 5 (Sciences de l'ingénieur II),
+ENV-341,Remote sensing,3,BA6,,Block 5,Bloc 5 (Sciences de l'ingénieur II),
+ENG-366,"Signals, instruments and systems",5,BA6,,Block 5,Bloc 5 (Sciences de l'ingénieur II),
+ENV-321,Aquatic ecosystems,3,BA6,,Block 6,,
+ENG-300,Construction contracts and liability,3,BA6,,Block 6,,
+CS-233,Introduction to machine learning,6,BA6,,Block 6,,
+ENV-361,Urban and regional planning and Management,3,BA6,,Block 6,,Not in the 2026-27 plan. Code from https://graphsearch.epfl.ch/en/course/ENV-361
+LOCAL-SHS-BA6,SHS: Bachelor cycle BA6,2,BA6,,,SHS & MGT transversal,"A choice of many SHS courses, so EPFL gives no code"

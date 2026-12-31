@@ -1,0 +1,43 @@
+code,name,credits,semester,optional,bloc,requirement,notes
+MATH-100(b),Advanced analysis I,8,BA1,,,,
+MATH-110(b),Advanced linear algebra I,7,BA1,,,,
+PHYS-100,Advanced physics I (mechanics),8,BA1,,,,
+CS-119(d),"Information, Computation, Communication",6,BA1,,,,
+MATH-105(b),Advanced analysis II,8,BA2,,,,
+MATH-115(b),Advanced linear algebra II,6,BA2,,,,
+PHYS-105,Advanced physics II (thermodynamics),7,BA2,,,,
+CS-112(g),Object oriented programming,4,BA2,,,,
+PHYS-117,Physics lab (metrology),4,BA2,,,,
+LOCAL-SUSTAINABILITY-BA2,Sustainability (Propedeutic BA2),2,BA2,,,,EPFL gives no code in the study plan
+PHYS-202,Analytical mechanics (for SPH),5,BA3,,,,
+PHYS-200,Physics III,6,BA3,,,,
+MATH-201,Analysis III,5,BA3,,,,
+PHYS-231,Data analysis for Physics,4,BA3,,,,"Called ""Data sciences"" in the 2026-27 plan, with the same credits and semester. Its course page starts with ""Data Analysis for Physics"""
+MATH-233,Probability and statistics,3,BA3,,,,
+PHYS-204,Physics lab IIa,5,BA3,,,,"EPFL lists the 10 credits of parts IIa and IIb together, on part IIb"
+LOCAL-SHS-BA3,SHS: Bachelor cycle BA3,2,BA3,,,,"A choice of many SHS courses, so EPFL gives no code"
+PHYS-206,Physics IV,5,BA4,,,,
+PHYS-207,Quantum mechanics I,5,BA4,,,,
+MATH-206,Analysis IV,4,BA4,,,,
+PHYS-216,Mathematical methods (for SPH),3,BA4,,,,
+PHYS-210,Physique numérique (pour SPH),6,BA4,,,,
+PHYS-211,Physics lab IIb,5,BA4,,,,"EPFL lists the 10 credits of parts IIa and IIb together, on part IIb"
+LOCAL-SHS-BA4,SHS: Bachelor cycle BA4,2,BA4,,,,"A choice of many SHS courses, so EPFL gives no code"
+PHYS-324,Classical electrodynamics,7,BA5,,,,
+PHYS-314,Quantum physics II,6,BA5,,,,
+PHYS-338,Statistical physics,6,BA5,,,,
+PHYS-319,Physics lab IIIa,8,BA5,,,,
+LOCAL-SHS-BA5,SHS: Bachelor cycle BA5,2,BA5,,,,"A choice of many SHS courses, so EPFL gives no code"
+PHYS-341,Fluid mechanics and soft matter,3,BA5,yes,,,
+CH-164,General chemistry,3,BA5,yes,,,
+PHYS-342,Nuclear physics,3,BA5,yes,,,
+PHYS-334,"Atomic, molecular physics and optics",5,BA6,,,,
+PHYS-311,Particles and fundamental interactions,4,BA6,,,,
+PHYS-337,Solid state physics,6,BA6,,,,
+PHYS-320,Physics lab IIIb,8,BA6,,,,
+LOCAL-SHS-BA6,SHS: Bachelor cycle BA6,2,BA6,,,,"A choice of many SHS courses, so EPFL gives no code"
+PHYS-339,Advanced computational physics,3,BA6,yes,,,
+PHYS-301,Biophysics: physics of the cell,3,BA6,yes,,,
+PHYS-345,Introduction to astrophysics: the basics,3,BA6,yes,,,
+PHYS-325,Introduction to plasma physics,3,BA6,yes,,,
+PHYS-343,Systèmes complexes,3,BA6,yes,,,

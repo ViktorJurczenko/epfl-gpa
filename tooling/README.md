@@ -42,9 +42,17 @@ Prettier reads the paths in an ignore file relative to the file's own folder, so
 
 The `Sonar` job in CI runs the tests with coverage, then sends the code and the report (`lcov`, a standard text format that lists how often each line ran) to Sonar. Sonar's own Automatic Analysis can't read a coverage report, and a scan from CI fails while it is on, so it has to stay off (project > Administration > Analysis Method).
 
-The settings are in [`sonar-project.properties`](sonar-project.properties). The React code, the catalog data and the texts are left out of the coverage figure (`sonar.coverage.exclusions`), because they have no line-by-line tests yet and would hide how well the logic is tested. Sonar still looks for issues in them. A new file of logic counts as not covered until it is listed in `test.coverage.include` in `vite.config.ts`.
+The settings are in [`sonar-project.properties`](sonar-project.properties). The React code and the texts are left out of the coverage figure (`sonar.coverage.exclusions`), because they have no line-by-line tests yet and would hide how well the logic is tested. Sonar still looks for issues in them. A new file of logic counts as not covered until it is listed in `test.coverage.include` in `vite.config.ts`.
 
 The job signs in with the GitHub secret `SONAR_TOKEN`. If it fails with an authentication error, the token has probably expired: create one in Sonar (My Account > Security) and replace the secret.
+
+## Course codes
+
+[`find-course-codes.mjs`](find-course-codes.mjs) compares the course codes, names and credits in `src/catalog/data/` with EPFL's public study plan pages, and lists the differences to look at by hand. It never changes a file. EPFL shows only the current study plan, so for an older year some differences are real changes. The pages are kept in the folder given as `--cache`, so a second run downloads nothing:
+
+```bash
+node tooling/find-course-codes.mjs --year 2025-26 --cache <folder> computer-science
+```
 
 ## commitlint: commit messages
 

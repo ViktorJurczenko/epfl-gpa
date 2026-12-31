@@ -14,7 +14,7 @@ export default defineConfig({
         'src/lib/**',
         'src/features/scenarios/scenarios.ts',
         'src/features/auth/epflEmail.ts',
-        'src/catalog/programs.ts',
+        'src/catalog/*.ts',
         'src/persistence/*Storage.ts',
       ],
       // text: printed in the terminal; json-summary: read by CI for the run

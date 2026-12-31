@@ -1,0 +1,55 @@
+code,name,credits,semester,optional,bloc,requirement,notes
+MATH-101(c),Analysis I,6,BA1,,Propedeutics Block 1,Bloc 1,
+PHYS-101(d),General physics: mechanics,6,BA1,,Propedeutics Block 1,Bloc 1,
+MATH-111(c),Linear Algebra,6,BA1,,Propedeutics Block 1,Bloc 1,
+EE-106,Electrical engineering science & technology,5,BA1,,Propedeutics Block 2,Bloc 2,EPFL's 2026-27 plan gives 4 credits for this code
+MSE-101(a),Materials: from chemistry to properties,5,BA1,,Propedeutics Block 2,Bloc 2,
+ME-101,Mechanical construction I (for ME),3,BA1,,Propedeutics Block 2,Bloc 2,
+MATH-106(b),Analysis II,6,BA2,,Propedeutics Block 1,Bloc 1,
+PHYS-106(d),General physics: thermodynamics,6,BA2,,Propedeutics Block 1,Bloc 1,
+CS-119(a),"Information, Computation, Communication",6,BA2,,Propedeutics Block 2,Bloc 2,
+ME-104,Introduction to structural mechanics,6,BA2,,Propedeutics Block 2,Bloc 2,"Called ""Solid mechanics I : intro to structural mechanics"" in the 2026-27 plan. Old name and code: EPFL's 2025-26 course booklet"
+ME-102,Mechanical construction II (for ME),3,BA2,,Propedeutics Block 2,Bloc 2,
+LOCAL-SUSTAINABILITY-BA2,Sustainability (Propedeutic BA2),2,BA2,,,,EPFL gives no code in the study plan
+MATH-202(c),Analysis III,5,BA3,,Block 1,,
+PHYS-201(b),General physics: electromagnetism,6,BA3,,Block 1,,
+ME-232,Mechanics of structures (for GM),4,BA3,,Block 1,,
+ME-251,Thermodynamics and energetics I,4,BA3,,Block 1,,
+MSE-234,Mechanical behaviour of materials,4,BA3,,Block 2,Bloc 2 (BA3-BA4),
+ME-213,Programmation pour ingénieur,4,BA3,,Block 2,Bloc 2 (BA3-BA4),
+LOCAL-SHS-BA3,SHS: Bachelor cycle BA3,2,BA3,,,SHS & MGT transversal,"A choice of many SHS courses, so EPFL gives no code"
+MATH-207(c),"Analysis IV (for EL, GM, MX)",4,BA4,,Block 1,,
+MATH-251(e),Numerical analysis,4,BA4,,Block 1,,
+MATH-234(d),Probability and statistics,3,BA4,,Block 1,,
+ME-203,Sustainable products and supply chains,3,BA4,,Block 1,,Not in the 2026-27 plan. Code from https://graphsearch.epfl.ch/en/course/ME-203
+ME-221,Dynamical systems,3,BA4,,Block 2,Bloc 2 (BA3-BA4),EPFL's 2026-27 plan gives 4 credits for this code
+ME-280,Fluid mechanics (for GM),4,BA4,,Block 2,Bloc 2 (BA3-BA4),Not in the 2026-27 plan. Code from https://graphsearch.epfl.ch/en/course/ME-280
+ME-212,Industrial production processes,4,BA4,,Block 2,Bloc 2 (BA3-BA4),"Called ""Mechanical Design I: Manufacturing Processes"" in the 2026-27 plan. Old name and code: https://graphsearch.epfl.ch and, as ""Procédés de production"", https://edu.epfl.ch/coursebook/fr/procedes-de-production-ME-212"
+ME-202,Mechanical systems,4,BA4,,Block 2,Bloc 2 (BA3-BA4),Not in the 2026-27 plan. Code from https://graphsearch.epfl.ch/en/course/ME-202
+LOCAL-SHS-BA4,SHS: Bachelor cycle BA4,2,BA4,,,SHS & MGT transversal,"A choice of many SHS courses, so EPFL gives no code"
+ME-321,Control systems + TP,4,BA5,,Block 3,,
+EE-382,Electrical machines (for ME),3,BA5,,Block 3,,
+EE-280,Electronics,3,BA5,,Block 3,,
+ME-372,Finite element method,3,BA5,,Block 3,,
+ME-390,Foundations of artificial intelligence,3,BA5,,Block 3,,
+MATH-265,Introduction to optimization and operations research,4,BA5,,Block 3,,
+ME-332,Mechanical vibrations,4,BA5,,Block 3,,
+ME-320,Product development and engineering design,3,BA5,,Block 3,,
+LOCAL-SHS-BA5,SHS: Bachelor cycle BA5,2,BA5,,,SHS & MGT transversal,"A choice of many SHS courses, so EPFL gives no code"
+ME-311,Dynamical effects in mechanical design,3,BA6,,Block 3,,
+ME-341,Heat and mass transfer,4,BA6,,Block 3,,
+ME-331,Solid mechanics,4,BA6,,Block 3,,"Called ""Solid mechanics III"" in the 2026-27 plan. Old name and code: the 2025-26 plan on https://sti.epfl.ch"
+LOCAL-SHS-BA6,SHS: Bachelor cycle BA6,2,BA6,,,SHS & MGT transversal,"A choice of many SHS courses, so EPFL gives no code"
+ME-343,Compressible-fluid dynamics,4,BA6,yes,Block 4,,
+ME-324,Discrete-time control of dynamical systems,2,BA6,yes,Block 4,,
+ME-371,Discretization methods in fluids,3,BA6,yes,Block 4,,
+EE-209,Elements of statistics for data science,3,BA6,yes,Block 4,,
+ME-380,Experimental methods in biomechanics,3,BA6,yes,Block 4,,
+ME-373,Finite element modelling and simulation,3,BA6,yes,Block 4,,
+PHYS-207(c),General physics: quanta,4,BA6,yes,Block 4,,
+ME-342,Introduction to turbomachinery,3,BA6,yes,Block 4,,
+EE-312,Matrix analysis,4,BA6,yes,Block 4,,Not in the 2026-27 plan. Code from https://graphsearch.epfl.ch/en/course/EE-312
+ME-303,Microinformatique (pour GM),4,BA6,yes,Block 4,,
+ME-351,Thermodynamics and energetics II,3,BA6,yes,Block 4,,EPFL's 2026-27 plan gives 4 credits for this code
+ME-314,Concurrent engineering project,5,BA6,yes,Block 5,,
+ME-301,Measurement techniques,4,BA6,yes,Block 5,,

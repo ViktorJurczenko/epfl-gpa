@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { getProgram, programNames } from '../../src/catalog/programs';
+import { getCourseCode, getProgram, programNames } from '../../src/catalog/programs';
 
 describe('getProgram', () => {
   it('joins the courses, blocs and requirements of the same program', () => {
@@ -25,5 +25,18 @@ describe('getProgram', () => {
       const unknown = Object.keys(courses).filter((s) => !structure.semesters.includes(s));
       expect(unknown, name).toEqual([]);
     }
+  });
+});
+
+describe('getCourseCode', () => {
+  it.each([
+    ['Computer Science', 'Algorithms I', 'CS-250'],
+    // Two courses share this name across programs, with different credits.
+    ['Civil Engineering', 'Analysis III', 'MATH-203(b)'],
+    ['Mechanical Engineering', 'Analysis III', 'MATH-202(c)'],
+    ['Computer Science', 'Stereotomy', null],
+    ['Unknown', 'Algorithms I', null],
+  ])('in %s, gives for "%s" %s', (program, course, code) => {
+    expect(getCourseCode(program, course)).toBe(code);
   });
 });

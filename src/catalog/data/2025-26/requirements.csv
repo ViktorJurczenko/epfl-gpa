@@ -1,0 +1,90 @@
+program,name,kind,credits,individual_validation,notes
+Architecture,Bloc 1,block,,,"Propedeutic pass conditions, the same for every program: weighted average, rounded to the hundredth, >= 4.00 after the summer session. The winter 3.50 checkpoint is not a pass condition."
+Architecture,Bloc 2,block,,,Same source as Bloc 1.
+Architecture,Bloc 1 (Théorie BA3-BA4),block,24,,"AR rulebook Art. 5 al. 1, ""Branches théoriques""."
+Architecture,Bloc 2 (Pratique BA3-BA4),block,28,,"AR rulebook Art. 5 al. 2, ""Branches pratiques et projets""."
+Architecture,SHS & MGT transversal,block,8,yes,"AR rulebook Art. 7 al. 2. One 2-credit course per semester, so each validates its own credits without waiting for the block."
+Architecture,"Bloc 3 (Branches théoriques, 3rd year)",not modeled,28,,"AR rulebook Art. 6. The BA5-BA6 courses here sum to 56 credits but Blocs 3 to 5 need 60: the ""Studio"" courses also contain a ""Projeter ensemble"" part of Bloc 5, which can't be split apart exactly."
+Architecture,"Bloc 4 (Branches pratiques et projets, 3rd year)",not modeled,24,,AR rulebook Art. 6. Same reason as Bloc 3.
+Architecture,Bloc 5 (Projeter ensemble),not modeled,8,,"AR rulebook Art. 7 al. 1, spans the 2nd and 3rd years. Same reason as Bloc 3."
+Civil Engineering,Bloc 1,block,,,"Propedeutic pass conditions, the same for every program: weighted average, rounded to the hundredth, >= 4.00 after the summer session. The winter 3.50 checkpoint is not a pass condition."
+Civil Engineering,Bloc 2,block,,,Same source as Bloc 1.
+Civil Engineering,Bloc 1 (Branches de base),block,15,,GC rulebook Art. 6 al. 1.
+Civil Engineering,Bloc 2 (Branches spécifiques A),block,17,,GC rulebook Art. 6 al. 2.
+Civil Engineering,Bloc 3 (Branches spécifiques B),block,19,,GC rulebook Art. 6 al. 3.
+Civil Engineering,Bloc 5 (Projet),block,5,,GC rulebook Art. 7 al. 2.
+Civil Engineering,SHS & MGT transversal,block,8,yes,"GC rulebook Art. 8 al. 2. One 2-credit course per semester, so each validates its own credits without waiting for the block."
+Civil Engineering,Bloc 4 (Branches spécifiques C),not modeled,42,,"GC rulebook Art. 7 al. 1. A pool of electives: the courses that count vary per student, while a block needs a fixed list."
+Civil Engineering,Bloc 6 (Branches à option),not modeled,6,,"GC rulebook Art. 7 al. 3. A pool of electives, like Bloc 4."
+Civil Engineering,Bloc 7 (Projeter ensemble),not modeled,8,,"GC rulebook Art. 8 al. 1, spans the 2nd and 3rd years. Its courses can't be identified in this course list."
+Communication Systems,Bloc 1,block,,,"Propedeutic pass conditions, the same for every program: weighted average, rounded to the hundredth, >= 4.00 after the summer session. The winter 3.50 checkpoint is not a pass condition."
+Communication Systems,Bloc 2,block,,,Same source as Bloc 1.
+Communication Systems,Bloc A,block,22,,SC rulebook Art. 6 al. 1.
+Communication Systems,Bloc B,block,24,,SC rulebook Art. 6 al. 2.
+Communication Systems,Bloc C,block,22,,SC rulebook Art. 7 al. 1.
+Communication Systems,SHS & MGT transversal,block,8,yes,"SC rulebook Art. 8 al. 1. One 2-credit course per semester, so each validates its own credits without waiting for the block."
+Communication Systems,"Group ""projets""",not modeled,8,,"SC rulebook Art. 7 al. 2, centered on the optional COM-307 research project. An elective pool this course list doesn't name."
+Communication Systems,"Group ""options""",not modeled,36,,SC rulebook Art. 8 al. 2. An elective pool this course list doesn't name.
+Chemistry,Bloc 1,block,,,"Propedeutic pass conditions, the same for every program: weighted average, rounded to the hundredth, >= 4.00 after the summer session. The winter 3.50 checkpoint is not a pass condition."
+Chemistry,Bloc 2,block,,,Same source as Bloc 1.
+Chemistry,SHS & MGT transversal,block,8,yes,"CGC rulebook Art. 9. One 2-credit course per semester, so each validates its own credits without waiting for the block."
+Chemistry,2nd-year blocks,not modeled,56,,"CGC rulebook (one for both chemistry programs): three blocks of 18, 23 and 15 credits, which don't match the blocs of this course list."
+Chemistry,3rd-year modules,not modeled,,,"CGC rulebook: 3 modules out of 5, chosen by the student, so there is no fixed course list."
+Chemical Engineering,Bloc 1,block,,,"Propedeutic pass conditions, the same for every program: weighted average, rounded to the hundredth, >= 4.00 after the summer session. The winter 3.50 checkpoint is not a pass condition."
+Chemical Engineering,Bloc 2,block,,,Same source as Bloc 1.
+Chemical Engineering,SHS & MGT transversal,block,8,yes,"CGC rulebook Art. 9. One 2-credit course per semester, so each validates its own credits without waiting for the block."
+Chemical Engineering,2nd-year blocks,not modeled,56,,"CGC rulebook (one for both chemistry programs): three blocks of 18, 23 and 15 credits, which don't match the blocs of this course list."
+Chemical Engineering,3rd-year blocks and group,not modeled,,,"CGC rulebook: elective blocks plus a 6-credit group passed course by course, so there is no fixed course list."
+Computer Science,Bloc 1,block,,,"Propedeutic pass conditions, the same for every program: weighted average, rounded to the hundredth, >= 4.00 after the summer session. The winter 3.50 checkpoint is not a pass condition."
+Computer Science,Bloc 2,block,,,Same source as Bloc 1.
+Computer Science,Block A,block,22,,IN rulebook Art. 6 al. 1.
+Computer Science,Block B,block,22,,IN rulebook Art. 6 al. 2.
+Computer Science,Block C,block,18,,IN rulebook Art. 7 al. 1.
+Computer Science,SHS & MGT transversal,block,8,yes,"IN rulebook Art. 8 al. 1. One 2-credit course per semester, so each validates its own credits without waiting for the block."
+Computer Science,Physics/Bio,group,4,,"IN rulebook Art. 8 al. 2. Each course is passed on its own. All are worth at least 4 credits, so any one is enough."
+Computer Science,"Group ""projets, Physique/Bio et options""",not modeled,50,,"IN rulebook Art. 7 al. 2-3 and Art. 8 al. 3: ""projets"" (8 credits, only CS-304), Physics/Bio above, and a larger ""options"" list. That list and the 12 credits allowed outside the study plan are not verified yet."
+Electrical and Electronics Engineering,Bloc 1,block,,,"Propedeutic pass conditions, the same for every program: weighted average, rounded to the hundredth, >= 4.00 after the summer session. The winter 3.50 checkpoint is not a pass condition."
+Electrical and Electronics Engineering,Bloc 2,block,,,Same source as Bloc 1.
+Electrical and Electronics Engineering,Bloc 2 (Matières spécifiques),block,30,,EL rulebook Art. 6 al. 2.
+Electrical and Electronics Engineering,Bloc 3 (Tronc commun),block,31,,EL rulebook Art. 7 al. 1.
+Electrical and Electronics Engineering,SHS & MGT transversal,block,8,yes,"EL rulebook Art. 8 (its Bloc 5). One 2-credit course per semester, so each validates its own credits without waiting for the block."
+Electrical and Electronics Engineering,Bloc 1 (Sciences de base),not modeled,27,,"EL rulebook Art. 6 al. 1. The courses of Block 1 here sum to 25 credits, an unexplained gap of 2."
+Electrical and Electronics Engineering,Groupe 1 (Options),not modeled,9,,"EL rulebook Art. 7 al. 2: at least 9 credits, passed course by course. Elective, not named in this course list."
+Electrical and Electronics Engineering,Bloc 4 (Orientations),not modeled,15,,"EL rulebook Art. 7 al. 3. Elective courses that prepare a master, not named in this course list."
+Environmental Sciences and Engineering,Bloc 1,block,,,"Propedeutic pass conditions, the same for every program: weighted average, rounded to the hundredth, >= 4.00 after the summer session. The winter 3.50 checkpoint is not a pass condition."
+Environmental Sciences and Engineering,Bloc 2,block,,,Same source as Bloc 1.
+Environmental Sciences and Engineering,Bloc 2 (Sciences de l'environnement I),block,20,,SIE rulebook Art. 6 al. 2.
+Environmental Sciences and Engineering,Bloc 3 (Sciences de l'ingénieur I),block,15,,SIE rulebook Art. 6 al. 3.
+Environmental Sciences and Engineering,Bloc 5 (Sciences de l'ingénieur II),block,21,,SIE rulebook Art. 7 al. 2.
+Environmental Sciences and Engineering,SHS & MGT transversal,block,8,yes,"SIE rulebook Art. 8 al. 2. One 2-credit course per semester, so each validates its own credits without waiting for the block."
+Environmental Sciences and Engineering,Bloc 1 (Sciences de base I),not modeled,17,,"SIE rulebook Art. 6 al. 1. The courses of Block 1 here sum to 18 credits, an unexplained gap of 1."
+Environmental Sciences and Engineering,Bloc 4 (Sciences de base et de l'environnement II),not modeled,22,,"SIE rulebook Art. 7 al. 1. The courses of Block 4 here sum to 23 credits, an unexplained gap of 1."
+Environmental Sciences and Engineering,Bloc 6 (Cours optionnels SIE),not modeled,9,,"SIE rulebook Art. 7 al. 3: at least 9 credits, elective."
+Environmental Sciences and Engineering,Bloc 7 (Projeter ensemble),not modeled,8,,"SIE rulebook Art. 8 al. 1, spans the 2nd and 3rd years."
+Life Sciences Engineering,Bloc 1,block,,,"Propedeutic pass conditions, the same for every program: weighted average, rounded to the hundredth, >= 4.00 after the summer session. The winter 3.50 checkpoint is not a pass condition."
+Life Sciences Engineering,Bloc 2,block,,,Same source as Bloc 1.
+Life Sciences Engineering,Bloc 2 (Sciences du vivant et informatique),block,26,,SV rulebook Art. 7 al. 2.
+Life Sciences Engineering,SHS & MGT transversal,block,8,yes,"SV rulebook Art. 9. One 2-credit course per semester, so each validates its own credits without waiting for the block."
+Life Sciences Engineering,Bloc 1 (Mathématiques et physique),not modeled,30,,"SV rulebook Art. 7 al. 1. The courses of Block 1 here sum to 28 credits, an unexplained gap of 2."
+Life Sciences Engineering,Bloc 3 (Ingénierie),not modeled,16,,"SV rulebook Art. 8. Block 3 here lists more credits than needed, so it is probably an elective pool."
+Life Sciences Engineering,Bloc 4 (Bio-Ingénierie),not modeled,8,,"SV rulebook Art. 8. Probably an elective pool, like Bloc 3."
+Life Sciences Engineering,Bloc 5 (Sciences du vivant),not modeled,8,,"SV rulebook Art. 8. Probably an elective pool, like Bloc 3."
+Life Sciences Engineering,Bloc 6 (Biologie quantitative et données),not modeled,8,,"SV rulebook Art. 8. Probably an elective pool, like Bloc 3."
+Life Sciences Engineering,Bloc 7 (Physiologie),not modeled,16,,"SV rulebook Art. 8. Probably an elective pool, like Bloc 3."
+Materials Science and Engineering,Bloc 1,block,,,"Propedeutic pass conditions, the same for every program: weighted average, rounded to the hundredth, >= 4.00 after the summer session. The winter 3.50 checkpoint is not a pass condition."
+Materials Science and Engineering,Bloc 2,block,,,Same source as Bloc 1.
+Materials Science and Engineering,Bloc 2 (Bases de la science des matériaux),block,19,,MX rulebook Art. 6 al. 2.
+Materials Science and Engineering,SHS & MGT transversal,block,8,yes,"MX rulebook Art. 8. One 2-credit course per semester, so each validates its own credits without waiting for the block."
+Materials Science and Engineering,Bloc 1 (Sciences de base),not modeled,37,,"MX rulebook Art. 6 al. 1. The courses of Block 1 here sum to 35 credits, an unexplained gap of 2."
+Materials Science and Engineering,Bloc 3 (Approfondissement matériaux),not modeled,56,,MX rulebook Art. 7. The 15 courses of Block 3 here were not checked against that total.
+Mathematics,All requirements,not modeled,,,"Not modeled at all: the study plan has no numbered blocs here, and the rulebook has not been read yet."
+Mechanical Engineering,Bloc 1,block,,,"Propedeutic pass conditions, the same for every program: weighted average, rounded to the hundredth, >= 4.00 after the summer session. The winter 3.50 checkpoint is not a pass condition."
+Mechanical Engineering,Bloc 2,block,,,Same source as Bloc 1.
+Mechanical Engineering,Bloc 2 (BA3-BA4),block,23,,GM rulebook Art. 6 al. 2. Named with its years so it differs from the propedeutic Bloc 2.
+Mechanical Engineering,SHS & MGT transversal,block,8,yes,"GM rulebook Art. 9 (its Bloc 6). One 2-credit course per semester, so each validates its own credits without waiting for the block."
+Mechanical Engineering,Bloc 1 (BA3-BA4),not modeled,33,,"GM rulebook Art. 6 al. 1. The courses of Block 1 here sum to 32 credits, an unexplained gap of 1."
+Mechanical Engineering,Bloc 3 (3rd year),not modeled,38,,GM rulebook Art. 8 al. 1. Not checked against the total of Block 3 here.
+Mechanical Engineering,Bloc 4 (Options),not modeled,9,,"GM rulebook Art. 7 al. 1 and Art. 8 al. 2: at least 9 credits, elective."
+Mechanical Engineering,Bloc 5 (3rd year),not modeled,9,,GM rulebook Art. 8 al. 3. Not checked against the total of Block 5 here.
+Microengineering,All requirements,not modeled,,,"Not modeled at all: the study plan has no numbered blocs here, and the rulebook has not been read yet."
+Physics,All requirements,not modeled,,,"Not modeled at all: the study plan has no numbered blocs here, and the rulebook has not been read yet."
