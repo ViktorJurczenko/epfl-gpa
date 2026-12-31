@@ -1,4 +1,6 @@
+import { useRef } from 'react';
 import Button from '../buttons/Button';
+import ModalDialog from './ModalDialog';
 
 interface ConfirmModalProps {
   title: string;
@@ -9,9 +11,7 @@ interface ConfirmModalProps {
   onCancel: () => void;
 }
 
-// Asks before a destructive action. Same approach as ScenarioNameModal:
-// Bootstrap's modal markup, shown by conditional rendering, without
-// Bootstrap's JS bundle.
+// Asks before a destructive action. Shown by conditional rendering.
 function ConfirmModal({
   title,
   message,
@@ -20,35 +20,26 @@ function ConfirmModal({
   onConfirm,
   onCancel,
 }: ConfirmModalProps) {
+  // Focus on the safe choice, so Enter doesn't destroy anything.
+  const cancelButtonRef = useRef<HTMLButtonElement>(null);
+
   return (
-    <>
-      <div className="modal-backdrop show" />
-      <div className="modal d-block" role="dialog" aria-modal="true">
-        <div className="modal-dialog modal-dialog-centered">
-          <div className="modal-content">
-            <div className="modal-header">
-              <h5 className="modal-title">{title}</h5>
-              <button
-                type="button"
-                className="btn-close"
-                aria-label={cancelLabel}
-                onClick={onCancel}
-              />
-            </div>
-            <div className="modal-body">{message}</div>
-            <div className="modal-footer">
-              {/* Focus on the safe choice, so Enter doesn't destroy anything. */}
-              <Button type="button" variant="outline-secondary" onClick={onCancel} autoFocus>
-                {cancelLabel}
-              </Button>
-              <Button type="button" variant="danger" onClick={onConfirm}>
-                {confirmLabel}
-              </Button>
-            </div>
-          </div>
-        </div>
+    <ModalDialog
+      title={title}
+      closeLabel={cancelLabel}
+      onCancel={onCancel}
+      initialFocusRef={cancelButtonRef}
+    >
+      <div className="modal-body">{message}</div>
+      <div className="modal-footer">
+        <Button ref={cancelButtonRef} type="button" variant="outline-secondary" onClick={onCancel}>
+          {cancelLabel}
+        </Button>
+        <Button type="button" variant="danger" onClick={onConfirm}>
+          {confirmLabel}
+        </Button>
       </div>
-    </>
+    </ModalDialog>
   );
 }
 

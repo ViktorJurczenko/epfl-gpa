@@ -1,4 +1,4 @@
-import type { CSSProperties, MouseEvent, ReactNode } from 'react';
+import type { CSSProperties, MouseEvent, ReactNode, Ref } from 'react';
 
 // Every plain button in the app renders through this one component, so a
 // single file controls what a button fundamentally looks like. Call sites
@@ -27,7 +27,8 @@ interface ButtonProps {
   style?: CSSProperties;
   ariaLabel?: string;
   type?: 'button' | 'submit';
-  autoFocus?: boolean;
+  /** For a parent that needs the DOM button, for example to focus it. */
+  ref?: Ref<HTMLButtonElement>;
 }
 
 function Button({
@@ -40,7 +41,7 @@ function Button({
   style,
   ariaLabel,
   type = 'button',
-  autoFocus = false,
+  ref,
 }: ButtonProps) {
   const classes = ['btn', `btn-${variant}`, size ? `btn-${size}` : '', className]
     .filter(Boolean)
@@ -48,13 +49,13 @@ function Button({
 
   return (
     <button
+      ref={ref}
       type={type}
       className={classes}
       style={style}
       onClick={onClick}
       disabled={disabled}
       aria-label={ariaLabel}
-      autoFocus={autoFocus}
       // Reuse ariaLabel as a native hover tooltip -- most buttons in this app
       // are icon-only (trash, edit, +/-, eye), so this is what tells a
       // hovering user what the icon does without adding a visible label.

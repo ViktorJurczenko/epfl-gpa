@@ -33,7 +33,7 @@ Calculator ──edits──► SemesterEntry[]  (React state in App.tsx)
 | `src/features/settings/` | `SettingsButton` (gear that opens `SettingsModal`: theme and language) and `useTheme` (light/dark, saved in `localStorage`). |
 | `src/features/home/` | `HomePage` (guest or account entry). |
 | `src/domain/` | The rules, with no UI, React state or Supabase call: `gradeMath.ts` (all grade/credit rules), `gradeTier.ts` (grade → colour), `program.ts` (what the rules need to know about a program), `types.ts` (`CourseWithGrade`, `SemesterEntry`). |
-| `src/components/ui/` | Generic pieces with no EPFL knowledge: `buttons/` (`Button`, `ToggleCourseButton`), `fields/` (`AutoCompleteField`, a fuzzy search combobox, and `IncrementField`, a grade stepper, 1.00-6.00 by 0.25, click to type), `modals/` (`ConfirmModal`), `icons/` (`Icons`). |
+| `src/components/ui/` | Generic pieces with no EPFL knowledge: `buttons/` (`Button`, `ToggleCourseButton`), `fields/` (`AutoCompleteField`, a fuzzy search combobox, and `IncrementField`, a grade stepper, 1.00-6.00 by 0.25, click to type), `modals/` (`ModalDialog`, the frame of every dialog, built on the browser's own `<dialog>`, and `ConfirmModal`), `icons/` (`Icons`). |
 | `src/lib/` | Generic helpers: `fuzzyMatch.ts`. |
 | `src/i18n/` | `en.ts` and `fr.ts` (the texts), `i18n.tsx` (the provider and `useTranslation`). |
 | `src/catalog/` | The EPFL catalog, hand-written from the 2025-26 study plans: `BachelorDatabase.tsx`, `BlocDatabase.ts`, `RequirementsDatabase.ts`, joined by `programs.ts` (below). |
