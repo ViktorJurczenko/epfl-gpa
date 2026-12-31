@@ -9,18 +9,9 @@ import Button from '../components/ui/buttons/Button';
 import ConfirmModal from '../components/ui/modals/ConfirmModal';
 import ScenarioNameModal from '../features/scenarios/ScenarioNameModal';
 import NewScenarioMenu from '../features/scenarios/NewScenarioMenu';
-import NewScenarioButtons from '../features/scenarios/NewScenarioButtons';
-import { TrashIcon, EditIcon } from '../components/ui/icons/Icons';
+import ScenarioList from '../features/scenarios/ScenarioList';
 import SettingsButton, { TOP_LEFT_CLEARANCE } from '../features/settings/SettingsButton';
 import { LanguageProvider, useTranslation } from '../i18n/i18n';
-import { gradeTierBadgeClass } from '../domain/gradeTier';
-import {
-  computeAverageForCourses,
-  computeBlocAverages,
-  computeRequirementStatuses,
-} from '../domain/gradeMath';
-import { formatBlocChip } from '../catalog/BlocDatabase';
-import { getProgram } from '../catalog/programs';
 import { createScenario, nextDefaultScenarioName } from '../features/scenarios/scenarios';
 import type { Scenario } from '../features/scenarios/scenarios';
 import type { SemesterEntry } from '../domain/types';
@@ -106,6 +97,7 @@ function AppContent() {
 
   /** Saves what is pending, then signs out, or asks first if something can't be saved. */
   async function handleSignOut() {
+    if (!userId) return;
     setSignOutFailed(false);
     setSignOutStep('working');
     const saved = await saveNow();
@@ -154,7 +146,7 @@ function AppContent() {
    * Opens a draft that starts from the main calculation, to explore "what if I
    * get a 5 instead of a 4 on this final" without touching the real grades.
    *
-   * Sharing the array with the draft is safe: every handler in Calculator.tsx
+   * Sharing the array with the draft is safe: every edit in the calculator
    * replaces it with a new one instead of changing it in place.
    */
   function handleDuplicateCurrentAsScenario() {
@@ -390,122 +382,17 @@ function AppContent() {
             setSemesterEntries={setSemesterEntries}
           />
 
-          {/* Saved scenarios list — always show the section so the create button is reachable. */}
-          <div className="mb-4">
-            <h3 className="h5 mb-3">{t('app.savedScenarios')}</h3>
-            {scenarioError && (
-              <div
-                className="alert alert-danger d-flex justify-content-between align-items-center gap-2"
-                role="alert"
-              >
-                <span>
-                  {t(
-                    scenarioError.action === 'save'
-                      ? 'app.scenarioSaveFailed'
-                      : 'app.scenarioDeleteFailed',
-                    { name: scenarioError.scenario.name },
-                  )}
-                </span>
-                <div className="d-flex gap-2 flex-shrink-0">
-                  <Button variant="outline-danger" size="sm" onClick={retryScenarioChange}>
-                    {t('app.retry')}
-                  </Button>
-                  <button
-                    type="button"
-                    className="btn-close"
-                    aria-label={t('app.dismiss')}
-                    onClick={dismissScenarioError}
-                  />
-                </div>
-              </div>
-            )}
-            <div className="card mb-3">
-              <div className="card-body p-0">
-                {scenarios.map((scenario, index) => {
-                  const average = computeAverageForCourses(
-                    scenario.semesterEntries.flatMap((e) => e.courses),
-                  );
-                  const program = getProgram(scenario.bachelor);
-                  const blocAverages = computeBlocAverages(program, scenario.semesterEntries);
-                  const requirementStatuses = computeRequirementStatuses(
-                    program,
-                    scenario.semesterEntries,
-                  );
-                  const passedRequirements = requirementStatuses.filter((r) => r.passed).length;
-                  return (
-                    <div
-                      key={scenario.id}
-                      className={`p-3 ${index < scenarios.length - 1 ? 'border-bottom' : ''}`}
-                    >
-                      <div className="d-flex justify-content-between align-items-center gap-2">
-                        <div className="me-2" style={{ minWidth: 0 }}>
-                          <div className="fw-semibold">{scenario.name}</div>
-                          <div className="small text-secondary">
-                            {scenario.bachelor || t('app.noBachelorSelected')}
-                          </div>
-                        </div>
-                        <div className="d-flex align-items-center gap-2 flex-shrink-0">
-                          <span
-                            className={`badge rounded-pill ${average !== null ? gradeTierBadgeClass(average) : 'text-bg-secondary'}`}
-                          >
-                            {average !== null ? average : '--'}
-                          </span>
-                          <Button
-                            variant="outline-secondary"
-                            className="rounded-circle p-0 border-0 d-flex align-items-center justify-content-center"
-                            style={{ width: '28px', height: '28px' }}
-                            ariaLabel={t('app.editScenario')}
-                            onClick={() => handleOpenScenario(scenario)}
-                          >
-                            <EditIcon size={14} />
-                          </Button>
-                          <Button
-                            variant="outline-danger"
-                            className="rounded-circle p-0 border-0 d-flex align-items-center justify-content-center"
-                            style={{ width: '28px', height: '28px' }}
-                            ariaLabel={t('app.deleteScenario')}
-                            onClick={() => deleteScenario(scenario)}
-                          >
-                            <TrashIcon size={14} />
-                          </Button>
-                        </div>
-                      </div>
-                      {(requirementStatuses.length > 0 || blocAverages.length > 0) && (
-                        <div className="d-flex flex-wrap align-items-center gap-2 mt-2">
-                          {requirementStatuses.length > 0 && (
-                            <span className="badge rounded-pill bg-body-secondary border">
-                              {passedRequirements}/{requirementStatuses.length}{' '}
-                              {t('app.requirementsMet')}
-                            </span>
-                          )}
-                          {blocAverages.map((b) => (
-                            <span key={b.blocName} className="d-flex align-items-center gap-1">
-                              <span className="small text-secondary">
-                                {formatBlocChip(b.blocName)}
-                              </span>
-                              <span
-                                className={`badge rounded-pill ${b.average !== null ? gradeTierBadgeClass(b.average) : 'text-bg-secondary'}`}
-                                style={{ fontSize: '0.72rem' }}
-                              >
-                                {b.average !== null ? b.average : '--'}
-                              </span>
-                            </span>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                  );
-                })}
-                <div className="p-3">
-                  <NewScenarioButtons
-                    canDuplicate={selectedBachelor !== '' && semesterEntries.length > 0}
-                    onCreateBlank={handleCreateScenario}
-                    onDuplicateCurrent={handleDuplicateCurrentAsScenario}
-                  />
-                </div>
-              </div>
-            </div>
-          </div>
+          <ScenarioList
+            scenarios={scenarios}
+            error={scenarioError}
+            onRetry={retryScenarioChange}
+            onDismissError={dismissScenarioError}
+            onOpen={handleOpenScenario}
+            onDelete={deleteScenario}
+            canDuplicate={selectedBachelor !== '' && semesterEntries.length > 0}
+            onCreateBlank={handleCreateScenario}
+            onDuplicateCurrent={handleDuplicateCurrentAsScenario}
+          />
         </>
       )}
     </div>

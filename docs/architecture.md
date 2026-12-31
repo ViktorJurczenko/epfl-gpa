@@ -25,11 +25,11 @@ Calculator ──edits──► SemesterEntry[]  (React state in usePlans)
 | Path | Role |
 |---|---|
 | `src/app/main.tsx` | Mounts `App` and imports the Bootstrap CSS and `global.css`. |
-| `src/app/App.tsx` | Everything app-wide: the "page" state (`home` / `auth` / `calculator` / `scenario`), the scenario draft state, the sign-out steps, and the saved-scenarios list rendering. |
+| `src/app/App.tsx` | Everything app-wide: the "page" state (`home` / `auth` / `calculator` / `scenario`), the scenario draft state, and the sign-out steps. |
 | `src/app/usePlans.ts` | The hook that holds the loaded grades (main calculation and scenarios), and whether they are loaded and saved. It hands every change to an `AccountSaver`. |
 | `src/features/calculator/Calculator.tsx` | The program picker, the semester adder and the semester cards with their courses. It is *controlled*: it owns no grade data, only receives `semesterEntries` and a setter, so the same component edits either the main calculation or a scenario draft. |
 | `src/features/calculator/` (others) | `SummaryBar` (semester count, cycle credits, overall average), `BlocPanel` (bloc averages and requirement status chips), `SemesterAdder`. |
-| `src/features/scenarios/` | `ScenarioNameModal`, `NewScenarioMenu` / `NewScenarioButtons`, `scenarios.ts` (the `Scenario` type, ids, default names), and `scenarioFailures.ts` (which scenario changes could not be stored). |
+| `src/features/scenarios/` | `ScenarioList` (the saved scenarios under the calculator, with their averages), `ScenarioNameModal`, `NewScenarioMenu` / `NewScenarioButtons`, `scenarios.ts` (the `Scenario` type, ids, default names), and `scenarioFailures.ts` (which scenario changes could not be stored). |
 | `src/features/auth/` | `AuthPage` (the sign-in / sign-up form), `epflEmail.ts` (which addresses the form accepts), `authService.ts` (the Supabase sign-in and sign-up calls) and `useAuth` (the signed-in user, kept in sync with the Supabase session, whether checking that session failed, and sign-out). |
 | `src/features/settings/` | `SettingsButton` (gear that opens `SettingsModal`: theme and language) and `useTheme` (light/dark, saved in `localStorage`). |
 | `src/features/home/` | `HomePage` (guest or account entry). |
@@ -107,5 +107,5 @@ These are the places that make the app rigid today. Each is a step under "Modula
 - The catalog is TypeScript code pinned to one academic year (2025-26), so a new year means editing code.
 - The semesters, the lookback pairs and the 60/120 thresholds are one constant shared by every program (`src/catalog/bachelorStructure.ts`).
 - Course identity is the display name, in the catalog and in saved user data.
-- `App.tsx` combines navigation and the scenario list, and navigation has no URLs.
+- Navigation is a `page` state in `App.tsx`, without URLs.
 - New courses default to grade 4.00, which counts as passed.

@@ -13,7 +13,7 @@ What is being worked on and what comes next. Finished workstreams move to `.clau
 | Workstream | Status | Next step |
 |---|---|---|
 | [Database review and hardening](#database-review-and-hardening) | active | Create the new tables, after the course codes |
-| [Modularisation](#modularisation) | active | Extract `ScenarioList` from `App.tsx` |
+| [Modularisation](#modularisation) | active | Split `Calculator.tsx` |
 | [Sonar findings](#sonar-findings) | active | Fix the accessibility ones |
 | [Catalog as data](#catalog-as-data) | active | Add course codes and convert to CSV |
 | [Web analytics](#web-analytics) | active | Add the Vercel component |
@@ -25,7 +25,7 @@ What is being worked on and what comes next. Finished workstreams move to `.clau
 Across workstreams, in the order to do them. The reasons: tests before any refactor; the folder move before new modules are written; the real-data-loss risk before anything cosmetic; CI before the refactors and the first new migration, so every later change is checked automatically; the storage classes before the redesign, so the redesign changes one of them.
 
 1. The accessibility issues Sonar found (*Sonar findings*).
-2. Split `App.tsx` and `Calculator.tsx` (*Modularisation*), with the Sonar issues that sit in the same code.
+2. Split `Calculator.tsx` (*Modularisation*), with the Sonar issues that sit in the same code.
 3. Catalog as data: course codes and conversion to CSV (*Catalog*). The new tables identify courses by code, so it comes before them.
 4. Stored-data redesign: safe sync, migrate the existing rows, regenerate the types (*Database*).
 5. The rest: remaining *Modularisation* steps, 2026-27 data, then *Code comments*. Students choose their study year only once the new tables exist, because the current ones can't store it.
@@ -54,6 +54,8 @@ Across workstreams, in the order to do them. The reasons: tests before any refac
   `saveMain` in `src/persistence/accountStorage.ts` deletes all of the user's rows, then inserts the current state. These are two separate requests with no transaction (a transaction would make them succeed or fail together): if the insert fails after the delete, the user's data is gone. Two open tabs also overwrite each other. Replace with one Postgres function, `save_plan`, that writes a whole plan in a transaction.
 - [ ] Close the last gaps around signing out from another tab
   If another tab signs out while this one is between the delete and the insert of a save, the insert is refused and the semesters are lost. Signing in again at that moment can also load an account that looks empty. `save_plan` removes both, since it writes everything or nothing. Check them again once the app uses it.
+- [ ] Give up on a save that never gets an answer
+  Signing out waits for the pending save. If the connection hangs without an error, "Signing out…" stays on screen until the page is reloaded. Add a time limit to the requests of `AccountStorage`, so a hanging one counts as failed and the student is asked what to do.
 - [x] Confirm before changing program wipes the semesters
 - [x] Surface scenario write failures
 - [ ] Migrate the existing rows and regenerate the types
@@ -61,7 +63,7 @@ Across workstreams, in the order to do them. The reasons: tests before any refac
 
 ### Modularisation
 
-**Goal:** make each part of the code easy to find, understand, test and change alone. Split `App.tsx` (534 lines: navigation, sign-out, scenario list) and `Calculator.tsx` (560 lines) along clear seams, and group the files by feature instead of the flat `components/` folder. Small steps, behaviour unchanged at each one. Target layout:
+**Goal:** make each part of the code easy to find, understand, test and change alone. Split `App.tsx` (420 lines: navigation, sign-out, scenario draft) and `Calculator.tsx` (560 lines) along clear seams, and group the files by feature instead of the flat `components/` folder. Small steps, behaviour unchanged at each one. Target layout:
 
 ```
 src/
@@ -96,7 +98,7 @@ src/
   `loadSemester` (`src/features/calculator/Calculator.tsx:80`) loads every mandatory course without checking what is already added. A BA3 course picked through BA5's search is listed again when BA3 is added, and its credits count twice. The same happens with BA4 and BA6. Skip the courses already added in the program.
 - [ ] Split `Calculator.tsx`
   `SemesterCard` and `CourseRow` components; the edit handlers (add semester, set grade, add or remove an elective) as pure functions in `src/domain/` that take and return `SemesterEntry[]`, tested.
-- [ ] Extract `ScenarioList` from `App.tsx`
+- [x] Extract `ScenarioList` from `App.tsx`
 - [x] Move the program structure into config
 - [x] Pass the program rules into `gradeMath.ts`
 - [x] Split the translations from the provider
