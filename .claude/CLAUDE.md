@@ -29,7 +29,7 @@ Layout: `src/app/` (`App` and the entry point), `src/features/` (one folder per 
   - Within a plan the user approved, commit, push the branch to `origin` and open its pull request without asking each time: the pull request is the review. Outside one, ask first.
   - Parallel tracks each get a branch in a temporary git worktree, removed as soon as its pull request is open. A branch that needs an unmerged one starts from it and targets it (a stacked pull request).
   - `production` is what Vercel deploys. It moves only through a release pull request from `main`, opened only when asked.
-- **Skills.** Tests follow the `write-tests` skill: write them inline, and use `test-agent` only when the user asks. Docs, comments, plan entries and commit bodies follow the `write-docs` skill, pull requests the `write-pr` skill. Before committing, review the change with the `review-changes` skill: `deep-review-agent` (Sonnet) for any change to code logic or the schema, `quick-review-agent` (Haiku) for docs-only or test-only changes and small fixes after a deep review. Give the reviewer the exact check commands you ran and their results.
+- **Skills.** Tests follow the `write-tests` skill: write them inline, and use `test-agent` only when the user asks. Docs, comments, plan entries and commit bodies follow the `write-docs` skill, pull requests the `write-pr` skill. Every commit is reviewed first, with the `review-changes` skill, and made only after the verdict "approve". No exception for small follow-ups, review fixes or conflict fixes: `deep-review-agent` (Sonnet) for any change to code logic or the schema, `quick-review-agent` (Haiku) for docs-only or test-only changes and small fixes after a deep review. Give the reviewer the exact check commands you ran and their results.
 - **Done bar.** A change is done only when `npm run format:check`, `npm run build`, `npm run lint` and `npm test` are clean, new pure logic (`src/domain/`, `src/lib/`) has tests, the living docs are updated, and the change is in a pull request the user can review.
 
 ## Conventions
@@ -38,6 +38,7 @@ Layout: `src/app/` (`App` and the entry point), `src/features/` (one folder per 
 - State updates are immutable: map/filter to new arrays and objects, never mutate entries in place (saved scenarios share array references with the main state).
 - Grade and credit rules are pure functions in `src/domain/`, not inside components.
 - Catalog courses are identified by their exact display name across `BachelorDatabase.tsx`, `BlocDatabase.ts` and `RequirementsDatabase.ts`; a rename must be made in all three.
+- Named functions are declarations (`function name() {}`) with a `/** */` doc comment, also inside hooks and components. Arrow functions are for callbacks passed directly to another function. Older files are converted when they are next changed.
 - Comments explain why, not what.
 
 ## Where to read more

@@ -119,6 +119,17 @@ export const en = {
     '"{name}" could not be deleted and is back in the list. Try again later.',
   'app.loadFailed':
     'Your saved semesters and scenarios could not be loaded. Nothing was changed. Check your connection and try again.',
+  'app.loading': 'Loading your semesters and scenarios…',
+  'app.sessionCheckFailed':
+    'We could not check whether you are signed in. Reload the page, or sign in again.',
+  'app.signingOut': 'Signing out…',
+  'app.signOutFailed':
+    'You could not be signed out and are still signed in. Check your connection and try again.',
+  'app.signOutUnsavedTitle': 'Sign out without saving?',
+  'app.signOutUnsavedMessage':
+    'Your latest changes could not be saved to your account. If you sign out now, they are lost.',
+  'app.signOutUnsavedConfirm': 'Sign out anyway',
+  'app.signOutUnsavedCancel': 'Stay signed in',
   'app.retry': 'Retry',
   'app.dismiss': 'Dismiss',
   'app.welcome': 'Welcome,',

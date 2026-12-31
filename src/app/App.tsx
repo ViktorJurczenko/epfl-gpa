@@ -1,11 +1,12 @@
-import { useState, useEffect, useRef } from 'react';
-import { supabase } from '../persistence/supabaseClient';
+import { useState, useEffect, useLayoutEffect, useRef } from 'react';
+import { usePlans } from './usePlans';
 import { useAuth } from '../features/auth/useAuth';
 import { useTheme } from '../features/settings/useTheme';
 import HomePage from '../features/home/HomePage';
 import AuthPage from '../features/auth/AuthPage';
 import Calculator from '../features/calculator/Calculator';
 import Button from '../components/ui/buttons/Button';
+import ConfirmModal from '../components/ui/modals/ConfirmModal';
 import ScenarioNameModal from '../features/scenarios/ScenarioNameModal';
 import NewScenarioMenu from '../features/scenarios/NewScenarioMenu';
 import NewScenarioButtons from '../features/scenarios/NewScenarioButtons';
@@ -22,8 +23,7 @@ import { formatBlocChip } from '../catalog/BlocDatabase';
 import { getProgram } from '../catalog/programs';
 import { createScenario, nextDefaultScenarioName } from '../features/scenarios/scenarios';
 import type { Scenario } from '../features/scenarios/scenarios';
-import type { SemesterEntry, CourseWithGrade } from '../domain/types';
-import type { Json } from '../persistence/database.types';
+import type { SemesterEntry } from '../domain/types';
 
 // Wraps AppContent in the language provider so every descendant can call
 // useTranslation() -- kept as a thin wrapper rather than folding the
@@ -40,15 +40,26 @@ function App() {
 function AppContent() {
   const { t } = useTranslation();
 
-  const { user, signOut } = useAuth();
+  const { user, sessionCheckFailed, signOut } = useAuth();
   const { theme, toggleTheme } = useTheme();
-
-  const handleSignOut = async () => {
-    await signOut();
-    // onAuthStateChange will set user to null, which triggers the load
-    // effect below to clear all state automatically.
-    setPage('home');
-  };
+  // Compared by id, because every token refresh brings a new `user` object.
+  const userId = user?.id ?? null;
+  const {
+    selectedBachelor,
+    setSelectedBachelor,
+    semesterEntries,
+    setSemesterEntries,
+    scenarios,
+    saveScenario,
+    deleteScenario,
+    scenarioError,
+    retryScenarioChange,
+    dismissScenarioError,
+    loadState,
+    retryLoad,
+    saveStatus,
+    saveNow,
+  } = usePlans(userId);
 
   // -- Navigation ----------------------------------------------------------
   //   'home'       -- landing page (two-option or welcome-back layout)
@@ -66,169 +77,45 @@ function AppContent() {
     window.scrollTo(0, 0);
   }, [page]);
 
-  // -- Main calculation state ----------------------------------------------
-  const [selectedBachelor, setSelectedBachelor] = useState<string>('');
-  const [semesterEntries, setSemesterEntries] = useState<SemesterEntry[]>([]);
+  // -- Sign-out ------------------------------------------------------------
+  // Anything but 'idle' replaces the whole page, so no edit and no second click
+  // can slip in while the last edit is being saved.
+  //   'working' -- saving the last edit, then signing out
+  //   'unsaved' -- that save failed, asking whether to sign out anyway
+  const [signOutStep, setSignOutStep] = useState<'idle' | 'working' | 'unsaved'>('idle');
+  const [signOutFailed, setSignOutFailed] = useState(false);
 
-  // -- Saved scenarios -----------------------------------------------------
-  const [scenarios, setScenarios] = useState<Scenario[]>([]);
+  // Another tab can change the account while the functions below are waiting.
+  // They then stop, since the new account's screen isn't theirs to change. A
+  // ref, because they only see the `userId` of the moment they were started.
+  const currentUserId = useRef(userId);
+  useLayoutEffect(() => {
+    currentUserId.current = userId;
+  }, [userId]);
 
-  // -- DB sync guard -------------------------------------------------------
-  // Set to true after the initial data load completes so the debounced sync
-  // effect below does not fire before the data has been fetched from the DB.
-  const [dataLoaded, setDataLoaded] = useState(false);
-  // True when the saved data couldn't be read. The calculator is hidden then:
-  // an empty one would look like an empty account.
-  const [loadFailed, setLoadFailed] = useState(false);
-  // Incremented by the Retry button to run the load again.
-  const [loadAttempt, setLoadAttempt] = useState(0);
-  // The entries exactly as they came from the database. While the state is
-  // still this same array, nothing was edited and there is nothing to save.
-  const loadedEntries = useRef<SemesterEntry[] | null>(null);
+  /** Signs out without saving. If that fails, back to the page with a message. */
+  async function finishSignOut() {
+    if (!userId) return;
+    setSignOutStep('working');
+    const signedOut = await signOut(userId);
+    // On success `user` is now null, which clears the grades and this step.
+    if (currentUserId.current !== userId) return;
+    setSignOutFailed(!signedOut);
+    setSignOutStep('idle');
+  }
 
-  // -- Save status indicator ------------------------------------------------
-  // Surfaces the debounced sync below in the header, since it otherwise
-  // happens silently: 'saving' as soon as a change is pending (during the
-  // debounce window), 'saved' once the write completes, then back to
-  // 'idle' a couple seconds later so it doesn't linger indefinitely.
-  // 'error' stays until the next change, which retries the whole save from
-  // the in-memory state.
-  const [saveStatus, setSaveStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
-
-  useEffect(() => {
-    if (saveStatus !== 'saved') return;
-    const timer = setTimeout(() => setSaveStatus('idle'), 2000);
-    return () => clearTimeout(timer);
-  }, [saveStatus]);
-
-  // -- Load (or clear) data when the signed-in user changes ----------------
-  // Using user?.id as the dependency means this only re-runs when the actual
-  // user changes (sign-in / sign-out), NOT on every auth token refresh.
-  const userId = user?.id ?? null;
-
-  useEffect(() => {
-    if (!userId) {
-      // Signed out or guest -- reset everything to empty.
-      setLoadFailed(false);
-      setDataLoaded(false);
-      setSemesterEntries([]);
-      setSelectedBachelor('');
-      setScenarios([]);
-      return;
+  /** Saves what is pending, then signs out, or asks first if something can't be saved. */
+  async function handleSignOut() {
+    setSignOutFailed(false);
+    setSignOutStep('working');
+    const saved = await saveNow();
+    if (currentUserId.current !== userId) return;
+    if (saved) {
+      await finishSignOut();
+    } else {
+      setSignOutStep('unsaved');
     }
-
-    // Signed in -- fetch semester entries and scenarios in parallel.
-    setDataLoaded(false);
-    // Set when the user changes before the answer arrives, so one account's
-    // data never shows up after signing out or in another account.
-    let cancelled = false;
-
-    // The error stays on screen during a retry: an empty calculator would
-    // accept edits that the answer then replaces.
-    const showLoadError = (error: unknown) => {
-      console.error('Loading saved data failed:', error);
-      setLoadFailed(true);
-    };
-
-    Promise.all([
-      supabase.from('semester_entries').select('*').order('created_at', { ascending: true }),
-      supabase.from('scenarios').select('*').order('created_at', { ascending: true }),
-    ])
-      .then(([entriesResult, scenariosResult]) => {
-        if (cancelled) return;
-
-        // A failed read has no rows, like an empty account. Stop here, with
-        // dataLoaded still false: otherwise the sync below would save that empty
-        // state, deleting everything the user has.
-        const loadError = entriesResult.error ?? scenariosResult.error;
-        if (loadError) {
-          showLoadError(loadError);
-          return;
-        }
-
-        // Map DB rows back to the app's SemesterEntry shape.
-        const entries: SemesterEntry[] = (entriesResult.data ?? []).map((row) => ({
-          bachelor: row.bachelor,
-          semester: row.semester,
-          // `courses` is stored as JSON -- cast to the runtime type.
-          courses: row.courses as unknown as CourseWithGrade[],
-        }));
-        loadedEntries.current = entries;
-        setSemesterEntries(entries);
-        // Pre-select the bachelor from the first loaded entry.
-        if (entries.length > 0) setSelectedBachelor(entries[0].bachelor);
-
-        // Map DB rows back to the app's Scenario shape.
-        setScenarios(
-          (scenariosResult.data ?? []).map((row) => ({
-            id: row.id,
-            name: row.name,
-            bachelor: row.bachelor,
-            // `semester_entries` is stored as JSON -- cast to runtime type.
-            semesterEntries: row.semester_entries as unknown as SemesterEntry[],
-            createdAt: new Date(row.created_at).getTime(),
-          })),
-        );
-
-        // Allow the sync effect to fire from here on.
-        setLoadFailed(false);
-        setDataLoaded(true);
-      })
-      .catch((error: unknown) => {
-        // Supabase returns its errors, so this is an unexpected one, such as a
-        // stored row the mapping above can't read.
-        if (!cancelled) showLoadError(error);
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [userId, loadAttempt]);
-
-  // -- Debounce-sync semester entries to DB --------------------------------
-  // Strategy: delete all current rows for the user, then re-insert the full
-  // current state. Simple and correct for small datasets.
-  // The 1.5 s debounce prevents a write on every keystroke while typing grades.
-  useEffect(() => {
-    if (!user || !dataLoaded) return;
-    // Relies on every edit producing a new array (see CLAUDE.md): one made in
-    // place would never be saved.
-    if (semesterEntries === loadedEntries.current) return;
-
-    setSaveStatus('saving');
-    const timer = setTimeout(async () => {
-      // Remove everything first, then re-insert current state.
-      // Not atomic: if the insert fails after the delete, the database is
-      // empty until the next successful save (see .claude/PLAN.md).
-      const { error: deleteError } = await supabase
-        .from('semester_entries')
-        .delete()
-        .eq('user_id', user.id);
-      let error = deleteError;
-
-      if (!error && semesterEntries.length > 0) {
-        const { error: insertError } = await supabase.from('semester_entries').insert(
-          semesterEntries.map((e) => ({
-            user_id: user.id,
-            bachelor: e.bachelor,
-            semester: e.semester,
-            courses: e.courses as unknown as Json,
-          })),
-        );
-        error = insertError;
-      }
-
-      if (error) {
-        console.error('Saving semester entries failed:', error);
-        setSaveStatus('error');
-      } else {
-        setSaveStatus('saved');
-      }
-    }, 1500);
-
-    return () => clearTimeout(timer);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [semesterEntries, userId, dataLoaded]);
+  }
 
   // -- Scenario draft state ------------------------------------------------
   // A second Calculator's worth of state for creating / editing a scenario
@@ -238,158 +125,106 @@ function AppContent() {
   // The id of the scenario being edited, or null when starting a new draft.
   const [editingScenarioId, setEditingScenarioId] = useState<string | null>(null);
   const [showSaveModal, setShowSaveModal] = useState(false);
-  // The last scenario write that failed, shown above the list. `retry` is set
-  // when the scenario is only on screen and sending it again can fix that.
-  const [scenarioError, setScenarioError] = useState<{
-    message: string;
-    retry: (() => void) | null;
-  } | null>(null);
+
+  // A draft belongs to the account it was started in. When the account changes
+  // (also from another tab), drop it, so it can't be saved into the next one.
+  const [draftUserId, setDraftUserId] = useState(userId);
+  if (draftUserId !== userId) {
+    setDraftUserId(userId);
+    setDraftBachelor('');
+    setDraftEntries([]);
+    setEditingScenarioId(null);
+    setShowSaveModal(false);
+    setSignOutStep('idle');
+    setSignOutFailed(false);
+    if (page === 'scenario') setPage('calculator');
+  }
 
   // -- Scenario handlers ---------------------------------------------------
 
-  const handleCreateScenario = () => {
+  /** Opens an empty draft. */
+  function handleCreateScenario() {
     setDraftBachelor('');
     setDraftEntries([]);
     setEditingScenarioId(null);
     setPage('scenario');
-  };
+  }
 
-  // Seed the scenario draft with the current main calculation instead of
-  // starting blank -- e.g. mid-semester, exploring "what if I get a 5
-  // instead of a 4 on this final" without touching the real tracked grades.
-  // Sharing the semesterEntries array reference with the draft is safe: every
-  // handler in Calculator.tsx replaces it with a new array on any edit
-  // (see toggleCourseDisabled/handleGradeChange) rather than mutating it in
-  // place, so editing the draft afterward can never affect the main state.
-  const handleDuplicateCurrentAsScenario = () => {
+  /**
+   * Opens a draft that starts from the main calculation, to explore "what if I
+   * get a 5 instead of a 4 on this final" without touching the real grades.
+   *
+   * Sharing the array with the draft is safe: every handler in Calculator.tsx
+   * replaces it with a new one instead of changing it in place.
+   */
+  function handleDuplicateCurrentAsScenario() {
     setDraftBachelor(selectedBachelor);
     setDraftEntries(semesterEntries);
     setEditingScenarioId(null);
     setPage('scenario');
-  };
+  }
 
-  // Load a saved scenario into the draft Calculator for editing.
-  const handleOpenScenario = (scenario: Scenario) => {
+  /** Loads a saved scenario into the draft Calculator for editing. */
+  function handleOpenScenario(scenario: Scenario) {
     setDraftBachelor(scenario.bachelor);
     setDraftEntries(scenario.semesterEntries);
     setEditingScenarioId(scenario.id);
     setPage('scenario');
-  };
+  }
 
-  // Discard the draft and return to the main calculator.
-  const handleCancelScenario = () => {
+  /** Leaves the draft without saving it and returns to the main calculator. */
+  function handleCancelScenario() {
     setShowSaveModal(false);
     setPage('calculator');
-  };
+  }
 
-  // Scenario writes update the screen first and the database after. On a
-  // failure the user is told: a failed delete puts the scenario back (the
-  // database still has it); a failed save keeps it on screen, with a retry,
-  // so the user's work isn't thrown away.
-  const handleDeleteScenario = (id: string) => {
-    const removed = scenarios.find((s) => s.id === id);
-    if (!removed) return;
-    setScenarios(scenarios.filter((s) => s.id !== id));
-    setScenarioError(null);
-    // supabase-js's query builder is a thenable: the request is only sent
-    // once something consumes it via .then()/await, so it can't be a bare
-    // fire-and-forget statement.
-    if (user) {
-      supabase
-        .from('scenarios')
-        .delete()
-        .eq('id', id)
-        .eq('user_id', user.id)
-        .then(({ error }) => {
-          if (!error) return;
-          console.error('Failed to delete scenario:', error);
-          setScenarios((prev) => [...prev, removed].sort((a, b) => a.createdAt - b.createdAt));
-          setScenarioError({
-            message: t('app.scenarioDeleteFailed', { name: removed.name }),
-            retry: null,
-          });
-        });
+  /** Saves the draft as a brand-new scenario. */
+  function handleSaveAsNew(name: string) {
+    saveScenario(createScenario(name, draftBachelor, draftEntries));
+    setShowSaveModal(false);
+    setPage('calculator');
+  }
+
+  /** Overwrites the scenario being edited with the current draft. */
+  function handleOverwrite(name: string) {
+    const edited = scenarios.find((s) => s.id === editingScenarioId);
+    if (edited) {
+      // Keeps the id and createdAt, so it stays at the same place in the list.
+      saveScenario({ ...edited, name, bachelor: draftBachelor, semesterEntries: draftEntries });
     }
-  };
-
-  // Upsert (insert, or update if the id already exists) rather than insert,
-  // so a retry after a lost response doesn't fail on the duplicate id.
-  const persistNewScenario = (scenario: Scenario) => {
-    if (!user) return;
-    supabase
-      .from('scenarios')
-      .upsert({
-        id: scenario.id,
-        user_id: user.id,
-        name: scenario.name,
-        bachelor: scenario.bachelor,
-        semester_entries: scenario.semesterEntries as unknown as Json,
-      })
-      .then(({ error }) => {
-        if (!error) return;
-        console.error('Failed to save scenario:', error);
-        setScenarioError({
-          message: t('app.scenarioSaveFailed', { name: scenario.name }),
-          retry: () => persistNewScenario(scenario),
-        });
-      });
-  };
-
-  const persistScenarioUpdate = (
-    id: string,
-    name: string,
-    bachelor: string,
-    entries: SemesterEntry[],
-  ) => {
-    if (!user) return;
-    supabase
-      .from('scenarios')
-      .update({ name, bachelor, semester_entries: entries as unknown as Json })
-      .eq('id', id)
-      .eq('user_id', user.id)
-      .then(({ error }) => {
-        if (!error) return;
-        console.error('Failed to update scenario:', error);
-        setScenarioError({
-          message: t('app.scenarioSaveFailed', { name }),
-          retry: () => persistScenarioUpdate(id, name, bachelor, entries),
-        });
-      });
-  };
-
-  // Save the draft as a brand-new scenario.
-  const handleSaveAsNew = (name: string) => {
-    const newScenario = createScenario(name, draftBachelor, draftEntries);
-    setScenarios([...scenarios, newScenario]);
     setShowSaveModal(false);
     setPage('calculator');
-    setScenarioError(null);
-    persistNewScenario(newScenario);
-  };
-
-  // Overwrite an existing scenario with the current draft content.
-  const handleOverwrite = (name: string) => {
-    setScenarios(
-      scenarios.map((s) =>
-        s.id === editingScenarioId
-          ? { ...s, name, bachelor: draftBachelor, semesterEntries: draftEntries }
-          : s,
-      ),
-    );
-    setShowSaveModal(false);
-    setPage('calculator');
-    setScenarioError(null);
-    if (editingScenarioId) {
-      persistScenarioUpdate(editingScenarioId, name, draftBachelor, draftEntries);
-    }
-  };
+  }
 
   // -- Render --------------------------------------------------------------
+
+  if (signOutStep !== 'idle') {
+    return (
+      <>
+        {signOutStep === 'working' && (
+          <output className="d-block text-center text-secondary mt-5 mb-3">
+            {t('app.signingOut')}
+          </output>
+        )}
+        {signOutStep === 'unsaved' && (
+          <ConfirmModal
+            title={t('app.signOutUnsavedTitle')}
+            message={t('app.signOutUnsavedMessage')}
+            confirmLabel={t('app.signOutUnsavedConfirm')}
+            cancelLabel={t('app.signOutUnsavedCancel')}
+            onConfirm={finishSignOut}
+            onCancel={() => setSignOutStep('idle')}
+          />
+        )}
+      </>
+    );
+  }
 
   if (page === 'home') {
     return (
       <>
         <SettingsButton theme={theme} onToggleTheme={toggleTheme} />
+        <AccountAlerts sessionCheckFailed={sessionCheckFailed} signOutFailed={signOutFailed} />
         <HomePage
           onEnterGuest={() => setPage('calculator')}
           onGoToAuth={() => setPage('auth')}
@@ -475,6 +310,7 @@ function AppContent() {
   return (
     <div className="container mt-4">
       <SettingsButton theme={theme} onToggleTheme={toggleTheme} />
+      <AccountAlerts sessionCheckFailed={sessionCheckFailed} signOutFailed={signOutFailed} />
       <div className="d-flex justify-content-between align-items-center mb-4">
         <Button
           variant="link"
@@ -505,7 +341,7 @@ function AppContent() {
               )}
             </span>
           )}
-          {!loadFailed && (
+          {loadState === 'ready' && (
             <NewScenarioMenu
               canDuplicate={selectedBachelor !== '' && semesterEntries.length > 0}
               onCreateBlank={handleCreateScenario}
@@ -531,22 +367,21 @@ function AppContent() {
         )}
       </div>
 
-      {loadFailed ? (
+      {loadState === 'loading' && (
+        <output className="d-block text-secondary mb-3">{t('app.loading')}</output>
+      )}
+      {loadState === 'failed' && (
         <div
           className="alert alert-danger d-flex justify-content-between align-items-center gap-2"
           role="alert"
         >
           <span>{t('app.loadFailed')}</span>
-          <Button
-            variant="outline-danger"
-            size="sm"
-            className="flex-shrink-0"
-            onClick={() => setLoadAttempt((attempt) => attempt + 1)}
-          >
+          <Button variant="outline-danger" size="sm" className="flex-shrink-0" onClick={retryLoad}>
             {t('app.retry')}
           </Button>
         </div>
-      ) : (
+      )}
+      {loadState === 'ready' && (
         <>
           <Calculator
             selectedBachelor={selectedBachelor}
@@ -563,26 +398,23 @@ function AppContent() {
                 className="alert alert-danger d-flex justify-content-between align-items-center gap-2"
                 role="alert"
               >
-                <span>{scenarioError.message}</span>
-                <div className="d-flex gap-2 flex-shrink-0">
-                  {scenarioError.retry && (
-                    <Button
-                      variant="outline-danger"
-                      size="sm"
-                      onClick={() => {
-                        const retry = scenarioError.retry;
-                        setScenarioError(null);
-                        retry?.();
-                      }}
-                    >
-                      {t('app.retry')}
-                    </Button>
+                <span>
+                  {t(
+                    scenarioError.action === 'save'
+                      ? 'app.scenarioSaveFailed'
+                      : 'app.scenarioDeleteFailed',
+                    { name: scenarioError.scenario.name },
                   )}
+                </span>
+                <div className="d-flex gap-2 flex-shrink-0">
+                  <Button variant="outline-danger" size="sm" onClick={retryScenarioChange}>
+                    {t('app.retry')}
+                  </Button>
                   <button
                     type="button"
                     className="btn-close"
                     aria-label={t('app.dismiss')}
-                    onClick={() => setScenarioError(null)}
+                    onClick={dismissScenarioError}
                   />
                 </div>
               </div>
@@ -632,7 +464,7 @@ function AppContent() {
                             className="rounded-circle p-0 border-0 d-flex align-items-center justify-content-center"
                             style={{ width: '28px', height: '28px' }}
                             ariaLabel={t('app.deleteScenario')}
-                            onClick={() => handleDeleteScenario(scenario.id)}
+                            onClick={() => deleteScenario(scenario)}
                           >
                             <TrashIcon size={14} />
                           </Button>
@@ -676,6 +508,26 @@ function AppContent() {
           </div>
         </>
       )}
+    </div>
+  );
+}
+
+// What went wrong with the account itself, shown on the home and calculator pages.
+function AccountAlerts({
+  sessionCheckFailed,
+  signOutFailed,
+}: {
+  sessionCheckFailed: boolean;
+  signOutFailed: boolean;
+}) {
+  const { t } = useTranslation();
+  if (!sessionCheckFailed && !signOutFailed) return null;
+  return (
+    // The top margin keeps it clear of the fixed settings button.
+    <div className="container mt-5 pt-3">
+      <div className="alert alert-danger" role="alert">
+        {t(sessionCheckFailed ? 'app.sessionCheckFailed' : 'app.signOutFailed')}
+      </div>
     </div>
   );
 }
