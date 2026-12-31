@@ -13,10 +13,13 @@ export default defineConfig({
         'src/domain/**',
         'src/lib/**',
         'src/features/scenarios/scenarios.ts',
+        'src/features/auth/epflEmail.ts',
+        'src/catalog/programs.ts',
         'src/persistence/*Storage.ts',
       ],
-      // text: printed in the terminal; json-summary: read by CI for the run summary.
-      reporter: ['text', 'json-summary'],
+      // text: printed in the terminal; json-summary: read by CI for the run
+      // summary; lcov: read by Sonar.
+      reporter: ['text', 'json-summary', 'lcov'],
     },
   },
 });

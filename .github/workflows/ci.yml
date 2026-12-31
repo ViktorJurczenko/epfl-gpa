@@ -1,6 +1,6 @@
 # Runs the done bar from CLAUDE.md on GitHub's machines for every push to
-# main/production and every pull request. The production ruleset requires
-# these jobs to pass before a pull request into production can be merged.
+# main/production and every pull request. The rulesets on main and production
+# require the first three jobs to pass before a pull request can be merged.
 name: CI
 
 on:
@@ -83,3 +83,32 @@ jobs:
       # supabase/migrations/ on its empty database: fails on any SQL error,
       # or on a migration that relies on something only the live project has.
       - run: npx supabase start
+
+  sonar:
+    name: Sonar
+    # The free plan only analyses main and the pull requests into it. A pull
+    # request from a fork is skipped too: GitHub doesn't give it the secret.
+    if: >-
+      github.ref == 'refs/heads/main' ||
+      (github.base_ref == 'main' &&
+      github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # The full history, so Sonar can tell new code from old.
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: package.json
+          cache: npm
+      # The tests need no package's install script, so none may run.
+      - run: npm ci --ignore-scripts
+      - run: npm run test:coverage
+      # Pinned to the exact commit of v9.0.0: a tag can be moved to other
+      # code, and this step receives the token.
+      - uses: SonarSource/sonarqube-scan-action@df8fcbf68e4d0aa897a60b23717c13dec6bfe079 # v9.0.0
+        with:
+          args: -Dproject.settings=tooling/sonar-project.properties
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}

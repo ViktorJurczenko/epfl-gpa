@@ -48,7 +48,7 @@ The project is on Supabase's free tier, which **pauses after a week without traf
 
 ## Checks (CI)
 
-Every push to `main` or `production` and every pull request runs [`.github/workflows/ci.yml`](.github/workflows/ci.yml) on GitHub Actions: known vulnerabilities in the shipped packages, formatting, lint, build and tests with coverage; commit messages; and the migrations, replayed on an empty local Supabase. The results are on the repository's Actions tab. CI needs no secrets and never touches the live Supabase project. Details in [`tooling/README.md`](tooling/README.md#ci-githubworkflowsciyml).
+Every push to `main` or `production` and every pull request runs [`.github/workflows/ci.yml`](.github/workflows/ci.yml) on GitHub Actions: known vulnerabilities in the shipped packages, formatting, lint, build and tests with coverage; commit messages; and the migrations, replayed on an empty local Supabase. On `main` and pull requests into it, it also runs a [SonarQube Cloud](https://sonarcloud.io/project/overview?id=ViktorJurczenko_epfl-gpa) analysis. The results are on the repository's Actions tab. Its only secret is `SONAR_TOKEN`, for Sonar, and it never touches the live Supabase project. Details in [`tooling/README.md`](tooling/README.md#ci-githubworkflowsciyml).
 
 ## Deployment
 
@@ -60,7 +60,7 @@ To release:
 3. Vercel builds a preview deployment (a temporary URL) for the pull request, to try the release before it goes live.
 4. Once the three checks pass, merge with **Create a merge commit**. Vercel deploys `production` a few minutes later.
 
-A GitHub ruleset on `production` enforces this: no direct push, the three CI jobs must pass, merge commits only, no force push and no deletion. **Why merge commits only.** A squash or rebase merge would give `production` commits that `main` doesn't have, and the next release would conflict.
+A GitHub ruleset on `production` enforces this: no direct push, the three required CI jobs must pass, merge commits only, no force push and no deletion. **Why merge commits only.** A squash or rebase merge would give `production` commits that `main` doesn't have, and the next release would conflict.
 
 Database changes are SQL files in [`supabase/migrations/`](supabase/migrations/), applied to the Supabase project; see [`docs/database.md`](docs/database.md#changing-the-schema).
 
