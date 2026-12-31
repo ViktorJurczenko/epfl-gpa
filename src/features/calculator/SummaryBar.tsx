@@ -64,7 +64,7 @@ function SummaryBar({ semesterCount, cycleCredits, requiredCredits, average }: S
             <div
               className={`fs-3 fw-semibold ${average !== null ? gradeTierTextClass(average) : ''}`}
             >
-              {average !== null ? average : '—'}
+              {average ?? '—'}
             </div>
           </div>
         </div>
