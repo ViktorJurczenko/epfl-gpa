@@ -42,9 +42,8 @@ Across workstreams, in the order to do them. The reasons: tests before any refac
 - [x] Stop a failed load from wiping saved semesters
 - [x] Don't save data that was just loaded
 - [ ] Enforce `@epfl.ch` on the server
-  The restriction was only a check in the browser. The migration `restrict_signup_to_epfl` adds the Auth hook function that refuses other domains. Left to do: apply it to the live project, then switch the hook on in the dashboard (Authentication > Hooks).
-- [ ] Accept more address formats in the form
-  `EPFL_EMAIL_RE` (`src/pages/AuthPage.tsx:11`) rejects digits and more than one dot before the `@` (e.g. `jean.de.la.fontaine@epfl.ch`), so a student with such an address couldn't sign up. Whether EPFL gives out such addresses isn't confirmed: accepting them costs nothing, refusing a real one locks a student out.
+  The restriction was only a check in the browser. The migration `restrict_signup_to_epfl` adds the Auth hook function that refuses other domains. It was applied to the live project on 31.12.2026. Left to do: switch the hook on in the dashboard (Authentication > Hooks), then check that a sign-up with another domain is refused.
+- [x] Accept more address formats in the form
 - [x] Check leaked-password protection: it needs Supabase's Pro plan, so it stays off (docs read on 30.12.2026)
 - [x] Decide the stored-data design with the user
 - [ ] Create the new tables
