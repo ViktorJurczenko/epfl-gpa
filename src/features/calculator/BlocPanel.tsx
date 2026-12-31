@@ -4,6 +4,12 @@ import { formatBlocChip } from '../../catalog/BlocDatabase';
 import { gradeTierBadgeClass } from '../../domain/gradeTier';
 import { CheckIcon } from '../../components/ui/icons/Icons';
 import { useTranslation } from '../../i18n/i18n';
+import type {
+  BlocAverage,
+  BlockRequirementStatus,
+  GroupRequirementStatus,
+  RequirementStatus,
+} from '../../domain/gradeMath';
 import type { Program } from '../../domain/program';
 import type { SemesterEntry } from '../../domain/types';
 
@@ -30,6 +36,64 @@ interface DisplayChip {
   tooltip: string;
 }
 
+type Translate = ReturnType<typeof useTranslation>['t'];
+
+/** The same text for two lists holding the same courses, whatever their order. */
+function courseListSignature(courseNames: string[]): string {
+  return [...courseNames].sort((a, b) => a.localeCompare(b)).join('|');
+}
+
+/** An average and the colour of its grade tier, or a neutral "--" without one. */
+function averageBadge(average: number | null): Pick<DisplayChip, 'valueText' | 'valueBadgeClass'> {
+  if (average === null) return { valueText: '--', valueBadgeClass: 'text-bg-secondary' };
+  return { valueText: `${average}`, valueBadgeClass: gradeTierBadgeClass(average) };
+}
+
+function blocChip(bloc: BlocAverage): DisplayChip {
+  return {
+    key: bloc.blocName,
+    label: formatBlocChip(bloc.blocName),
+    ...averageBadge(bloc.average),
+    passed: false,
+    tooltip: `${bloc.totalCredits} ECTS`,
+  };
+}
+
+function blockRequirementChip(status: BlockRequirementStatus, t: Translate): DisplayChip {
+  const credits = `${status.totalCredits} ECTS`;
+  return {
+    key: status.name,
+    label: status.name,
+    ...averageBadge(status.average),
+    passed: status.passed,
+    tooltip:
+      status.missingCourses.length > 0
+        ? `${credits} · ${t('blocPanel.missing')} ${status.missingCourses.join(', ')}`
+        : credits,
+  };
+}
+
+function groupRequirementChip(status: GroupRequirementStatus): DisplayChip {
+  return {
+    key: status.name,
+    label: status.name,
+    valueText: `${status.earnedCredits}/${status.requiredCredits} ECTS`,
+    valueBadgeClass: status.passed ? 'text-bg-success' : 'text-bg-secondary',
+    passed: status.passed,
+    tooltip: `${status.earnedCredits} of ${status.requiredCredits} ECTS acquired`,
+  };
+}
+
+/** A block shows once one of its courses is added, a group once a semester
+ * offering one of its courses is. */
+function isRequirementStarted(status: RequirementStatus): boolean {
+  return status.kind === 'block' ? status.totalCredits > 0 : status.hasAvailableSemester;
+}
+
+function requirementChip(status: RequirementStatus, t: Translate): DisplayChip {
+  return status.kind === 'block' ? blockRequirementChip(status, t) : groupRequirementChip(status);
+}
+
 // Compact strip showing, for each EPFL bloc/requirement the user has
 // touched, its weighted average (or earned/required credits for a group)
 // and -- for programs with requirements modeled in RequirementsDatabase.ts
@@ -41,9 +105,6 @@ function BlocPanel({ program, semesterEntries }: BlocPanelProps) {
   const { t } = useTranslation();
 
   const chips = useMemo((): DisplayChip[] => {
-    const blocAverages = computeBlocAverages(program, semesterEntries);
-    const requirementStatuses = computeRequirementStatuses(program, semesterEntries);
-
     // A bloc's plain average chip is redundant once a formal requirement
     // covers the exact same set of courses -- matched by comparing course
     // *lists*, not names. Several requirements reuse a bloc's courses
@@ -51,61 +112,21 @@ function BlocPanel({ program, semesterEntries }: BlocPanelProps) {
     // (Sciences de l'environnement I)" vs BlocDatabase's plain "Block 2"),
     // so a name-based comparison would miss the overlap and show both.
     const requirementCourseSignatures = new Set(
-      program.requirements.map((req) => [...req.courses].sort().join('|')),
+      program.requirements.map((requirement) => courseListSignature(requirement.courses)),
     );
 
-    const result: DisplayChip[] = [];
+    const blocChips = computeBlocAverages(program, semesterEntries)
+      .filter((bloc) => {
+        const blocCourses = program.blocs[bloc.blocName] ?? [];
+        return !requirementCourseSignatures.has(courseListSignature(blocCourses));
+      })
+      .map((bloc) => blocChip(bloc));
 
-    // Blocs with no formal requirement modeled -- unchanged from before.
-    for (const bloc of blocAverages) {
-      const blocCourses = program.blocs[bloc.blocName] ?? [];
-      const signature = [...blocCourses].sort().join('|');
-      if (requirementCourseSignatures.has(signature)) continue; // shown via the loop below instead
-      result.push({
-        key: bloc.blocName,
-        label: formatBlocChip(bloc.blocName),
-        valueText: bloc.average !== null ? `${bloc.average}` : '--',
-        valueBadgeClass:
-          bloc.average !== null ? gradeTierBadgeClass(bloc.average) : 'text-bg-secondary',
-        passed: false,
-        tooltip: `${bloc.totalCredits} ECTS`,
-      });
-    }
+    const requirementChips = computeRequirementStatuses(program, semesterEntries)
+      .filter((status) => isRequirementStarted(status))
+      .map((status) => requirementChip(status, t));
 
-    // Formal requirements (blocks and groups) -- same chip shape, plus a
-    // checkmark once actually passed. Skipped entirely until at least one
-    // of their courses has been added -- same as how an empty bloc isn't
-    // shown above.
-    for (const status of requirementStatuses) {
-      if (status.kind === 'block') {
-        if (status.totalCredits === 0) continue; // no courses of this block added yet
-        const tooltip =
-          status.missingCourses.length > 0
-            ? `${status.totalCredits} ECTS · ${t('blocPanel.missing')} ${status.missingCourses.join(', ')}`
-            : `${status.totalCredits} ECTS`;
-        result.push({
-          key: status.name,
-          label: status.name,
-          valueText: status.average !== null ? `${status.average}` : '--',
-          valueBadgeClass:
-            status.average !== null ? gradeTierBadgeClass(status.average) : 'text-bg-secondary',
-          passed: status.passed,
-          tooltip,
-        });
-      } else {
-        if (!status.hasAvailableSemester) continue; // no semester offering this group's courses added yet
-        result.push({
-          key: status.name,
-          label: status.name,
-          valueText: `${status.earnedCredits}/${status.requiredCredits} ECTS`,
-          valueBadgeClass: status.passed ? 'text-bg-success' : 'text-bg-secondary',
-          passed: status.passed,
-          tooltip: `${status.earnedCredits} of ${status.requiredCredits} ECTS acquired`,
-        });
-      }
-    }
-
-    return result;
+    return [...blocChips, ...requirementChips];
   }, [program, semesterEntries, t]);
 
   // Don't render anything if there's nothing to show yet.

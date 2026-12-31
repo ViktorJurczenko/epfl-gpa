@@ -96,6 +96,10 @@ src/
 - [ ] Extract `ScenarioList` from `App.tsx`
 - [x] Move the program structure into config
 - [x] Pass the program rules into `gradeMath.ts`
+- [ ] Decide with the user: does a block average of 3.9996 pass?
+  The chip in `BlocPanel` uses the average rounded to three decimals (`computeRequirementStatuses`), while the credits use the exact one (`isBlockPassed` in `src/domain/gradeMath.ts`). A block at 3.9996 shows a checkmark but validates no credits. An average of exactly 4.00 can also fail, because decimal grades aren't stored exactly. It only happens with typed grades between the quarter steps, such as 3.99. Both should use one shared check.
+- [ ] Translate the tooltip of the group chips
+  "... of ... ECTS acquired" (`groupRequirementChip` in `src/features/calculator/BlocPanel.tsx`) stays in English when the app is in French.
 - [x] Split the translations from the provider
 - [x] Separate logic from the screen in `AuthPage.tsx`
 - [ ] Save an edit made just before signing out
@@ -113,18 +117,17 @@ src/
   `ConfirmModal` and `ScenarioNameModal` are `<div role="dialog">`, so the Tab key can leave them for the page behind. The browser's own `<dialog>` element keeps the focus inside and closes with Escape. In `src/components/ui/fields/IncrementField.tsx`, the grade you click to type is a `<span role="button">`, which should be a `<button>`.
 - [ ] Fix the hover contrast of the "New scenario" button (1, `S7924`)
   White on `#9ca3af` (`src/styles/global.css:113`) has a contrast of about 2.5 to 1. The accessibility guideline (WCAG AA) asks for 4.5.
-- [ ] Simplify the three most complex functions (3, `S3776`)
-  Two in `src/domain/gradeMath.ts` (lines 83 and 124) and the chip list in `src/features/calculator/BlocPanel.tsx:43`. Sonar scores how hard a function is to follow, with 15 as its limit. Extract named helpers. The expected values in the tests must not change.
+- [x] Simplify the three most complex functions (3, `S3776`)
 - [ ] Give the courses a stable key (3, `S6479`)
   React uses the `key` to match a list item with the one drawn before. `src/features/calculator/Calculator.tsx:434` uses the position, which changes when a course above is removed. No bug seen, but a grade being typed could move to another course. Use the course name, when `CourseRow` is extracted. The two in `src/components/ui/fields/AutoCompleteField.tsx` are pieces of highlighted text with no state: accept them.
 - [ ] Stop redrawing every translated component needlessly (1, `S6481`)
   `LanguageProvider` (`src/i18n/i18n.tsx`) creates a new context object on each render, so everything that calls `useTranslation()` is drawn again. Wrap it in `useMemo`, together with the `$` fix of *Modularisation*.
-- [ ] Clean up the small ones (17)
-  `Number.parseFloat` instead of `parseFloat` (7, `S7773`), `??` instead of a ternary (4, `S6606`), and one each of: `readonly` fields in `AccountStorage` (`S2933`), the default parameter of `GuestStorage` (`S7737`), `dataset` in `useTheme` (`S7761`), a nested ternary in `AuthPage` (`S3358`), and a `for...of` loop (`S4138`) and `.at()` (`S7755`) in `fuzzyMatch.ts`.
+- [ ] Clean up the small ones (16)
+  `Number.parseFloat` instead of `parseFloat` (6, `S7773`), `??` instead of a ternary (4, `S6606`), and one each of: `readonly` fields in `AccountStorage` (`S2933`), the default parameter of `GuestStorage` (`S7737`), `dataset` in `useTheme` (`S7761`), a nested ternary in `AuthPage` (`S3358`), and a `for...of` loop (`S4138`) and `.at()` (`S7755`) in `fuzzyMatch.ts`.
 - [ ] Decide on read-only props (28, `S6759`)
   Sonar wants every component's props typed as `Readonly<...>`. It would only make TypeScript refuse code that modifies props, which this code never does. Either add it everywhere in one mechanical change, or turn the rule off.
-- [ ] Mark the false alarms as accepted in Sonar (13)
-  - Sort without a comparator (2 bugs, `S2871`, `BlocPanel.tsx:54` and `62`): the sorted names only build a text to compare two lists, so any consistent order works.
+- [x] Sort with a comparator in `BlocPanel.tsx` (2 bugs, `S2871`)
+- [ ] Mark the false alarms as accepted in Sonar (11)
   - Click without a keyboard equivalent (1 bug, `S1082`, `AutoCompleteField.tsx:220`): the arrows and Enter are handled by the input above the list.
   - `async` without `await` (4, `S7503`, `guestStorage.ts`): the methods must return promises, like those of `AccountStorage`.
   - `autoFocus` (4, `S9379`): used on purpose, for example to put the focus on "Cancel" in a confirmation.

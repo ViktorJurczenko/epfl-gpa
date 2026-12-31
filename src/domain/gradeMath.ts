@@ -1,5 +1,5 @@
 import type { CourseWithGrade, SemesterEntry } from './types';
-import type { Program } from './program';
+import type { BlockRequirement, Program } from './program';
 
 /** The entries of this program only, so that two programs sharing a course name never mix. */
 function entriesOf(program: Program, entries: SemesterEntry[]): SemesterEntry[] {
@@ -16,22 +16,23 @@ function enabledCoursesByName(entries: SemesterEntry[]): Map<string, CourseWithG
   );
 }
 
+/** Credit-weighted average, not rounded. Null when there are no credits. */
+function weightedAverage(courses: CourseWithGrade[]): number | null {
+  let weightedSum = 0;
+  let totalCredits = 0;
+  for (const course of courses) {
+    weightedSum += course.grade * course.credits;
+    totalCredits += course.credits;
+  }
+  return totalCredits > 0 ? weightedSum / totalCredits : null;
+}
+
 // Shared weighted-average math, used for a single semester's courses, the
 // overall average in the main calculator, and each saved scenario's GPA
 // badge. Disabled courses are excluded from the average.
 export function computeAverageForCourses(courses: CourseWithGrade[]): number | null {
-  let totalWeightedSum = 0;
-  let totalCredits = 0;
-
-  courses.forEach((course) => {
-    if (!course.disabled) {
-      totalWeightedSum += course.grade * course.credits;
-      totalCredits += course.credits;
-    }
-  });
-
-  if (totalCredits === 0) return null;
-  return parseFloat((totalWeightedSum / totalCredits).toFixed(3));
+  const average = weightedAverage(courses.filter((course) => !course.disabled));
+  return average === null ? null : Number.parseFloat(average.toFixed(3));
 }
 
 // -- Cycle credit progress --------------------------------------------------
@@ -72,71 +73,80 @@ export interface CycleCredits {
 
 interface BlockCourseSets {
   /** Every course belonging to at least one block requirement, whether or
-   * not that block is currently passed -- for these, individual grade is
-   * irrelevant to validation. */
+   * not that block is currently passed. */
   allBlockCourses: Set<string>;
-  /** Subset of the above whose block is currently passed (all courses
-   * present, weighted average >= 4.00) -- only these validate. */
-  passedBlockCourses: Set<string>;
+  /** Subset of the above whose credits validate. */
+  validatedBlockCourses: Set<string>;
+}
+
+/** The block rule: every course present, and a weighted average >= 4.00. */
+function isBlockPassed(block: BlockRequirement, presentCourses: CourseWithGrade[]): boolean {
+  if (presentCourses.length < block.courses.length) return false;
+  const average = weightedAverage(presentCourses);
+  return average !== null && average >= 4;
+}
+
+/** The names of this block's courses whose credits validate. */
+function validatedCoursesOfBlock(
+  block: BlockRequirement,
+  enabledCourses: Map<string, CourseWithGrade>,
+): string[] {
+  const presentCourses = block.courses
+    .map((name) => enabledCourses.get(name))
+    .filter((course) => course !== undefined);
+
+  // SHS & MGT transversal: each course validates on its own grade, without
+  // waiting for the rest of the block.
+  if (block.individualCreditValidation) {
+    return presentCourses.filter((course) => course.grade >= 4).map((course) => course.name);
+  }
+
+  // Compensation: a passed block validates all its courses, even those below 4.00.
+  return isBlockPassed(block, presentCourses) ? block.courses : [];
 }
 
 function blockCourseSets(program: Program, entries: SemesterEntry[]): BlockCourseSets {
   const allBlockCourses = new Set<string>();
-  const passedBlockCourses = new Set<string>();
-  const byName = enabledCoursesByName(entries);
+  const validatedBlockCourses = new Set<string>();
+  const enabledCourses = enabledCoursesByName(entries);
 
-  for (const req of program.requirements) {
-    if (req.kind !== 'block') continue;
-    req.courses.forEach((name) => allBlockCourses.add(name));
-
-    // SHS-style blocks: each course's credits validate on its own
-    // (grade >= 4.00) without waiting for the rest of the block to be
-    // complete -- see BlockRequirement.individualCreditValidation.
-    if (req.individualCreditValidation) {
-      for (const name of req.courses) {
-        const course = byName.get(name);
-        if (course && course.grade >= 4) passedBlockCourses.add(name);
-      }
-      continue;
-    }
-
-    const hasEveryCourse = req.courses.every((name) => byName.has(name));
-    if (!hasEveryCourse) continue;
-
-    let weightedSum = 0;
-    let totalCredits = 0;
-    for (const name of req.courses) {
-      const course = byName.get(name)!;
-      weightedSum += course.grade * course.credits;
-      totalCredits += course.credits;
-    }
-    const average = totalCredits > 0 ? weightedSum / totalCredits : null;
-
-    if (average !== null && average >= 4) {
-      req.courses.forEach((name) => passedBlockCourses.add(name));
-    }
+  for (const requirement of program.requirements) {
+    if (requirement.kind !== 'block') continue;
+    requirement.courses.forEach((name) => allBlockCourses.add(name));
+    validatedCoursesOfBlock(requirement, enabledCourses).forEach((name) =>
+      validatedBlockCourses.add(name),
+    );
   }
 
-  return { allBlockCourses, passedBlockCourses };
+  return { allBlockCourses, validatedBlockCourses };
+}
+
+/** Whether a course's credits count toward its cycle: decided by its block if it
+ * has one, otherwise by its own grade. */
+function hasValidatedCredits(course: CourseWithGrade, blockCourses: BlockCourseSets): boolean {
+  if (course.disabled) return false;
+  if (blockCourses.allBlockCourses.has(course.name)) {
+    return blockCourses.validatedBlockCourses.has(course.name);
+  }
+  return course.grade >= 4;
 }
 
 /** Credits validated so far in each cycle, by the rules above. */
 export function computeCycleCredits(program: Program, entries: SemesterEntry[]): CycleCredits {
   const programEntries = entriesOf(program, entries);
-  const { allBlockCourses, passedBlockCourses } = blockCourseSets(program, programEntries);
+  const blockCourses = blockCourseSets(program, programEntries);
   let propedeuticEarned = 0;
   let bachelorCycleEarned = 0;
 
   for (const entry of programEntries) {
-    const isPropedeutic = program.structure.propedeuticSemesters.includes(entry.semester);
-    for (const course of entry.courses) {
-      if (course.disabled) continue;
-      const validated = allBlockCourses.has(course.name)
-        ? passedBlockCourses.has(course.name)
-        : course.grade >= 4;
-      if (!validated) continue;
-      if (isPropedeutic) propedeuticEarned += course.credits;
-      else bachelorCycleEarned += course.credits;
+    const validatedCredits = entry.courses
+      .filter((course) => hasValidatedCredits(course, blockCourses))
+      .reduce((sum, course) => sum + course.credits, 0);
+
+    if (program.structure.propedeuticSemesters.includes(entry.semester)) {
+      propedeuticEarned += validatedCredits;
+    } else {
+      bachelorCycleEarned += validatedCredits;
     }
   }
 
