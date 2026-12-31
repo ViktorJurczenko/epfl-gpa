@@ -13,7 +13,7 @@ What is being worked on and what comes next. Finished workstreams move to `.clau
 | Workstream | Status | Next step |
 |---|---|---|
 | [Database review and hardening](#database-review-and-hardening) | active | Create the new tables, after the course codes |
-| [Modularisation](#modularisation) | active | Split `Calculator.tsx` |
+| [Modularisation](#modularisation) | active | Don't list a course twice |
 | [Sonar findings](#sonar-findings) | active | Fix the accessibility ones |
 | [Catalog as data](#catalog-as-data) | active | Add course codes and convert to CSV |
 | [Web analytics](#web-analytics) | active | Add the Vercel component |
@@ -25,12 +25,11 @@ What is being worked on and what comes next. Finished workstreams move to `.clau
 Across workstreams, in the order to do them. The reasons: tests before any refactor; the folder move before new modules are written; the real-data-loss risk before anything cosmetic; CI before the refactors and the first new migration, so every later change is checked automatically; the storage classes before the redesign, so the redesign changes one of them.
 
 1. The accessibility issues Sonar found (*Sonar findings*).
-2. Split `Calculator.tsx` (*Modularisation*), with the Sonar issues that sit in the same code.
-3. Catalog as data: course codes and conversion to CSV (*Catalog*). The new tables identify courses by code, so it comes before them.
-4. Stored-data redesign: safe sync, migrate the existing rows, regenerate the types (*Database*).
-5. The rest: remaining *Modularisation* steps, 2026-27 data, then *Code comments*. Students choose their study year only once the new tables exist, because the current ones can't store it.
-6. *Web analytics* can go in at any time, since it depends on nothing else.
-7. Design the *Semester overview* with the user. It comes last because it is a new feature on top of the new tables.
+2. Catalog as data: course codes and conversion to CSV (*Catalog*). The new tables identify courses by code, so it comes before them.
+3. Stored-data redesign: safe sync, migrate the existing rows, regenerate the types (*Database*).
+4. The rest: remaining *Modularisation* steps, 2026-27 data, then *Code comments*. Students choose their study year only once the new tables exist, because the current ones can't store it.
+5. *Web analytics* can go in at any time, since it depends on nothing else.
+6. Design the *Semester overview* with the user. It comes last because it is a new feature on top of the new tables.
 
 ## Active
 
@@ -63,7 +62,7 @@ Across workstreams, in the order to do them. The reasons: tests before any refac
 
 ### Modularisation
 
-**Goal:** make each part of the code easy to find, understand, test and change alone. Split `App.tsx` (420 lines: navigation, sign-out, scenario draft) and `Calculator.tsx` (560 lines) along clear seams, and group the files by feature instead of the flat `components/` folder. Small steps, behaviour unchanged at each one. Target layout:
+**Goal:** make each part of the code easy to find, understand, test and change alone. Split `App.tsx` (navigation, sign-out, scenario draft) and `Calculator.tsx` along clear seams, and group the files by feature instead of the flat `components/` folder. Small steps, behaviour unchanged at each one. Target layout:
 
 ```
 src/
@@ -95,9 +94,8 @@ src/
 - [ ] Real URLs
   Replace the `page` state with a router (e.g. React Router) so the back button, refresh and links work.
 - [ ] Don't list a course twice
-  `loadSemester` (`src/features/calculator/Calculator.tsx:80`) loads every mandatory course without checking what is already added. A BA3 course picked through BA5's search is listed again when BA3 is added, and its credits count twice. The same happens with BA4 and BA6. Skip the courses already added in the program.
-- [ ] Split `Calculator.tsx`
-  `SemesterCard` and `CourseRow` components; the edit handlers (add semester, set grade, add or remove an elective) as pure functions in `src/domain/` that take and return `SemesterEntry[]`, tested.
+  `addSemester` (`src/domain/semesterEntries.ts`) loads every mandatory course without checking whether another semester already has it. A BA3 course picked through BA5's search is listed again when BA3 is added, and its credits count twice. The same happens with BA4 and BA6. Skip the courses already added in the program.
+- [x] Split `Calculator.tsx`
 - [x] Extract `ScenarioList` from `App.tsx`
 - [x] Move the program structure into config
 - [x] Pass the program rules into `gradeMath.ts`
@@ -121,8 +119,9 @@ src/
   White on `#9ca3af` (`src/styles/global.css:113`) has a contrast of about 2.5 to 1. The accessibility guideline (WCAG AA) asks for 4.5.
 - [ ] Simplify the three most complex functions (3, `S3776`)
   Two in `src/domain/gradeMath.ts` (lines 83 and 124) and the chip list in `src/features/calculator/BlocPanel.tsx:43`. Sonar scores how hard a function is to follow, with 15 as its limit. Extract named helpers. The expected values in the tests must not change.
-- [ ] Give the courses a stable key (3, `S6479`)
-  React uses the `key` to match a list item with the one drawn before. `src/features/calculator/Calculator.tsx:434` uses the position, which changes when a course above is removed. No bug seen, but a grade being typed could move to another course. Use the course name, when `CourseRow` is extracted. The two in `src/components/ui/fields/AutoCompleteField.tsx` are pieces of highlighted text with no state: accept them.
+- [x] Give the courses a stable key (1, `S6479`)
+- [ ] Accept the position as key in `AutoCompleteField` (2, `S6479`)
+  They are pieces of highlighted text with no state, so mixing them up has no effect.
 - [ ] Stop redrawing every translated component needlessly (1, `S6481`)
   `LanguageProvider` (`src/i18n/i18n.tsx`) creates a new context object on each render, so everything that calls `useTranslation()` is drawn again. Wrap it in `useMemo`, together with the `$` fix of *Modularisation*.
 - [ ] Clean up the small ones (17)
