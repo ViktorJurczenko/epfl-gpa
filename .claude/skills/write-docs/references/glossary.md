@@ -1,6 +1,6 @@
 # Glossary
 
-The terms of the app and of EPFL's rules, so every doc, comment and UI string says the same thing the same way. Code names are the ones in `src/`, the French words are the ones in `src/lib/i18n.tsx`. Add a row the first time a doc introduces a term.
+The terms of the app and of EPFL's rules, so every doc, comment and UI string says the same thing the same way. Code names are the ones in `src/`, the French words are the ones in `src/i18n/fr.ts`. Add a row the first time a doc introduces a term.
 
 ## The study plan
 
@@ -13,7 +13,7 @@ The terms of the app and of EPFL's rules, so every doc, comment and UI string sa
 | ECTS credits, credits | `credits` | crédits | the course's weight, an integer. Averages are weighted by it |
 | grade | `grade` | note | 1.00-6.00, by 0.25. 4.00 is the pass line |
 | disabled course | `disabled: true` | désactivé | kept on the card but left out of every average and credit total |
-| catalog | `src/data/` | | the hand-written programs, courses, blocs and requirements, for 2025-26 |
+| catalog | `src/catalog/` | | the hand-written programs, courses, blocs and requirements, for 2025-26 |
 
 ## The rules
 

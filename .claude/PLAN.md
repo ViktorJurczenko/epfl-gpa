@@ -12,26 +12,23 @@ What is being worked on and what comes next. Finished workstreams move to `.clau
 
 | Workstream | Status | Next step |
 |---|---|---|
-| [Tests for the grade logic](#tests-for-the-grade-logic) | active | Filter the `byName` lookups by program |
-| [Database review and hardening](#database-review-and-hardening) | active | Stop a failed load from wiping saved semesters |
-| [Modularisation](#modularisation) | active | Move the files into the target layout |
+| [Database review and hardening](#database-review-and-hardening) | active | Enforce `@epfl.ch` on the server |
+| [Modularisation](#modularisation) | active | Use the storage classes in the app |
 | [Catalog as data](#catalog-as-data) | backlog | Add course codes and convert to CSV |
 | [Semester overview](#semester-overview) | backlog | Design it with the user |
 | [Code comments](#code-comments) | backlog | Trim the narrative comments |
 
 ### Order of work
 
-Across workstreams, in the order to do them. The reasons: tests before any refactor; the folder move before new modules are written; the real-data-loss risk before anything cosmetic; CI before the refactors and the first new migration, so every later change is checked automatically; the repository before the redesign, so the redesign swaps one implementation.
+Across workstreams, in the order to do them. The reasons: tests before any refactor; the folder move before new modules are written; the real-data-loss risk before anything cosmetic; CI before the refactors and the first new migration, so every later change is checked automatically; the storage classes before the redesign, so the redesign changes one of them.
 
-1. Stop a failed load from wiping saved semesters (*Database*).
-2. Enforce `@epfl.ch` on the server (*Database*).
-3. Move the files into the target layout (*Modularisation*).
-4. Persistence behind a repository (*Modularisation*).
-5. Pass the program rules into `gradeMath.ts`, and split `App.tsx`, `Calculator.tsx`, `i18n.tsx` and `AuthPage.tsx` (*Modularisation*).
-6. Catalog as data: course codes and conversion to CSV (*Catalog*). The new tables identify courses by code, so it comes before them.
-7. Stored-data redesign: safe sync, migrate the existing rows, regenerate the types (*Database*).
-8. The rest: remaining *Tests* and *Modularisation* steps, *Code comments*, then 2026-27 data.
-9. Design the *Semester overview* with the user. It comes last because it is a new feature on top of the new tables.
+1. Enforce `@epfl.ch` on the server (*Database*).
+2. Persistence behind storage classes (*Modularisation*).
+3. Split `App.tsx`, `Calculator.tsx`, `i18n.tsx` and `AuthPage.tsx` (*Modularisation*).
+4. Catalog as data: course codes and conversion to CSV (*Catalog*). The new tables identify courses by code, so it comes before them.
+5. Stored-data redesign: safe sync, migrate the existing rows, regenerate the types (*Database*).
+6. The rest: remaining *Modularisation* steps, *Code comments*, then 2026-27 data.
+7. Design the *Semester overview* with the user. It comes last because it is a new feature on top of the new tables.
 
 ## Active
 
@@ -42,10 +39,8 @@ Across workstreams, in the order to do them. The reasons: tests before any refac
 - [x] Read the live database and bring the schema into the repo
 - [x] Lock down `rls_auto_enable` and the leftover `anon` grants
 - [x] Fix the policy performance warnings and the missing index
-- [ ] Stop a failed load from wiping saved semesters
-  The load effect in `src/App.tsx` ignores the read errors: a failed read of `semester_entries` looks like an empty account and still sets `dataLoaded`, so 1.5 s later the sync deletes all of the user's rows (if the connection is back). Found by reading the code on 30.12.2026, not reproduced. On a read error, show it and leave syncing off.
-- [ ] Don't save data that was just loaded
-  The sync effect in `src/App.tsx` also runs when `dataLoaded` turns true, so every sign-in deletes and re-inserts all of the user's rows without any edit. Each one is a needless chance to lose data, since the save is not atomic. A load still in flight at sign-out can also put the previous user's data back on screen.
+- [x] Stop a failed load from wiping saved semesters
+- [x] Don't save data that was just loaded
 - [ ] Enforce `@epfl.ch` on the server
   The restriction was only a check in the browser. The migration `restrict_signup_to_epfl` adds the Auth hook function that refuses other domains. Left to do: apply it to the live project, then switch the hook on in the dashboard (Authentication > Hooks).
 - [ ] Accept more address formats in the form
@@ -56,24 +51,11 @@ Across workstreams, in the order to do them. The reasons: tests before any refac
   Decided on 30.12.2026: typed rows instead of JSON documents, since the shape is fixed and known. `plans` (`id`, `user_id`, `name`, `bachelor`, `academic_year`, `is_main`, `created_at`, `updated_at`, at most one main plan per user) holds the main calculation and the scenarios. `plan_semesters` (`plan_id`, `semester`, checked `BA1`-`BA6`) keeps semesters that have no course. `plan_courses` (`plan_id`, `semester`, `course_code`, `grade numeric(3,2)` checked 1.00-6.00, `disabled`, key `plan_id, course_code`) holds one grade per row. It fixes today's problems: copied `credits` that a catalog fix never reaches, courses identified by display name, a program choice lost on reload when it has no semesters, and values the database doesn't check. Storage size stays about the same. Depends on the course codes from **Catalog as data**.
 - [x] Stop-gap: don't report a failed save as saved
 - [ ] Make the main-calculation sync safe
-  The sync effect in `src/App.tsx` deletes all of the user's rows, then inserts the current state. These are two separate requests with no transaction (a transaction would make them succeed or fail together): if the insert fails after the delete, the user's data is gone. Two open tabs also overwrite each other. Replace with one Postgres function, `save_plan`, that writes a whole plan in a transaction.
+  The sync effect in `src/app/App.tsx` deletes all of the user's rows, then inserts the current state. These are two separate requests with no transaction (a transaction would make them succeed or fail together): if the insert fails after the delete, the user's data is gone. Two open tabs also overwrite each other. Replace with one Postgres function, `save_plan`, that writes a whole plan in a transaction.
 - [x] Confirm before changing program wipes the semesters
 - [x] Surface scenario write failures
 - [ ] Migrate the existing rows and regenerate the types
   A migration converting the 10 + 3 existing rows to the new design, verified by counting courses before and after, then `generate_typescript_types`.
-
-### Tests for the grade logic
-
-**Goal:** the grade and credit rules are the core of the app and have no tests. Add Vitest (Vite's test runner) and test `src/lib/` through its public functions against hand-computed EPFL cases, so the coming refactors can be checked. While reading the code, a few rule behaviours turned up that may be wrong: they are listed as decisions, not fixed silently.
-
-- [x] Add Vitest
-- [x] Test `gradeMath.ts`
-- [x] Test `fuzzyMatch.ts` and `scenarios.ts`
-- [x] Catalog integrity test
-- [x] Decide with the user: an ungraded course keeps the default 4.00 for now (see **Semester overview**)
-- [x] Fix group availability for a course offered in several semesters
-- [ ] Filter the `byName` lookups by program
-  `blockCourseSets` and `computeRequirementStatuses` (`src/lib/gradeMath.ts`) look courses up by name across every semester entry, whatever its program. Harmless today, since changing program empties the semesters, but it would mix programs if that ever changed.
 
 ### Modularisation
 
@@ -90,7 +72,7 @@ src/
     home/           HomePage
   domain/           gradeMath, gradeTier, types
   catalog/          program data and lookups
-  persistence/      repository, Supabase client and generated types
+  persistence/      storage classes, Supabase client and generated types
   i18n/             provider, en, fr
   components/ui/    generic pieces, no EPFL knowledge
     buttons/        Button, ToggleCourseButton
@@ -101,27 +83,26 @@ src/
   styles/           global.css, gradeTier.css
 ```
 
-- [ ] Move the files into the target layout
-  One commit of `git mv` and import updates, no code changes, so later steps put new code in the right place. `tests/` follows `src/`; update the coverage settings (today `src/lib/` only), `.claude/CLAUDE.md`, `README.md`, `docs/architecture.md`, `docs/database.md` and the skills that name these paths, including CLAUDE.md's rule that grade and credit rules live in `src/lib/` (they move to `domain/`).
-
-- [ ] Persistence behind a repository
-  One interface (`load`, `saveMain`, `saveScenario`, `deleteScenario`) with a Supabase implementation and an in-memory one for guests (a `localStorage` one could then give guests persistence for free), used through a `usePlans` hook. All `supabase.from(...)` calls leave `App.tsx`.
+- [x] Move the files into the target layout
+- [x] Write the storage classes
+- [ ] Use the storage classes in the app
+  A `usePlans` hook holds the loaded data and calls `AccountStorage` or `GuestStorage`, so all `supabase.from(...)` calls leave `App.tsx`. Saves run one at a time: two overlapping ones can interleave their delete and insert. A `localStorage` implementation could later give guests persistence for free.
 - [x] Extract `useAuth` and `useTheme`
 - [ ] Real URLs
   Replace the `page` state with a router (e.g. React Router) so the back button, refresh and links work.
 - [ ] Don't list a course twice
-  `loadSemester` (`src/components/Calculator.tsx:80`) loads every mandatory course without checking what is already added. A BA3 course picked through BA5's search is listed again when BA3 is added, and its credits count twice. The same happens with BA4 and BA6. Skip the courses already added in the program.
+  `loadSemester` (`src/features/calculator/Calculator.tsx:80`) loads every mandatory course without checking what is already added. A BA3 course picked through BA5's search is listed again when BA3 is added, and its credits count twice. The same happens with BA4 and BA6. Skip the courses already added in the program.
 - [ ] Split `Calculator.tsx`
-  `SemesterCard` and `CourseRow` components; the edit handlers (add semester, set grade, add or remove an elective) as pure functions in `src/lib/` that take and return `SemesterEntry[]`, tested.
+  `SemesterCard` and `CourseRow` components; the edit handlers (add semester, set grade, add or remove an elective) as pure functions in `src/domain/` that take and return `SemesterEntry[]`, tested.
 - [ ] Extract `ScenarioList` from `App.tsx`
-- [ ] Move the program structure into config
-  The semester list, the lookback pairs (`ELECTIVE_LOOKBACK_SEMESTER`), the propedeutic semesters and the 60/120 thresholds become program data instead of constants spread over `Calculator.tsx` and `gradeMath.ts`.
-- [ ] Pass the program rules into `gradeMath.ts`
-  It imports the three catalog files directly, so its tests have to mock them and a new catalog format would reach into the rules. Take the blocs, requirements and courses as arguments.
-- [ ] Split the translations from the provider
-  `i18n.tsx` holds both dictionaries and the React provider: `en.ts`, `fr.ts` and the provider, keeping the key type from `en`.
-- [ ] Separate logic from the screen in `AuthPage.tsx`
-  The email validation becomes a tested pure function and the Supabase auth calls move to the auth feature, leaving the page with the form.
+- [x] Move the program structure into config
+- [x] Pass the program rules into `gradeMath.ts`
+- [x] Split the translations from the provider
+- [x] Separate logic from the screen in `AuthPage.tsx`
+- [ ] Save an edit made just before signing out
+  The sync waits 1.5 s after an edit. Signing out within that time cancels it, and the edit is lost without a message. Fix it with the `usePlans` hook.
+- [ ] Fill in texts whose value contains `$`
+  `t()` in `src/i18n/i18n.tsx` passes the value to `String.replace`, which gives `$&` and `$$` a special meaning, so a scenario name containing them is shown wrong. Pass a function instead, with a test.
 
 ## Backlog
 

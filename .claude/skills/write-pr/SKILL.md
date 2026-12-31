@@ -9,7 +9,7 @@ There are two kinds of pull request, and both are merged by the user once the th
 
 | Kind | From, into | When |
 |---|---|---|
-| **Change** | a branch, into `main` | every change. Open it without asking when it belongs to a plan the user approved |
+| **Change** | a branch, into `main` | by default, unless the user asks to work directly on `main`. Open it without asking when it belongs to a plan the user approved |
 | **Release** | `main`, into `production` (what Vercel deploys) | only when the user asks |
 
 The sections below apply to both. Where they differ, the text says so.

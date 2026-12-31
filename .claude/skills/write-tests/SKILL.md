@@ -1,6 +1,6 @@
 ---
 name: write-tests
-description: Use when writing or expanding automated tests in this repo, such as Vitest unit tests for the grade and credit rules in src/lib/, a catalog integrity test for src/data/, tests for a pure state helper, or a regression test for a bug that was just fixed. Applies whether invoked directly or by test-agent. It requires searching for existing tests before writing, a hand-computed expected value behind every numeric check, the EPFL edge cases (the 4.00 pass line, compensation, incomplete blocks, the BA2/BA3 cycle boundary, null averages), no Supabase calls, and a tests/ tree that mirrors src/. Work happens in the checkout that holds the code under test, never in a new worktree. Trigger on "write tests", "add test coverage", "test this module", "add a regression test".
+description: Use when writing or expanding automated tests in this repo, such as Vitest unit tests for the grade and credit rules in src/domain/, a catalog integrity test for src/catalog/, tests for a pure state helper, or a regression test for a bug that was just fixed. Applies whether invoked directly or by test-agent. It requires searching for existing tests before writing, a hand-computed expected value behind every numeric check, the EPFL edge cases (the 4.00 pass line, compensation, incomplete blocks, the BA2/BA3 cycle boundary, null averages), no Supabase calls, and a tests/ tree that mirrors src/. Work happens in the checkout that holds the code under test, never in a new worktree. Trigger on "write tests", "add test coverage", "test this module", "add a regression test".
 ---
 
 # Writing tests
@@ -83,24 +83,24 @@ expect(entries).toEqual(before); // the input was not changed in place
 Anyone should find the tests for a module without searching. `tests/` replicates the folder structure of `src/`, one test file per source module:
 
 ```
-src/lib/gradeMath.ts            ->  tests/lib/gradeMath.test.ts
-src/lib/fuzzyMatch.ts           ->  tests/lib/fuzzyMatch.test.ts
-src/data/BachelorDatabase.tsx   ->  tests/data/BachelorDatabase.test.ts
+src/domain/gradeMath.ts            ->  tests/domain/gradeMath.test.ts
+src/lib/fuzzyMatch.ts              ->  tests/lib/fuzzyMatch.test.ts
+src/catalog/BachelorDatabase.tsx   ->  tests/catalog/BachelorDatabase.test.ts
 ```
 
 - **Same folders, same base name**, with a `.test.ts` suffix (`.test.tsx` only if the test itself contains JSX). Create the folder in `tests/` the first time a source folder gets tests.
-- **One file per module.** Don't put several modules' tests in one file, or split one module across files. A test about the three catalog files together (the catalog integrity test) is the exception: it goes in `tests/data/catalog.test.ts`, named after what it checks.
-- **Imports.** Import `describe`, `it` and `expect` (and `vi` when needed) from `vitest` explicitly, as the existing tests do: no globals are configured. Import the code by relative path (`../../src/lib/gradeMath`), and types with `import type`.
+- **One file per module.** Don't put several modules' tests in one file, or split one module across files. A test about the three catalog files together (the catalog integrity test) is the exception: it goes in `tests/catalog/catalog.test.ts`, named after what it checks.
+- **Imports.** Import `describe`, `it` and `expect` (and `vi` when needed) from `vitest` explicitly, as the existing tests do: no globals are configured. Import the code by relative path (`../../src/domain/gradeMath`), and types with `import type`.
 - **Test names state the behaviour** as a sentence after the function name in `describe`: `it('validates no credits of an incomplete block')`, not `it('works')` or `it('test 2')`.
 - **Small builders, not copied literals.** A local helper such as `course(grade, credits, disabled)` keeps each case to one readable line. Move a builder to a shared file in `tests/` the first time a third test file would copy it. Not before.
-- **What is tested today:** the pure logic in `src/lib/` and the catalog in `src/data/`. Components are not tested yet: the project has no DOM test environment (jsdom, Testing Library). Don't add one, or any other dependency, without asking the user. If logic you need to test sits inside a component, say so in the report: the fix is to move it to `src/lib/` as a pure function (CLAUDE.md's conventions), which is the dispatcher's call.
+- **What is tested today:** the pure logic in `src/domain/` and `src/lib/`, `src/features/scenarios/scenarios.ts`, and the catalog in `src/catalog/`. Components are not tested yet: the project has no DOM test environment (jsdom, Testing Library). Don't add one, or any other dependency, without asking the user. If logic you need to test sits inside a component, say so in the report: the fix is to move it to `src/domain/` as a pure function (CLAUDE.md's conventions), which is the dispatcher's call.
 
 ## 5. Never hit Supabase or the network
 
 The tests must pass offline, in CI with no secrets, and never touch the live project, which holds real users' data.
 
-- Importing `src/services/supabaseClient.ts` throws without the two `VITE_` variables. A test that imports it, directly or through another module, has the seam in the wrong place. Test the pure logic the module calls instead, or replace the client with `vi.mock('../../src/services/supabaseClient', () => ({ supabase: fake }))`.
-- Prefer a small in-memory fake with real behaviour (rows kept in an array, filtered by `user_id`) over a mock that only returns canned values, when the logic around the call is worth exercising. Once persistence sits behind a repository (`.claude/PLAN.md`, Modularisation), its in-memory implementation is that fake.
+- Importing `src/persistence/supabaseClient.ts` throws without the two `VITE_` variables. A test that imports it, directly or through another module, has the seam in the wrong place. Test the pure logic the module calls instead, or replace the client with `vi.mock('../../src/persistence/supabaseClient', () => ({ supabase: fake }))`.
+- Prefer a small in-memory fake with real behaviour (rows kept in an array, filtered by `user_id`) over a mock that only returns canned values, when the logic around the call is worth exercising. For code that loads or saves grades, `GuestStorage` (`src/persistence/guestStorage.ts`) is that fake.
 - Add at least one test of the failure path whenever code handles a Supabase error: the call returns `{ data: null, error }`, and the code must not report a failed save as saved, and must not delete before a write has succeeded.
 - What a test can't check is RLS or a migration. Those are checked by CI's migration job and by `get_advisors`, not by Vitest.
 
@@ -117,7 +117,7 @@ When a bug is fixed, add a test that fails without the fix:
 
 - Run `npm test` and fix failures before finishing. A failure caused by a bug in the code under test is reported, not worked around: keep the test, mark it `it.fails(...)` or `it.todo(...)` with the reason in a comment, and tell the dispatcher. A test that disagrees with the code may also mean the rule as implemented differs from EPFL's: compare with `docs/architecture.md` and its sources, and report it as a question for the user rather than picking a side.
 - Run `npm run build` too: it type-checks the tests. Then `npm run lint` and `npm run format:check` (`npm run format` fixes formatting).
-- Check coverage with `npm run test:coverage` (lines and branches of `src/lib/`). Use the uncovered lines and branches as a list of gaps, not the percentage as a target.
+- Check coverage with `npm run test:coverage` (lines and branches of the pure logic listed in `vite.config.ts`). Use the uncovered lines and branches as a list of gaps, not the percentage as a target.
 - Property-based testing (`fast-check`: an invariant checked on many generated inputs, such as "an average always lies between the lowest and highest counted grade") would need a new dev dependency. Propose it to the user when a function has an invariant worth it. Don't install it.
 - Note the exact commands and their results for the report: a reviewer reuses them instead of running the suite again.
 

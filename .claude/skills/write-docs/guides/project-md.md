@@ -44,7 +44,7 @@ Unfinished work is flagged next to the claim it qualifies, and the flag goes awa
 ## docs/architecture.md: the map and the rules
 
 - **The folder table: one line per file or folder.** A row says what it is for, not its API. Signatures live in the code, where they are checked by the compiler.
-- **"The rules, as implemented" is the reference for every grade and credit rule.** Each rule is one bullet, stated so a student could check their own case by hand, with the threshold and what counts ("a course counts only if it is added and not disabled"). The sources (EPFL's pages and the rulebooks) are linked at the end of the section. A change to `src/lib/gradeMath.ts` that changes a rule changes this section in the same commit.
+- **"The rules, as implemented" is the reference for every grade and credit rule.** Each rule is one bullet, stated so a student could check their own case by hand, with the threshold and what counts ("a course counts only if it is added and not disabled"). The sources (EPFL's pages and the rulebooks) are linked at the end of the section. A change to `src/domain/gradeMath.ts` that changes a rule changes this section in the same commit.
 - **"Hardcoded parts"** lists what makes the code rigid, each item tied to the plan step that will remove it. An item leaves the list in the change that removes it.
 - **The data-flow diagram** is a plain-text block (box-drawing characters), so it diffs and needs no tool. Update it when a module is added or the flow changes.
 
