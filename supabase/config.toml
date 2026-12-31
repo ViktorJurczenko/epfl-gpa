@@ -287,7 +287,7 @@ max_frequency = "5s"
 # inactivity_timeout = "8h"
 
 # This hook runs before a new user is created and allows developers to reject the request based on the incoming user object.
-# The same hook is switched on by hand in the live project's dashboard.
+# This only affects the local Supabase. The live project's hook has to be switched on by hand in its dashboard.
 [auth.hook.before_user_created]
 enabled = true
 uri = "pg-functions://postgres/public/hook_restrict_signup_to_epfl"
