@@ -26,7 +26,7 @@ Calculator ──edits──► SemesterEntry[]  (React state in usePlans)
 |---|---|
 | `src/app/main.tsx` | Mounts `App` and imports the Bootstrap CSS and `global.css`. |
 | `src/app/App.tsx` | Everything app-wide: the "page" state (`home` / `auth` / `calculator` / `scenario`), the scenario draft state, the sign-out steps, and the saved-scenarios list rendering. |
-| `src/app/usePlans.ts` | The hook that holds the loaded grades (main calculation and scenarios), whether they are loaded and saved, and sends every change to the storage. |
+| `src/app/usePlans.ts` | The hook that holds the loaded grades (main calculation and scenarios), and whether they are loaded and saved. It hands every change to an `AccountSaver`. |
 | `src/features/calculator/Calculator.tsx` | The program picker, the semester adder and the semester cards with their courses. It is *controlled*: it owns no grade data, only receives `semesterEntries` and a setter, so the same component edits either the main calculation or a scenario draft. |
 | `src/features/calculator/` (others) | `SummaryBar` (semester count, cycle credits, overall average), `BlocPanel` (bloc averages and requirement status chips), `SemesterAdder`. |
 | `src/features/scenarios/` | `ScenarioNameModal`, `NewScenarioMenu` / `NewScenarioButtons`, `scenarios.ts` (the `Scenario` type, ids, default names), and `scenarioFailures.ts` (which scenario changes could not be stored). |
@@ -38,7 +38,7 @@ Calculator ──edits──► SemesterEntry[]  (React state in usePlans)
 | `src/lib/` | Generic helpers: `fuzzyMatch.ts`. |
 | `src/i18n/` | `en.ts` and `fr.ts` (the texts), `i18n.tsx` (the provider and `useTranslation`). |
 | `src/catalog/` | The EPFL catalog, hand-written from the 2025-26 study plans: `BachelorDatabase.tsx`, `BlocDatabase.ts`, `RequirementsDatabase.ts`, joined by `programs.ts` (below). |
-| `src/persistence/` | `supabaseClient.ts` (the single Supabase client, reads `.env.local`), `database.types.ts` (generated from the schema), `gradeStorage.ts` (the interface `GradeStorage`, for loading and saving a student's grades) and the two classes that implement it: `AccountStorage` in `accountStorage.ts` (signed-in users, in Supabase) and `GuestStorage` in `guestStorage.ts` (guests, in memory). `saveQueue.ts` decides when the main calculation is written: 1.5 s after the last edit, one save at a time. |
+| `src/persistence/` | `supabaseClient.ts` (the single Supabase client, reads `.env.local`), `database.types.ts` (generated from the schema), `gradeStorage.ts` (the interface `GradeStorage`, for loading and saving a student's grades) and the two classes that implement it: `AccountStorage` in `accountStorage.ts` (signed-in users, in Supabase) and `GuestStorage` in `guestStorage.ts` (guests, in memory). `AccountSaver` in `accountSaver.ts` saves everything one account changes. It sends the scenario changes one after the other, and leaves the main calculation to `SaveQueue` in `saveQueue.ts`, which writes it 1.5 s after the last edit, one save at a time. |
 | `src/styles/` | `global.css` (light/dark variables on `[data-bs-theme]`), `gradeTier.css`. |
 | `supabase/migrations/` | The database schema and security rules as SQL. |
 | `tests/` | Vitest unit tests, mirroring `src/` (see Tests below). |
@@ -87,13 +87,15 @@ Sources: EPFL's [Bachelor cycle requirements](https://www.epfl.ch/education/stud
 
 ## Persistence
 
-`usePlans` creates one storage and one `SaveQueue` per account. When the account changes, the queue is closed and the grades are cleared, so an edit can never be written to another account.
+`usePlans` creates one storage and one `AccountSaver` per account, and uses the saver only once the load has succeeded. When the account changes, the saver is closed and the grades are cleared. A closed saver sends nothing more, so an edit can never be written to another account. It also reports nothing more, so the result of a late request never appears on the next account's screen.
+
+**Why a class and not the hook.** The order of the requests and the failures don't depend on React, so they are tested without a browser. The hook keeps only what is on screen.
 
 Guests go through `GuestStorage`, which keeps everything in memory until the page is closed (only the theme and language are saved, in `localStorage`). Signed-in users: see [`database.md`](database.md#how-the-app-uses-it).
 
 ## Tests
 
-Unit tests use Vitest, which reuses `vite.config.ts`, so tests import the code exactly as the app does. Tests live in `tests/`, which mirrors `src/` (`tests/domain/gradeMath.test.ts` tests `src/domain/gradeMath.ts`) and is type-checked by `npm run build` through `tsconfig.app.json`. Each test file imports `describe`, `it` and `expect` from `vitest` explicitly. Tests cover the pure logic in `src/domain/`, `src/lib/` and `src/features/scenarios/`, and the storage classes and the save queue in `src/persistence/` (against an in-memory fake of Supabase), through their exported functions, with expected values computed by hand in a comment. `tests/domain/gradeMath.test.ts` uses a small made-up program, so the rules are tested apart from the 2025-26 data. `tests/catalog/catalog.test.ts` checks the real catalog: every bloc and requirement course exists in its program, a course has one credit value, requirement names are unique per program, and each modeled block adds up to the credit total its rulebook states. `npm test` runs them once; `npx vitest` re-runs them on every save.
+Unit tests use Vitest, which reuses `vite.config.ts`, so tests import the code exactly as the app does. Tests live in `tests/`, which mirrors `src/` (`tests/domain/gradeMath.test.ts` tests `src/domain/gradeMath.ts`) and is type-checked by `npm run build` through `tsconfig.app.json`. Each test file imports `describe`, `it` and `expect` from `vitest` explicitly. Tests cover the pure logic in `src/domain/`, `src/lib/` and `src/features/scenarios/`, and the storage classes, the account saver and the save queue in `src/persistence/` (against an in-memory fake of Supabase), through their exported functions, with expected values computed by hand in a comment. `tests/domain/gradeMath.test.ts` uses a small made-up program, so the rules are tested apart from the 2025-26 data. `tests/catalog/catalog.test.ts` checks the real catalog: every bloc and requirement course exists in its program, a course has one credit value, requirement names are unique per program, and each modeled block adds up to the credit total its rulebook states. `npm test` runs them once; `npx vitest` re-runs them on every save.
 
 ## Translations
 

@@ -93,7 +93,8 @@ function AppContent() {
     currentUserId.current = userId;
   }, [userId]);
 
-  const finishSignOut = async () => {
+  /** Signs out without saving. If that fails, back to the page with a message. */
+  async function finishSignOut() {
     if (!userId) return;
     setSignOutStep('working');
     const signedOut = await signOut(userId);
@@ -101,9 +102,10 @@ function AppContent() {
     if (currentUserId.current !== userId) return;
     setSignOutFailed(!signedOut);
     setSignOutStep('idle');
-  };
+  }
 
-  const handleSignOut = async () => {
+  /** Saves what is pending, then signs out, or asks first if something can't be saved. */
+  async function handleSignOut() {
     setSignOutFailed(false);
     setSignOutStep('working');
     const saved = await saveNow();
@@ -113,7 +115,7 @@ function AppContent() {
     } else {
       setSignOutStep('unsaved');
     }
-  };
+  }
 
   // -- Scenario draft state ------------------------------------------------
   // A second Calculator's worth of state for creating / editing a scenario
@@ -140,50 +142,51 @@ function AppContent() {
 
   // -- Scenario handlers ---------------------------------------------------
 
-  const handleCreateScenario = () => {
+  /** Opens an empty draft. */
+  function handleCreateScenario() {
     setDraftBachelor('');
     setDraftEntries([]);
     setEditingScenarioId(null);
     setPage('scenario');
-  };
+  }
 
-  // Seed the scenario draft with the current main calculation instead of
-  // starting blank -- e.g. mid-semester, exploring "what if I get a 5
-  // instead of a 4 on this final" without touching the real tracked grades.
-  // Sharing the semesterEntries array reference with the draft is safe: every
-  // handler in Calculator.tsx replaces it with a new array on any edit
-  // (see toggleCourseDisabled/handleGradeChange) rather than mutating it in
-  // place, so editing the draft afterward can never affect the main state.
-  const handleDuplicateCurrentAsScenario = () => {
+  /**
+   * Opens a draft that starts from the main calculation, to explore "what if I
+   * get a 5 instead of a 4 on this final" without touching the real grades.
+   *
+   * Sharing the array with the draft is safe: every handler in Calculator.tsx
+   * replaces it with a new one instead of changing it in place.
+   */
+  function handleDuplicateCurrentAsScenario() {
     setDraftBachelor(selectedBachelor);
     setDraftEntries(semesterEntries);
     setEditingScenarioId(null);
     setPage('scenario');
-  };
+  }
 
-  // Load a saved scenario into the draft Calculator for editing.
-  const handleOpenScenario = (scenario: Scenario) => {
+  /** Loads a saved scenario into the draft Calculator for editing. */
+  function handleOpenScenario(scenario: Scenario) {
     setDraftBachelor(scenario.bachelor);
     setDraftEntries(scenario.semesterEntries);
     setEditingScenarioId(scenario.id);
     setPage('scenario');
-  };
+  }
 
-  // Discard the draft and return to the main calculator.
-  const handleCancelScenario = () => {
+  /** Leaves the draft without saving it and returns to the main calculator. */
+  function handleCancelScenario() {
     setShowSaveModal(false);
     setPage('calculator');
-  };
+  }
 
-  // Save the draft as a brand-new scenario.
-  const handleSaveAsNew = (name: string) => {
+  /** Saves the draft as a brand-new scenario. */
+  function handleSaveAsNew(name: string) {
     saveScenario(createScenario(name, draftBachelor, draftEntries));
     setShowSaveModal(false);
     setPage('calculator');
-  };
+  }
 
-  // Overwrite an existing scenario with the current draft content.
-  const handleOverwrite = (name: string) => {
+  /** Overwrites the scenario being edited with the current draft. */
+  function handleOverwrite(name: string) {
     const edited = scenarios.find((s) => s.id === editingScenarioId);
     if (edited) {
       // Keeps the id and createdAt, so it stays at the same place in the list.
@@ -191,7 +194,7 @@ function AppContent() {
     }
     setShowSaveModal(false);
     setPage('calculator');
-  };
+  }
 
   // -- Render --------------------------------------------------------------
 
@@ -199,9 +202,9 @@ function AppContent() {
     return (
       <>
         {signOutStep === 'working' && (
-          <p className="text-center text-secondary mt-5" role="status">
+          <output className="d-block text-center text-secondary mt-5 mb-3">
             {t('app.signingOut')}
-          </p>
+          </output>
         )}
         {signOutStep === 'unsaved' && (
           <ConfirmModal
@@ -365,9 +368,7 @@ function AppContent() {
       </div>
 
       {loadState === 'loading' && (
-        <p className="text-secondary" role="status">
-          {t('app.loading')}
-        </p>
+        <output className="d-block text-secondary mb-3">{t('app.loading')}</output>
       )}
       {loadState === 'failed' && (
         <div

@@ -16,6 +16,7 @@ export default defineConfig({
         'src/features/auth/epflEmail.ts',
         'src/catalog/programs.ts',
         'src/persistence/*Storage.ts',
+        'src/persistence/accountSaver.ts',
         'src/persistence/saveQueue.ts',
       ],
       // text: printed in the terminal; json-summary: read by CI for the run

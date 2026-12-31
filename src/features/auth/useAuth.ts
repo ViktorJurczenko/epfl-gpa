@@ -20,10 +20,11 @@ export function useAuth(): Auth {
   const [sessionCheckFailed, setSessionCheckFailed] = useState(false);
 
   useEffect(() => {
-    const showSessionError = (error: unknown) => {
+    /** Tells the user why they may look signed out. */
+    function showSessionError(error: unknown) {
       console.error('Checking the session failed:', error);
       setSessionCheckFailed(true);
-    };
+    }
 
     // Restore an existing session on first load (e.g. after a page refresh).
     supabase.auth
@@ -47,7 +48,8 @@ export function useAuth(): Auth {
     return () => subscription.unsubscribe();
   }, []);
 
-  const signOut = async (userId: string) => {
+  /** The contract is on `Auth.signOut`. */
+  async function signOut(userId: string): Promise<boolean> {
     try {
       // Tabs share the stored session, so it can be newer than `user`.
       const { data } = await supabase.auth.getSession();
@@ -59,7 +61,7 @@ export function useAuth(): Auth {
       console.error('Signing out failed:', error);
       return false;
     }
-  };
+  }
 
   return { user, sessionCheckFailed, signOut };
 }

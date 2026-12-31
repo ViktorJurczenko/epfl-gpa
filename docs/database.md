@@ -76,7 +76,7 @@ The migration alone changes nothing: the hook also has to be switched on in the 
 
 ## How the app uses it
 
-All calls to the tables are in `AccountStorage` (`src/persistence/accountStorage.ts`). The hook `src/app/usePlans.ts` decides when to make them:
+All calls to the tables are in `AccountStorage` (`src/persistence/accountStorage.ts`). The hook `src/app/usePlans.ts` loads the grades, and `AccountSaver` (`src/persistence/accountSaver.ts`) decides when to save them:
 - **On sign-in**: load all of the user's `semester_entries` and `scenarios` (sorted by `created_at`). The program shown is taken from the first loaded entry. If either read fails, the page shows an error with a Retry button instead of the calculator, and nothing is saved. **Why.** A failed read has no rows, exactly like an empty account, and saving that empty state would delete the user's semesters. While the answer is on its way, a loading message replaces the calculator.
 - **While editing the main calculator**: 1.5 s after the last change, *delete every* `semester_entries` row of the user, then insert the current state again. Data that was just loaded and not edited isn't saved again. If either request fails, the header shows "Not saved" instead of "Saved"; the state stays in memory and the next change retries the whole save. `SaveQueue` runs one save at a time, because two at once could mix their rows.
 - **On sign-out**: save the pending edit at once, then sign out. If something could not be saved, the app asks before signing out, since signing out loses it. That includes a scenario whose warning was dismissed.

@@ -4,33 +4,17 @@
 
 import { useEffect, useRef, useState } from 'react';
 import type { SemesterEntry } from '../domain/types';
-import {
-  failureToShow,
-  hideFailures,
-  recordResult,
-  unresolvedFailures,
-} from '../features/scenarios/scenarioFailures';
-import type { ScenarioChange, ScenarioFailure } from '../features/scenarios/scenarioFailures';
+import { failureToShow } from '../features/scenarios/scenarioFailures';
+import type { ScenarioFailure } from '../features/scenarios/scenarioFailures';
 import { putScenario, restoreScenario } from '../features/scenarios/scenarios';
 import type { Scenario } from '../features/scenarios/scenarios';
+import { AccountSaver } from '../persistence/accountSaver';
 import { AccountStorage } from '../persistence/accountStorage';
-import type { GradeStorage } from '../persistence/gradeStorage';
 import { GuestStorage } from '../persistence/guestStorage';
-import { SaveQueue } from '../persistence/saveQueue';
 import type { SaveStatus } from '../persistence/saveQueue';
 import { supabase } from '../persistence/supabaseClient';
 
 type LoadState = 'loading' | 'ready' | 'failed';
-
-/** What is needed to save for one account. It exists only once the load succeeded. */
-interface Connection {
-  storage: GradeStorage;
-  queue: SaveQueue;
-  /** Resolves once every scenario change so far was sent. It never rejects. */
-  scenarioWrites: Promise<void>;
-  /** Kept here as well as in the state, so that saveNow reads the newest list. */
-  scenarioFailures: ScenarioFailure[];
-}
 
 /**
  * Loads the grades of `userId` (null for a guest) and saves every change.
@@ -43,11 +27,12 @@ export function usePlans(userId: string | null) {
   const [loadState, setLoadState] = useState<LoadState>('loading');
   const [loadAttempt, setLoadAttempt] = useState(0);
   const [selectedBachelor, setSelectedBachelor] = useState('');
-  const [semesterEntries, setEntries] = useState<SemesterEntry[]>([]);
+  const [semesterEntries, setSemesterEntries] = useState<SemesterEntry[]>([]);
   const [scenarios, setScenarios] = useState<Scenario[]>([]);
   const [saveStatus, setSaveStatus] = useState<SaveStatus>('idle');
   const [scenarioFailures, setScenarioFailures] = useState<ScenarioFailure[]>([]);
-  const connection = useRef<Connection | null>(null);
+  /** Null until the load has succeeded, so nothing can be saved before that. */
+  const saver = useRef<AccountSaver | null>(null);
 
   // Clear during the render rather than in an effect, so one account's data is
   // never on screen under another account, not even for a moment.
@@ -56,7 +41,7 @@ export function usePlans(userId: string | null) {
     setShownUserId(userId);
     setLoadState('loading');
     setSelectedBachelor('');
-    setEntries([]);
+    setSemesterEntries([]);
     setScenarios([]);
     setSaveStatus('idle');
     setScenarioFailures([]);
@@ -65,25 +50,25 @@ export function usePlans(userId: string | null) {
   // A retry keeps 'failed', and so the error message, until the answer arrives.
   useEffect(() => {
     const storage = userId ? new AccountStorage(supabase, userId) : new GuestStorage();
-    const queue = new SaveQueue(storage, setSaveStatus);
+    const accountSaver = new AccountSaver(storage, {
+      onStatusChange: setSaveStatus,
+      onFailuresChange: setScenarioFailures,
+      onDeleteFailed: (scenario) => setScenarios((list) => restoreScenario(list, scenario)),
+    });
     let cancelled = false;
 
-    storage.load().then((result) => {
+    // `load` never rejects: a failure arrives as `ok: false`.
+    void storage.load().then((result) => {
       if (cancelled) return;
-      // Stop without a connection, so nothing can be saved: a failed load must
+      // Stop without a saver, so nothing can be saved: a failed load must
       // not be taken for an empty account and overwrite what the user has.
       if (!result.ok) {
         console.error('Loading saved data failed:', result.error);
         setLoadState('failed');
         return;
       }
-      connection.current = {
-        storage,
-        queue,
-        scenarioWrites: Promise.resolve(),
-        scenarioFailures: [],
-      };
-      setEntries(result.data.entries);
+      saver.current = accountSaver;
+      setSemesterEntries(result.data.entries);
       setSelectedBachelor(result.data.entries[0]?.bachelor ?? '');
       setScenarios(result.data.scenarios);
       setLoadState('ready');
@@ -91,8 +76,8 @@ export function usePlans(userId: string | null) {
 
     return () => {
       cancelled = true;
-      queue.close();
-      connection.current = null;
+      accountSaver.close();
+      saver.current = null;
     };
   }, [userId, loadAttempt]);
 
@@ -103,96 +88,56 @@ export function usePlans(userId: string | null) {
     return () => clearTimeout(timer);
   }, [saveStatus]);
 
-  const setSemesterEntries = (entries: SemesterEntry[]) => {
-    setEntries(entries);
-    connection.current?.queue.edit(entries);
-  };
-
-  const updateFailures = (current: Connection, failures: ScenarioFailure[]) => {
-    current.scenarioFailures = failures;
-    setScenarioFailures(failures);
-  };
-
-  const sendScenario = async (current: Connection, { action, scenario }: ScenarioChange) => {
-    // The account changed while this change was waiting for its turn.
-    if (connection.current !== current) return;
-    const result =
-      action === 'save'
-        ? await current.storage.saveScenario(scenario)
-        : await current.storage.deleteScenario(scenario.id);
-    if (connection.current !== current) return;
-
-    updateFailures(
-      current,
-      recordResult(current.scenarioFailures, { action, scenario }, result.ok),
-    );
-    if (result.ok) return;
-    console.error(`Scenario ${action} failed:`, result.error);
-    // The storage still has it. A failed save stays on screen, to be retried.
-    if (action === 'delete') setScenarios((list) => restoreScenario(list, scenario));
-  };
-
-  // Scenario changes are sent one after the other. Side by side, a save could
-  // arrive after the deletion that followed it, and bring the scenario back.
-  const queueScenario = (change: ScenarioChange) => {
-    const current = connection.current;
-    if (!current) return;
-    updateFailures(current, hideFailures(current.scenarioFailures, change.scenario.id));
-    current.scenarioWrites = current.scenarioWrites.then(() => sendScenario(current, change));
-  };
+  /** Shows the new main calculation and saves it. */
+  function editSemesterEntries(entries: SemesterEntry[]) {
+    setSemesterEntries(entries);
+    saver.current?.editMain(entries);
+  }
 
   /** Adds the scenario, or replaces the one with the same id. */
-  const saveScenario = (scenario: Scenario) => {
+  function saveScenario(scenario: Scenario) {
     setScenarios((list) => putScenario(list, scenario));
-    queueScenario({ action: 'save', scenario });
-  };
+    saver.current?.saveScenario(scenario);
+  }
 
-  const deleteScenario = (scenario: Scenario) => {
+  /** Removes the scenario at once. It comes back if the storage can't delete it. */
+  function deleteScenario(scenario: Scenario) {
     setScenarios((list) => list.filter((s) => s.id !== scenario.id));
-    queueScenario({ action: 'delete', scenario });
-  };
+    saver.current?.deleteScenario(scenario);
+  }
 
   const scenarioError = failureToShow(scenarioFailures);
 
-  const retryScenarioChange = () => {
+  /** Sends the change behind `scenarioError` again. */
+  function retryScenarioChange() {
     // The version on screen, which may be newer than the one that failed.
     const newest = scenarios.find((s) => s.id === scenarioError?.scenario.id);
     if (!newest) return;
     if (scenarioError?.action === 'delete') deleteScenario(newest);
     else saveScenario(newest);
-  };
+  }
 
   /** Hides the message. An unsaved scenario still counts as unsaved in `saveNow`. */
-  const dismissScenarioError = () => {
-    const current = connection.current;
-    if (!current || !scenarioError) return;
-    updateFailures(current, hideFailures(current.scenarioFailures, scenarioError.scenario.id));
-  };
+  function dismissScenarioError() {
+    if (scenarioError) saver.current?.dismissFailure(scenarioError.scenario.id);
+  }
 
-  /**
-   * Saves the pending edit at once and waits for the scenario changes on their way.
-   *
-   * @returns false when something could not be saved. Dismissed messages about
-   * unsaved scenarios are then shown again.
-   */
-  const saveNow = async (): Promise<boolean> => {
-    const current = connection.current;
-    if (!current) return true;
-    const mainSaved = await current.queue.saveNow();
-    await current.scenarioWrites;
-    // Signed out from another tab meanwhile: there is nothing left to save here.
-    if (connection.current !== current) return true;
+  /** Saves what is pending. Resolves to false when something could not be saved. */
+  async function saveNow(): Promise<boolean> {
+    // Without a saver nothing was loaded, so there is nothing to save.
+    return saver.current ? saver.current.saveNow() : true;
+  }
 
-    const unresolved = unresolvedFailures(current.scenarioFailures);
-    updateFailures(current, unresolved);
-    return mainSaved && unresolved.length === 0;
-  };
+  /** Loads again after a failure. */
+  function retryLoad() {
+    setLoadAttempt((attempt) => attempt + 1);
+  }
 
   return {
     selectedBachelor,
     setSelectedBachelor,
     semesterEntries,
-    setSemesterEntries,
+    setSemesterEntries: editSemesterEntries,
     scenarios,
     saveScenario,
     deleteScenario,
@@ -200,7 +145,7 @@ export function usePlans(userId: string | null) {
     retryScenarioChange,
     dismissScenarioError,
     loadState,
-    retryLoad: () => setLoadAttempt((attempt) => attempt + 1),
+    retryLoad,
     saveStatus,
     saveNow,
   };
