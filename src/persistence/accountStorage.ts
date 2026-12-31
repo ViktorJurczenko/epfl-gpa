@@ -11,8 +11,8 @@ import type { GradeStorage, Result, SavedGrades } from './gradeStorage';
  * are described in docs/database.md.
  */
 export class AccountStorage implements GradeStorage {
-  private client: SupabaseClient<Database>;
-  private userId: string;
+  private readonly client: SupabaseClient<Database>;
+  private readonly userId: string;
 
   /**
    * @param client passed in rather than imported, so the tests can use a fake one.

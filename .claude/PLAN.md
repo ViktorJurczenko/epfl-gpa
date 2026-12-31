@@ -119,8 +119,8 @@ src/
   React uses the `key` to match a list item with the one drawn before. `src/features/calculator/Calculator.tsx:434` uses the position, which changes when a course above is removed. No bug seen, but a grade being typed could move to another course. Use the course name, when `CourseRow` is extracted. The two in `src/components/ui/fields/AutoCompleteField.tsx` are pieces of highlighted text with no state: accept them.
 - [ ] Stop redrawing every translated component needlessly (1, `S6481`)
   `LanguageProvider` (`src/i18n/i18n.tsx`) creates a new context object on each render, so everything that calls `useTranslation()` is drawn again. Wrap it in `useMemo`, together with the `$` fix of *Modularisation*.
-- [ ] Clean up the small ones (17)
-  `Number.parseFloat` instead of `parseFloat` (7, `S7773`), `??` instead of a ternary (4, `S6606`), and one each of: `readonly` fields in `AccountStorage` (`S2933`), the default parameter of `GuestStorage` (`S7737`), `dataset` in `useTheme` (`S7761`), a nested ternary in `AuthPage` (`S3358`), and a `for...of` loop (`S4138`) and `.at()` (`S7755`) in `fuzzyMatch.ts`.
+- [ ] Clean up the small ones that are left (9)
+  `Number.parseFloat` instead of `parseFloat` (6, `S7773`, in `gradeMath.ts` and `IncrementField.tsx`) and `??` instead of a ternary (3, `S6606`, in `App.tsx` and `Calculator.tsx`).
 - [ ] Decide on read-only props (28, `S6759`)
   Sonar wants every component's props typed as `Readonly<...>`. It would only make TypeScript refuse code that modifies props, which this code never does. Either add it everywhere in one mechanical change, or turn the rule off.
 - [ ] Mark the false alarms as accepted in Sonar (13)
