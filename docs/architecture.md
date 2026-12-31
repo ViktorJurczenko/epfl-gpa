@@ -26,13 +26,13 @@ Calculator ──edits──► SemesterEntry[]  (React state in App.tsx)
 |---|---|
 | `src/app/main.tsx` | Mounts `App` and imports the Bootstrap CSS and `global.css`. |
 | `src/app/App.tsx` | Everything app-wide: the "page" state (`home` / `auth` / `calculator` / `scenario`), the main calculation and the scenario draft state, every Supabase data read and write, and the saved-scenarios list rendering. |
-| `src/features/calculator/Calculator.tsx` | The program picker, the semester adder and the semester cards with their courses. It is *controlled*: it owns no grade data, only receives `semesterEntries` and a setter, so the same component edits either the main calculation or a scenario draft. |
-| `src/features/calculator/` (others) | `SummaryBar` (semester count, cycle credits, overall average), `BlocPanel` (bloc averages and requirement status chips), `SemesterAdder`. |
+| `src/features/calculator/Calculator.tsx` | The program picker, the semester adder and the list of semester cards. It is *controlled*: it owns no grade data, only receives `semesterEntries` and a setter, so the same component edits either the main calculation or a scenario draft. |
+| `src/features/calculator/` (others) | `SemesterCard` (one semester: average, credits, courses and elective search), `CourseRow` (one course and its grade), `SummaryBar` (semester count, cycle credits, overall average), `BlocPanel` (bloc averages and requirement status chips), `SemesterAdder`. |
 | `src/features/scenarios/` | `ScenarioNameModal`, `NewScenarioMenu` / `NewScenarioButtons`, and `scenarios.ts` (the `Scenario` type, ids, default names). |
 | `src/features/auth/` | `AuthPage` (the sign-in / sign-up form), `epflEmail.ts` (which addresses the form accepts), `authService.ts` (the Supabase sign-in and sign-up calls) and `useAuth` (the signed-in user, kept in sync with the Supabase session, and sign-out). |
 | `src/features/settings/` | `SettingsButton` (gear that opens `SettingsModal`: theme and language) and `useTheme` (light/dark, saved in `localStorage`). |
 | `src/features/home/` | `HomePage` (guest or account entry). |
-| `src/domain/` | The rules, with no UI, React state or Supabase call: `gradeMath.ts` (all grade/credit rules), `gradeTier.ts` (grade → colour), `program.ts` (what the rules need to know about a program), `types.ts` (`CourseWithGrade`, `SemesterEntry`). |
+| `src/domain/` | The rules, with no UI, React state or Supabase call: `gradeMath.ts` (all grade/credit rules), `semesterEntries.ts` (the edits: add or remove a semester or course, set a grade), `gradeTier.ts` (grade → colour), `program.ts` (what the rules need to know about a program), `types.ts` (`CourseWithGrade`, `SemesterEntry`). |
 | `src/components/ui/` | Generic pieces with no EPFL knowledge: `buttons/` (`Button`, `ToggleCourseButton`), `fields/` (`AutoCompleteField`, a fuzzy search combobox, and `IncrementField`, a grade stepper, 1.00-6.00 by 0.25, click to type), `modals/` (`ConfirmModal`), `icons/` (`Icons`). |
 | `src/lib/` | Generic helpers: `fuzzyMatch.ts`. |
 | `src/i18n/` | `en.ts` and `fr.ts` (the texts), `i18n.tsx` (the provider and `useTranslation`). |
@@ -52,7 +52,7 @@ All state lives in `App.tsx`'s `AppContent` as `useState`:
 - `draftBachelor` + `draftEntries` + `editingScenarioId`: the scenario being created or edited,
 - `theme` from `useTheme` (and `language` in `LanguageProvider`), both saved in `localStorage`.
 
-Updates are immutable: handlers in `Calculator.tsx` build new arrays and objects instead of changing them in place. This matters because "duplicate current as scenario" shares the main state's array with the draft.
+Updates are immutable: the functions of `src/domain/semesterEntries.ts` take the entries and return new arrays and objects instead of changing them in place. This matters because "duplicate current as scenario" shares the main state's array with the draft.
 
 A `SemesterEntry` is `{bachelor, semester, courses: CourseWithGrade[]}`, and a `CourseWithGrade` is the catalog's `{name, credits, optional?}` plus `grade` and `disabled`. This same shape is what gets stored in the database.
 

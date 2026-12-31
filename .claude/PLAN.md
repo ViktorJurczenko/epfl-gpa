@@ -90,9 +90,8 @@ src/
 - [ ] Real URLs
   Replace the `page` state with a router (e.g. React Router) so the back button, refresh and links work.
 - [ ] Don't list a course twice
-  `loadSemester` (`src/features/calculator/Calculator.tsx:80`) loads every mandatory course without checking what is already added. A BA3 course picked through BA5's search is listed again when BA3 is added, and its credits count twice. The same happens with BA4 and BA6. Skip the courses already added in the program.
-- [ ] Split `Calculator.tsx`
-  `SemesterCard` and `CourseRow` components; the edit handlers (add semester, set grade, add or remove an elective) as pure functions in `src/domain/` that take and return `SemesterEntry[]`, tested.
+  `addSemester` (`src/domain/semesterEntries.ts`) loads every mandatory course without checking what is already added. A BA3 course picked through BA5's search is listed again when BA3 is added, and its credits count twice. The same happens with BA4 and BA6. Skip the courses already added in the program.
+- [x] Split `Calculator.tsx`
 - [ ] Extract `ScenarioList` from `App.tsx`
 - [x] Move the program structure into config
 - [x] Pass the program rules into `gradeMath.ts`
@@ -115,8 +114,9 @@ src/
   White on `#9ca3af` (`src/styles/global.css:113`) has a contrast of about 2.5 to 1. The accessibility guideline (WCAG AA) asks for 4.5.
 - [ ] Simplify the three most complex functions (3, `S3776`)
   Two in `src/domain/gradeMath.ts` (lines 83 and 124) and the chip list in `src/features/calculator/BlocPanel.tsx:43`. Sonar scores how hard a function is to follow, with 15 as its limit. Extract named helpers. The expected values in the tests must not change.
-- [ ] Give the courses a stable key (3, `S6479`)
-  React uses the `key` to match a list item with the one drawn before. `src/features/calculator/Calculator.tsx:434` uses the position, which changes when a course above is removed. No bug seen, but a grade being typed could move to another course. Use the course name, when `CourseRow` is extracted. The two in `src/components/ui/fields/AutoCompleteField.tsx` are pieces of highlighted text with no state: accept them.
+- [x] Give the courses a stable key (1, `S6479`)
+- [ ] Accept the position as key in `AutoCompleteField` (2, `S6479`)
+  They are pieces of highlighted text with no state, so mixing them up has no effect.
 - [ ] Stop redrawing every translated component needlessly (1, `S6481`)
   `LanguageProvider` (`src/i18n/i18n.tsx`) creates a new context object on each render, so everything that calls `useTranslation()` is drawn again. Wrap it in `useMemo`, together with the `$` fix of *Modularisation*.
 - [ ] Clean up the small ones (17)

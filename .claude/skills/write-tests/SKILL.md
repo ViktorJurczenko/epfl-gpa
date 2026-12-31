@@ -69,12 +69,12 @@ The happy path alone is not a test suite. For each function under test, go throu
 
 An edge case handled in the code but not tested is unprotected: the next refactor can drop the guard silently. Use `it.each` to cover several edges in one test when they share the same assertion.
 
-**Immutability check.** Keep a `structuredClone` copy of the input and compare after the call. Here `setGrade` stands for one of the edit helpers that `.claude/PLAN.md` (Modularisation) plans to move out of `Calculator.tsx`, and `semester` and `course` are local builders:
+**Immutability check.** Keep a `structuredClone` copy of the input and compare after the call. Here `setCourseGrade` is one of the edits in `src/domain/semesterEntries.ts`, and `semester` and `course` are local builders:
 
 ```ts
 const entries = [semester('BA1', [course(5, 6)])];
 const before = structuredClone(entries);
-setGrade(entries, 'BA1', 'Course 5/6', 4.5);
+setCourseGrade(entries, 'Computer Science', 'BA1', 'Course 5/6', 4.5);
 expect(entries).toEqual(before); // the input was not changed in place
 ```
 
