@@ -1,11 +1,11 @@
 ---
 name: write-pr
-description: Use when opening or describing a pull request in this repo, either a change (a branch into main) or a release (main into production). Covers when to open one, collecting the commits and the bugs found, the title, the description from .github/pull_request_template.md (short, precise, with the bugs and their fix type), assigning the user, the labels (one per commit type), and the merge method. Trigger on "open a PR", "make a pull request", "release", "ship to production", "write the PR description".
+description: Use when opening or describing a pull request in this repo, either a change (a branch into main) or a release (main into production). Covers when to open one, collecting the commits and the bugs found, the title, the description from .github/pull_request_template.md (precise, with how the logic works, the bugs and their fix type), assigning the user, the labels (one per commit type), and the merge method. Trigger on "open a PR", "make a pull request", "release", "ship to production", "write the PR description".
 ---
 
 # Writing pull requests
 
-There are two kinds of pull request, and both are merged by the user once the three CI checks pass:
+There are two kinds of pull request, and both are merged by the user once the three required CI checks pass:
 
 | Kind | From, into | When |
 |---|---|---|
@@ -31,11 +31,12 @@ Fill in [`.github/pull_request_template.md`](../../../.github/pull_request_templ
 
 - **What this adds:** 1 to 3 sentences. What changes for a student using the app first, then for the code. Not a list of commits.
 - **Changes:** one line per change, grouped by commit type, the most important first. Merge commits that belong together ("add X" and "fix a typo in X") into one line. Name the file, function or table: "`computeCycleCredits` counts BA3-BA6 toward 120", not "improve credit logic".
+- **How it works:** the logic of the change, for someone who hasn't read the code. Say what happens step by step, which function decides what, why this approach was chosen over the obvious alternative, and what happens in the edge cases. Explain a concept (a hook, an upsert, a context) in a sentence at its first use. A short example with real values, or a few lines of code, often says more than a paragraph. When the change has several independent parts, use one bold-titled paragraph per part. Leave the section out only when there is no logic to explain, such as a file move. **Why.** The user is learning from these pull requests, and a list of changes doesn't explain the logic.
 - **Bugs found and fixed:** one row per bug. *Effect* is what went wrong for a user or a developer, in plain words ("a failed save looked successful"). *Fix type* is the commit scope (`calc`, `data`, `db`, `auth`, `ui`, `i18n`, `docs`, `tooling`). *Commit* is the short hash. "None." when there were none, never an empty table.
 - **How to review** (change only, delete it in a release): the file to read first, how the change was tested with the real results, and what is left out on purpose. Say when a large diff is mechanical, such as a file move.
 - **Before merging:** keep the checklist and tick only what you checked.
 
-**Length.** The whole description fits on one screen: about 25 lines and 250 words, with at most 10 lines of changes. **Why.** The user reads it to decide whether to merge. Every detail is already in the commits, which GitHub lists under the pull request.
+**Length.** About 300 to 500 words, with at most 10 lines of changes. *How it works* takes the largest share, and the other sections stay short. A small fix needs less. **Why.** The user reads it to understand the change and decide whether to merge, so the reasoning belongs here, while line-by-line details stay in the commits.
 
 **Precise, not padded.** No "this PR", no "various improvements", no restating the title. Numbers carry units and dates use DD.MM.YYYY (the `write-docs` style guide).
 
@@ -73,6 +74,6 @@ The description ends with the attribution line the session asks for. Give the us
 
 - [ ] A change has one purpose and belongs to an approved plan. A release was asked for, and its text confirmed.
 - [ ] The checks are green, and the migrations it contains are applied to the live project.
-- [ ] The template's sections, under one screen, every change naming what it touches.
+- [ ] The template's sections, every change naming what it touches, and *How it works* clear to someone who hasn't read the code.
 - [ ] Every bug found is in the table with its effect, fix type and commit, or "None.".
 - [ ] Assigned to the user, one label per commit type in the range.

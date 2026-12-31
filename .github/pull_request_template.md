@@ -1,5 +1,5 @@
 <!--
-Short and precise: a reader should understand the change in under a minute.
+Clear and precise: a reader should understand the change, and how it works, before opening the diff.
 How to fill it in: .claude/skills/write-pr/SKILL.md
 -->
 
@@ -12,6 +12,10 @@ How to fill it in: .claude/skills/write-pr/SKILL.md
 <!-- One line per change, grouped by commit type (feat, fix, refactor, perf, test, docs, style, chore). Name the file, function or table it touches. -->
 
 -
+
+## How it works
+
+<!-- The logic, in plain words: the steps the code follows, the choices made and why, and any new concept in a sentence. Leave it out when nothing needs explaining (a file move, a typo). -->
 
 ## Bugs found and fixed
 
@@ -27,6 +31,6 @@ How to fill it in: .claude/skills/write-pr/SKILL.md
 
 ## Before merging
 
-- [ ] The three CI checks pass: "Format, lint, build and test", "Commit messages" and "Migrations"
+- [ ] The three required CI checks pass: "Format, lint, build and test", "Commit messages" and "Migrations"
 - [ ] Every migration in it is applied to the live Supabase project
 - [ ] The living docs match the code
