@@ -13,7 +13,7 @@ What is being worked on and what comes next. Finished workstreams move to `.clau
 | Workstream | Status | Next step |
 |---|---|---|
 | [Database review and hardening](#database-review-and-hardening) | active | Create the new tables, after the course codes |
-| [Modularisation](#modularisation) | active | Use the storage classes in the app |
+| [Modularisation](#modularisation) | active | Extract `ScenarioList` from `App.tsx` |
 | [Sonar findings](#sonar-findings) | active | Fix the accessibility ones |
 | [Catalog as data](#catalog-as-data) | active | Add course codes and convert to CSV |
 | [Web analytics](#web-analytics) | active | Add the Vercel component |
@@ -24,14 +24,13 @@ What is being worked on and what comes next. Finished workstreams move to `.clau
 
 Across workstreams, in the order to do them. The reasons: tests before any refactor; the folder move before new modules are written; the real-data-loss risk before anything cosmetic; CI before the refactors and the first new migration, so every later change is checked automatically; the storage classes before the redesign, so the redesign changes one of them.
 
-1. Use the storage classes in the app (*Modularisation*). It also fixes an edit lost at sign-out.
-2. The accessibility issues Sonar found (*Sonar findings*).
-3. Split `App.tsx` and `Calculator.tsx` (*Modularisation*), with the Sonar issues that sit in the same code.
-4. Catalog as data: course codes and conversion to CSV (*Catalog*). The new tables identify courses by code, so it comes before them.
-5. Stored-data redesign: safe sync, migrate the existing rows, regenerate the types (*Database*).
-6. The rest: remaining *Modularisation* steps, 2026-27 data, then *Code comments*. Students choose their study year only once the new tables exist, because the current ones can't store it.
-7. *Web analytics* can go in at any time, since it depends on nothing else.
-8. Design the *Semester overview* with the user. It comes last because it is a new feature on top of the new tables.
+1. The accessibility issues Sonar found (*Sonar findings*).
+2. Split `App.tsx` and `Calculator.tsx` (*Modularisation*), with the Sonar issues that sit in the same code.
+3. Catalog as data: course codes and conversion to CSV (*Catalog*). The new tables identify courses by code, so it comes before them.
+4. Stored-data redesign: safe sync, migrate the existing rows, regenerate the types (*Database*).
+5. The rest: remaining *Modularisation* steps, 2026-27 data, then *Code comments*. Students choose their study year only once the new tables exist, because the current ones can't store it.
+6. *Web analytics* can go in at any time, since it depends on nothing else.
+7. Design the *Semester overview* with the user. It comes last because it is a new feature on top of the new tables.
 
 ## Active
 
@@ -52,7 +51,9 @@ Across workstreams, in the order to do them. The reasons: tests before any refac
   Decided on 30.12.2026: typed rows instead of JSON documents, since the shape is fixed and known. `plans` (`id`, `user_id`, `name`, `bachelor`, `academic_year`, `is_main`, `created_at`, `updated_at`, at most one main plan per user) holds the main calculation and the scenarios. `plan_semesters` (`plan_id`, `semester`, checked `BA1`-`BA6`) keeps semesters that have no course. `plan_courses` (`plan_id`, `semester`, `course_code`, `grade numeric(3,2)` checked 1.00-6.00, `disabled`, key `plan_id, course_code`) holds one grade per row. It fixes today's problems: copied `credits` that a catalog fix never reaches, courses identified by display name, a program choice lost on reload when it has no semesters, and values the database doesn't check. Storage size stays about the same. Depends on the course codes from **Catalog as data**.
 - [x] Stop-gap: don't report a failed save as saved
 - [ ] Make the main-calculation sync safe
-  The sync effect in `src/app/App.tsx` deletes all of the user's rows, then inserts the current state. These are two separate requests with no transaction (a transaction would make them succeed or fail together): if the insert fails after the delete, the user's data is gone. Two open tabs also overwrite each other. Replace with one Postgres function, `save_plan`, that writes a whole plan in a transaction.
+  `saveMain` in `src/persistence/accountStorage.ts` deletes all of the user's rows, then inserts the current state. These are two separate requests with no transaction (a transaction would make them succeed or fail together): if the insert fails after the delete, the user's data is gone. Two open tabs also overwrite each other. Replace with one Postgres function, `save_plan`, that writes a whole plan in a transaction.
+- [ ] Close the last gaps around signing out from another tab
+  If another tab signs out while this one is between the delete and the insert of a save, the insert is refused and the semesters are lost. Signing in again at that moment can also load an account that looks empty. `save_plan` removes both, since it writes everything or nothing. Check them again once the app uses it.
 - [x] Confirm before changing program wipes the semesters
 - [x] Surface scenario write failures
 - [ ] Migrate the existing rows and regenerate the types
@@ -60,7 +61,7 @@ Across workstreams, in the order to do them. The reasons: tests before any refac
 
 ### Modularisation
 
-**Goal:** make each part of the code easy to find, understand, test and change alone. Split `App.tsx` (613 lines: navigation, persistence, scenario list) and `Calculator.tsx` (560 lines) along clear seams, and group the files by feature instead of the flat `components/` folder. Small steps, behaviour unchanged at each one. Target layout:
+**Goal:** make each part of the code easy to find, understand, test and change alone. Split `App.tsx` (534 lines: navigation, sign-out, scenario list) and `Calculator.tsx` (560 lines) along clear seams, and group the files by feature instead of the flat `components/` folder. Small steps, behaviour unchanged at each one. Target layout:
 
 ```
 src/
@@ -86,8 +87,7 @@ src/
 
 - [x] Move the files into the target layout
 - [x] Write the storage classes
-- [ ] Use the storage classes in the app
-  A `usePlans` hook holds the loaded data and calls `AccountStorage` or `GuestStorage`, so all `supabase.from(...)` calls leave `App.tsx`. Saves run one at a time: two overlapping ones can interleave their delete and insert. A `localStorage` implementation could later give guests persistence for free.
+- [x] Use the storage classes in the app
 - [x] Extract `useAuth` and `useTheme`
 - [ ] Real URLs
   Replace the `page` state with a router (e.g. React Router) so the back button, refresh and links work.
@@ -100,8 +100,7 @@ src/
 - [x] Pass the program rules into `gradeMath.ts`
 - [x] Split the translations from the provider
 - [x] Separate logic from the screen in `AuthPage.tsx`
-- [ ] Save an edit made just before signing out
-  The sync waits 1.5 s after an edit. Signing out within that time cancels it, and the edit is lost without a message. Fix it with the `usePlans` hook.
+- [x] Save an edit made just before signing out
 - [ ] Fill in texts whose value contains `$`
   `t()` in `src/i18n/i18n.tsx` passes the value to `String.replace`, which gives `$&` and `$$` a special meaning, so a scenario name containing them is shown wrong. Pass a function instead, with a test.
 
@@ -126,8 +125,7 @@ src/
 - [ ] Clean up the small ones (17)
   `Number.parseFloat` instead of `parseFloat` (7, `S7773`), `??` instead of a ternary (4, `S6606`), and one each of: `readonly` fields in `AccountStorage` (`S2933`), the default parameter of `GuestStorage` (`S7737`), `dataset` in `useTheme` (`S7761`), a nested ternary in `AuthPage` (`S3358`), and a `for...of` loop (`S4138`) and `.at()` (`S7755`) in `fuzzyMatch.ts`.
 - [x] Turn off the read-only props rule (28, `S6759`)
-- [ ] Handle a failed session check (1 bug, `S9383`)
-  `useAuth` ignores an error from `getSession()`, so a signed-in user would look signed out without a message.
+- [x] Handle a failed session check (1 bug, `S9383`)
 - [ ] Replace the deprecated `FormEvent` type (4, `S1874`)
   In `AuthPage.tsx` and `ScenarioNameModal.tsx`.
 - [ ] Mark the false alarms as accepted in Sonar (12)
