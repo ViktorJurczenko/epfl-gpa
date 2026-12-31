@@ -9,7 +9,8 @@ import App from './App.tsx';
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <App />
-    {/* Page views only. The address may hold sign-in tokens, so it is shortened first. */}
+    {/* Counts page views. Vercel's script reports the full page address, which can hold a
+        student's sign-in tokens, so beforeSend removes them before anything is sent. */}
     <Analytics beforeSend={withoutUrlDetails} />
   </StrictMode>,
 );

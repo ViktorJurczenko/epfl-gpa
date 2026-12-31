@@ -16,7 +16,7 @@ What is being worked on and what comes next. Finished workstreams move to `.clau
 | [Modularisation](#modularisation) | active | Don't list a course twice |
 | [Sonar findings](#sonar-findings) | active | Fix the accessibility ones |
 | [Catalog as data](#catalog-as-data) | active | Add course codes and convert to CSV |
-| [Web analytics](#web-analytics) | active | Add the Vercel component |
+| [Web analytics](#web-analytics) | active | Switch it on in the Vercel dashboard (the user) |
 | [Semester overview](#semester-overview) | backlog | Design it with the user |
 | [Code comments](#code-comments) | backlog | Trim the narrative comments |
 
@@ -158,8 +158,7 @@ src/
 
 **Goal:** know how many students use the app, asked by the user on 31.12.2026. Vercel Web Analytics shows page views, visitors, referrers, countries and devices in the Vercel dashboard. It counts page views only: no custom event, and never an email, a grade or a scenario name.
 
-- [ ] Add the `<Analytics />` component of `@vercel/analytics` next to `App`
-  The README says what is collected, checked against Vercel's documentation.
+- [x] Add the `<Analytics />` component of `@vercel/analytics` next to `App`
 - [ ] Switch Web Analytics on in the Vercel dashboard (the user)
   Nothing is recorded without it. The real site counts visits from the next release.
 
