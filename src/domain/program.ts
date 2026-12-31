@@ -13,7 +13,8 @@ export interface Course {
   optional?: boolean;
 }
 
-/** Passed when every course is added and enabled, with a weighted average >= 4.00. */
+/** Passed when every course is added and enabled, with a weighted average that
+ * rounds to 4.00 or more (from 3.995). */
 export interface BlockRequirement {
   kind: 'block';
   name: string;
