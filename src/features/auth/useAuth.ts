@@ -48,20 +48,20 @@ export function useAuth(): Auth {
     return () => subscription.unsubscribe();
   }, []);
 
-  /** The contract is on `Auth.signOut`. */
-  async function signOut(userId: string): Promise<boolean> {
-    try {
-      // Tabs share the stored session, so it can be newer than `user`.
-      const { data } = await supabase.auth.getSession();
-      if (data.session && data.session.user.id !== userId) return false;
-      const { error } = await supabase.auth.signOut();
-      if (error) console.error('Signing out failed:', error);
-      return !error;
-    } catch (error) {
-      console.error('Signing out failed:', error);
-      return false;
-    }
-  }
-
   return { user, sessionCheckFailed, signOut };
+}
+
+/** The contract is on `Auth.signOut`. Outside the hook, since it uses no state of it. */
+async function signOut(userId: string): Promise<boolean> {
+  try {
+    // Tabs share the stored session, so it can be newer than `user`.
+    const { data } = await supabase.auth.getSession();
+    if (data.session && data.session.user.id !== userId) return false;
+    const { error } = await supabase.auth.signOut();
+    if (error) console.error('Signing out failed:', error);
+    return !error;
+  } catch (error) {
+    console.error('Signing out failed:', error);
+    return false;
+  }
 }
