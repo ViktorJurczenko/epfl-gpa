@@ -8,7 +8,7 @@ A web app for EPFL Bachelor students: pick a program, add semesters (BA1-BA6), e
 
 - **Stack:** React 19, TypeScript, Vite, Bootstrap 5, Supabase (auth + Postgres). Vitest for tests. No router, no state library.
 - **Commands:** `npm run dev` (dev server), `npm run build` (type-check + build), `npm run lint` (ESLint), `npm test` (Vitest, runs once), `npm run test:coverage` (with coverage of the tested logic), `npm run format` / `format:check` (Prettier; Markdown is excluded).
-- **CI:** `.github/workflows/ci.yml` (GitHub Actions) runs format, lint, build, tests, commitlint and the migration check on every push and pull request. Git hooks (Husky) run lint-staged before a commit and commitlint on its message: don't bypass them with `--no-verify`. Tool settings go in `package.json` when the tool accepts it, otherwise in `tooling/`; explained in `tooling/README.md`. Keep new config files out of the root.
+- **CI:** `.github/workflows/ci.yml` (GitHub Actions) runs format, lint, build, tests, commitlint and the migration check on every push and pull request, and a SonarQube Cloud analysis on `main` and pull requests into it. Git hooks (Husky) run lint-staged before a commit and commitlint on its message: don't bypass them with `--no-verify`. Tool settings go in `package.json` when the tool accepts it, otherwise in `tooling/`; explained in `tooling/README.md`. Keep new config files out of the root.
 - **Env:** `.env.local` (gitignored) holds `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`.
 - **Supabase:** project `EPFL GPA Calculator`, ref `buininrpmmdpljdwlyri` (free tier: it pauses after inactivity and must be restored before the app or any MCP query works). Schema and RLS policies are versioned in `supabase/migrations/`.
 - **Deploy:** Vercel builds the `production` branch. Remotes: `origin` (GitHub) and `gitlab` (EPFL GitLab). Push to `gitlab` only when the user asks for it.
@@ -48,4 +48,4 @@ Layout: `src/app/` (`App` and the entry point), `src/features/` (one folder per 
 - `.claude/PLAN.md`: what is being worked on and the known problems.
 - `README.md`: usage and deployment.
 - `.claude/skills/`: how tests, docs, reviews and pull requests are done here (`write-tests`, `write-docs`, `review-changes`, `write-pr`), and `.claude/agents/` for the agents they dispatch.
-- `tooling/README.md`: the checks (Prettier, ESLint, coverage, commitlint, hooks, CI) and where their settings live.
+- `tooling/README.md`: the checks (Prettier, ESLint, coverage, Sonar, commitlint, hooks, CI) and where their settings live.

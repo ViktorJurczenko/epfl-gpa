@@ -9,6 +9,7 @@ The tools that check the code, on your machine and on GitHub, and where each one
 | ESLint | Finds likely bugs and bad patterns | `eslint.config.js` (root: ESLint only looks there) |
 | Vitest coverage | Shows which lines the tests run | `test.coverage` in `vite.config.ts` |
 | commitlint | Checks commit messages | `commitlint` in `package.json` |
+| SonarQube Cloud | Looks for bugs, security problems and duplicated code, and shows the coverage | [`sonar-project.properties`](sonar-project.properties) |
 | Husky + lint-staged | Run the checks before each commit | [`hooks/`](hooks/), `lint-staged` in `package.json` |
 | GitHub Actions | Runs all the checks on every push and pull request | `.github/workflows/ci.yml` |
 | Supabase CLI | Starts a local Supabase in CI to test the migrations | `supabase/config.toml` |
@@ -34,6 +35,16 @@ Prettier reads the paths in an ignore file relative to the file's own folder, so
 ## Test coverage
 
 `npm run test:coverage` runs the tests and reports, for each file of pure logic (listed in `vite.config.ts`), the share of lines, branches (each side of an `if`) and functions they executed. It is a report, with no minimum: it shows what is untested, not whether the tests are good. CI shows the totals on each run's summary page. The report is written to `coverage/` (gitignored).
+
+## SonarQube Cloud: code analysis
+
+[SonarQube Cloud](https://sonarcloud.io/project/overview?id=ViktorJurczenko_epfl-gpa) reads the code without running it, lists likely bugs, security problems, hard-to-read functions and duplicated code, and shows line by line what the tests cover. It comments on each pull request with the result of its **quality gate**, a set of minimums that applies to the new code only, so old issues don't block new work. The free plan covers a public repository, but only `main` and the pull requests into `main`.
+
+The `Sonar` job in CI runs the tests with coverage, then sends the code and the report (`lcov`, a standard text format that lists how often each line ran) to Sonar. Sonar's own Automatic Analysis can't read a coverage report, and a scan from CI fails while it is on, so it has to stay off (project > Administration > Analysis Method).
+
+The settings are in [`sonar-project.properties`](sonar-project.properties). The React code, the catalog data and the texts are left out of the coverage figure (`sonar.coverage.exclusions`), because they have no line-by-line tests yet and would hide how well the logic is tested. Sonar still looks for issues in them. A new file of logic counts as not covered until it is listed in `test.coverage.include` in `vite.config.ts`.
+
+The job signs in with the GitHub secret `SONAR_TOKEN`. If it fails with an authentication error, the token has probably expired: create one in Sonar (My Account > Security) and replace the secret.
 
 ## commitlint: commit messages
 
@@ -65,14 +76,17 @@ GitHub's web blame only reads such a file at the root of the repository, so it s
 
 ## CI: `.github/workflows/ci.yml`
 
-GitHub Actions runs the workflow on GitHub's machines for every push to `main` or `production` and every pull request. The results are on the repository's Actions tab, and as a ✓ or ✗ next to each commit and pull request. Three jobs run in parallel:
+GitHub Actions runs the workflow on GitHub's machines for every push to `main` or `production` and every pull request. The results are on the repository's Actions tab, and as a ✓ or ✗ next to each commit and pull request. Four jobs run in parallel:
 
-1. **Format, lint, build and test**: `npm ci` (a clean install that follows `package-lock.json` exactly), then `npm audit --omit=dev --audit-level=high`, `format:check`, `lint`, `build` and `test:coverage`, the coverage totals written to the run's summary page. The audit step fails on a known high or critical vulnerability in `dependencies`, the packages shipped to the browser. `--omit=dev` leaves out the dev tools (Vite, ESLint, Vitest), which never reach the site: their advisories are fixed by hand with `npm audit fix`, as on 04.12.2026.
+1. **Format, lint, build and test**: `npm ci --ignore-scripts` (a clean install that follows `package-lock.json` exactly), then `npm audit --omit=dev --audit-level=high`, `format:check`, `lint`, `build` and `test:coverage`, the coverage totals written to the run's summary page. The audit step fails on a known high or critical vulnerability in `dependencies`, the packages shipped to the browser. `--omit=dev` leaves out the dev tools (Vite, ESLint, Vitest), which never reach the site: their advisories are fixed by hand with `npm audit fix`, as on 04.12.2026.
 2. **Commit messages**: commitlint on the commits the push or pull request adds, never the older history.
 3. **Migrations**: `supabase start` runs a local Supabase in Docker, which applies every file in `supabase/migrations/` to an empty database. An SQL error, or a migration that depends on something only the live project has, fails the job.
+4. **Sonar**: the tests with coverage again, then the [Sonar analysis](#sonarqube-cloud-code-analysis). It runs only on `main` and on pull requests into it. It isn't required for a merge, so a problem at Sonar never blocks one.
+
+**Why `--ignore-scripts` and `--no-install`.** An npm package can declare a script that runs as soon as it is installed, which is a common way for a hijacked package to attack. `--ignore-scripts` refuses them all. No package CI uses needs one (checked on 31.12.2026). If a new one does, it needs its own install step. `npx --no-install` runs only a tool that `npm ci` already installed, where plain `npx` would download the latest version of a missing one.
 
 **Why CI doesn't check `src/persistence/database.types.ts`.** The first version of the migration job also generated the TypeScript types from the local database and compared them with the committed file. It failed even though the schema matched, because the Supabase CLI in CI and the MCP tool `generate_typescript_types` write the same schema differently (for example quoting, extra schemas, `NonNullable<Json>`). Making them agree would tie the file to one exact CLI version. The schema changes rarely, and regenerating the types is already a step of [changing the schema](../docs/database.md#changing-the-schema), so I dropped the comparison (04.12.2026).
 
-A ruleset on `production` makes the three jobs required: a pull request into it can't be merged until they pass (release steps in the [README](../README.md#deployment)). Changes usually reach `main` through pull requests too, which run the same three jobs, as does a direct push to `main`. A newer push to the same branch cancels the older run (`concurrency`), and the jobs can only read the repository (`permissions: contents: read`). No job uses a secret or touches the live Supabase project: migrations are still applied to it by hand, as described in [`docs/database.md`](../docs/database.md#changing-the-schema).
+Rulesets on `main` and `production` make the first three jobs required: a pull request can't be merged until they pass (release steps in the [README](../README.md#deployment)). Changes usually reach `main` through pull requests too, which run the same jobs, as does a direct push to `main`. A newer push to the same branch cancels the older run (`concurrency`), and the jobs can only read the repository (`permissions: contents: read`). The only secret is `SONAR_TOKEN`, given to the scan step alone, and no job touches the live Supabase project: migrations are still applied to it by hand, as described in [`docs/database.md`](../docs/database.md#changing-the-schema).
 
 `supabase/config.toml` (created by `supabase init`) holds the local Supabase's settings: Postgres 17 like the live project, and `project_id`, which only names the local Docker containers.
