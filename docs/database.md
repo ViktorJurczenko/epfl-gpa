@@ -72,7 +72,7 @@ Also in the database, but not in our migrations: a function `public.rls_auto_ena
 
 **Sign-up restriction.** Only `@epfl.ch` addresses can create an account. The form in the browser checks the address first, but that is a convenience, not security: anyone can call the sign-up API directly with the public anon key. The server's own check is an **Auth hook**, a function that Supabase Auth calls at a fixed moment, here just before it creates a user. The migration `restrict_signup_to_epfl` adds that function, `hook_restrict_signup_to_epfl`. It returns `{}` to accept the address, or an error that refuses it. Besides its owner, only Supabase Auth's own role, `supabase_auth_admin`, may execute it.
 
-The migration alone changes nothing: the hook also has to be switched on in the dashboard, under Authentication > Hooks. For the local Supabase, `supabase/config.toml` does it. **Known limit.** The hook runs only when an account is created, so it doesn't check a later change of address. The app has no screen for that, but a signed-in user could call the API. Users must confirm their email before signing in.
+The migration alone changes nothing: the hook also has to be switched on in the dashboard, under Authentication > Hooks. It has been on in the live project since 31.12.2026, when a sign-up with another domain, sent directly to the API, was refused with a 403 error. For the local Supabase, `supabase/config.toml` does it. **Known limit.** The hook runs only when an account is created, so it doesn't check a later change of address. The app has no screen for that, but a signed-in user could call the API. Users must confirm their email before signing in.
 
 ## How the app uses it
 

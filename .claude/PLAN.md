@@ -12,8 +12,9 @@ What is being worked on and what comes next. Finished workstreams move to `.clau
 
 | Workstream | Status | Next step |
 |---|---|---|
-| [Database review and hardening](#database-review-and-hardening) | active | Enforce `@epfl.ch` on the server |
+| [Database review and hardening](#database-review-and-hardening) | active | Create the new tables, after the course codes |
 | [Modularisation](#modularisation) | active | Use the storage classes in the app |
+| [Sonar findings](#sonar-findings) | active | Fix the CI and accessibility ones |
 | [Catalog as data](#catalog-as-data) | backlog | Add course codes and convert to CSV |
 | [Semester overview](#semester-overview) | backlog | Design it with the user |
 | [Code comments](#code-comments) | backlog | Trim the narrative comments |
@@ -22,9 +23,9 @@ What is being worked on and what comes next. Finished workstreams move to `.clau
 
 Across workstreams, in the order to do them. The reasons: tests before any refactor; the folder move before new modules are written; the real-data-loss risk before anything cosmetic; CI before the refactors and the first new migration, so every later change is checked automatically; the storage classes before the redesign, so the redesign changes one of them.
 
-1. Enforce `@epfl.ch` on the server (*Database*).
-2. Persistence behind storage classes (*Modularisation*).
-3. Split `App.tsx`, `Calculator.tsx`, `i18n.tsx` and `AuthPage.tsx` (*Modularisation*).
+1. Use the storage classes in the app (*Modularisation*). It also fixes an edit lost at sign-out.
+2. The CI and accessibility issues Sonar found (*Sonar findings*).
+3. Split `App.tsx` and `Calculator.tsx` (*Modularisation*), with the Sonar issues that sit in the same code.
 4. Catalog as data: course codes and conversion to CSV (*Catalog*). The new tables identify courses by code, so it comes before them.
 5. Stored-data redesign: safe sync, migrate the existing rows, regenerate the types (*Database*).
 6. The rest: remaining *Modularisation* steps, *Code comments*, then 2026-27 data.
@@ -41,8 +42,7 @@ Across workstreams, in the order to do them. The reasons: tests before any refac
 - [x] Fix the policy performance warnings and the missing index
 - [x] Stop a failed load from wiping saved semesters
 - [x] Don't save data that was just loaded
-- [ ] Enforce `@epfl.ch` on the server
-  The restriction was only a check in the browser. The migration `restrict_signup_to_epfl` adds the Auth hook function that refuses other domains. It was applied to the live project on 31.12.2026. Left to do: switch the hook on in the dashboard (Authentication > Hooks), then check that a sign-up with another domain is refused.
+- [x] Enforce `@epfl.ch` on the server
 - [x] Accept more address formats in the form
 - [x] Check leaked-password protection: it needs Supabase's Pro plan, so it stays off (docs read on 30.12.2026)
 - [x] Decide the stored-data design with the user
@@ -102,6 +102,36 @@ src/
   The sync waits 1.5 s after an edit. Signing out within that time cancels it, and the edit is lost without a message. Fix it with the `usePlans` hook.
 - [ ] Fill in texts whose value contains `$`
   `t()` in `src/i18n/i18n.tsx` passes the value to `String.replace`, which gives `$&` and `$$` a special meaning, so a scenario name containing them is shown wrong. Pass a function instead, with a test.
+
+### Sonar findings
+
+**Goal:** deal with every issue SonarQube Cloud reports, by fixing it or by marking it "accepted" in Sonar with the reason, so that a new issue stands out. On 31.12.2026 it listed 74: 3 bugs, 5 vulnerabilities and 66 code smells (code that works but is harder to read or maintain). Each was compared with the code, and the steps below cover all 74, the most useful first. The codes such as `S6505` are Sonar's rule names.
+
+- [x] Send the test coverage to Sonar
+- [ ] Harden the package installs in CI (5 vulnerabilities, `S6505` and `S8543`)
+  `npm ci` in `.github/workflows/ci.yml` lets every package run its own install script, which is how a hijacked package would attack. Add `--ignore-scripts` to the three jobs that lack it. Nothing should break: on 31.12.2026 the only package with such a script was `fsevents`, which is only for macOS. Change `npx commitlint` to `npx --no-install commitlint`, so it can only use the version in `package-lock.json`.
+- [ ] Use the browser's own dialog and button elements (3, `S6819`)
+  `ConfirmModal` and `ScenarioNameModal` are `<div role="dialog">`, so the Tab key can leave them for the page behind. The browser's own `<dialog>` element keeps the focus inside and closes with Escape. In `src/components/ui/fields/IncrementField.tsx`, the grade you click to type is a `<span role="button">`, which should be a `<button>`.
+- [ ] Fix the hover contrast of the "New scenario" button (1, `S7924`)
+  White on `#9ca3af` (`src/styles/global.css:113`) has a contrast of about 2.5 to 1. The accessibility guideline (WCAG AA) asks for 4.5.
+- [ ] Simplify the three most complex functions (3, `S3776`)
+  Two in `src/domain/gradeMath.ts` (lines 83 and 124) and the chip list in `src/features/calculator/BlocPanel.tsx:43`. Sonar scores how hard a function is to follow, with 15 as its limit. Extract named helpers. The expected values in the tests must not change.
+- [ ] Give the courses a stable key (3, `S6479`)
+  React uses the `key` to match a list item with the one drawn before. `src/features/calculator/Calculator.tsx:434` uses the position, which changes when a course above is removed. No bug seen, but a grade being typed could move to another course. Use the course name, when `CourseRow` is extracted. The two in `src/components/ui/fields/AutoCompleteField.tsx` are pieces of highlighted text with no state: accept them.
+- [ ] Stop redrawing every translated component needlessly (1, `S6481`)
+  `LanguageProvider` (`src/i18n/i18n.tsx`) creates a new context object on each render, so everything that calls `useTranslation()` is drawn again. Wrap it in `useMemo`, together with the `$` fix of *Modularisation*.
+- [ ] Clean up the small ones (17)
+  `Number.parseFloat` instead of `parseFloat` (7, `S7773`), `??` instead of a ternary (4, `S6606`), and one each of: `readonly` fields in `AccountStorage` (`S2933`), the default parameter of `GuestStorage` (`S7737`), `dataset` in `useTheme` (`S7761`), a nested ternary in `AuthPage` (`S3358`), and a `for...of` loop (`S4138`) and `.at()` (`S7755`) in `fuzzyMatch.ts`.
+- [ ] Decide on read-only props (28, `S6759`)
+  Sonar wants every component's props typed as `Readonly<...>`. It would only make TypeScript refuse code that modifies props, which this code never does. Either add it everywhere in one mechanical change, or turn the rule off.
+- [ ] Mark the false alarms as accepted in Sonar (13)
+  - Sort without a comparator (2 bugs, `S2871`, `BlocPanel.tsx:54` and `62`): the sorted names only build a text to compare two lists, so any consistent order works.
+  - Click without a keyboard equivalent (1 bug, `S1082`, `AutoCompleteField.tsx:220`): the arrows and Enter are handled by the input above the list.
+  - `async` without `await` (4, `S7503`, `guestStorage.ts`): the methods must return promises, like those of `AccountStorage`.
+  - `autoFocus` (4, `S9379`): used on purpose, for example to put the focus on "Cancel" in a confirmation.
+  - Redundant `never` (2, `S6571`, `database.types.ts`): the file is generated by Supabase.
+- [ ] Reduce the duplicated code
+  19% of the lines on 31.12.2026, not counted in the 74 issues. Nearly all of it is the catalog, which **Catalog as data** replaces, and the `en` and `fr` texts, which have the same shape on purpose. Look at the figure again after the conversion.
 
 ## Backlog
 
