@@ -1,5 +1,5 @@
-// Decides when the main calculation is written to the storage. usePlans.ts
-// creates one queue per account and hands it every edit.
+// Decides when the main calculation is written to the storage.
+// AccountSaver creates one queue per account and hands it every edit.
 
 import type { SemesterEntry } from '../domain/types';
 import type { GradeStorage } from './gradeStorage';
@@ -24,7 +24,7 @@ export class SaveQueue {
   /** The newest entries not saved yet, or null when there is nothing to save. */
   private pending: SemesterEntry[] | null = null;
   private timer: ReturnType<typeof setTimeout> | null = null;
-  /** The save in progress. It never rejects. */
+  /** The save in progress. It never rejects, so `void` can start one without waiting. */
   private running: Promise<void> | null = null;
   private closed = false;
 
@@ -42,7 +42,7 @@ export class SaveQueue {
     this.timer = setTimeout(() => {
       this.timer = null;
       // During a save, `save` itself starts the next one when it finishes.
-      if (this.pending && !this.running) this.startSave(this.pending);
+      if (this.pending && !this.running) void this.startSave(this.pending);
     }, SAVE_DELAY_MS);
   }
 
@@ -85,7 +85,7 @@ export class SaveQueue {
     // An edit made during the save is newer than what was just written. The
     // status stays 'saving' until that edit is saved too.
     if (this.pending) {
-      if (!this.timer) this.startSave(this.pending);
+      if (!this.timer) void this.startSave(this.pending);
       return;
     }
     if (!result.ok) this.pending = entries;

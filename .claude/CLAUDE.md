@@ -38,6 +38,7 @@ Layout: `src/app/` (`App` and the entry point), `src/features/` (one folder per 
 - State updates are immutable: map/filter to new arrays and objects, never mutate entries in place (saved scenarios share array references with the main state).
 - Grade and credit rules are pure functions in `src/domain/`, not inside components.
 - Catalog courses are identified by their exact display name across `BachelorDatabase.tsx`, `BlocDatabase.ts` and `RequirementsDatabase.ts`; a rename must be made in all three.
+- Named functions are declarations (`function name() {}`) with a `/** */` doc comment, also inside hooks and components. Arrow functions are for callbacks passed directly to another function. Older files are converted when they are next changed.
 - Comments explain why, not what.
 
 ## Where to read more

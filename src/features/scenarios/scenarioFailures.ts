@@ -1,5 +1,5 @@
 // Remembers which scenario changes didn't reach the storage, so none is
-// forgotten when another change succeeds. usePlans.ts keeps the list, ScenarioList.tsx
+// forgotten when another change succeeds. AccountSaver keeps the list, ScenarioList.tsx
 // shows one message at a time from it. Every function returns a new list.
 
 import type { Scenario } from './scenarios';
@@ -40,7 +40,7 @@ export function hideFailures(failures: ScenarioFailure[], scenarioId: string): S
 
 /** The failure to show: the latest one that isn't hidden, or null. */
 export function failureToShow(failures: ScenarioFailure[]): ScenarioFailure | null {
-  return failures.filter((f) => !f.hidden).at(-1) ?? null;
+  return failures.findLast((f) => !f.hidden) ?? null;
 }
 
 /**
