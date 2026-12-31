@@ -14,7 +14,7 @@ What is being worked on and what comes next. Finished workstreams move to `.clau
 |---|---|---|
 | [Database review and hardening](#database-review-and-hardening) | active | Create the new tables, after the course codes |
 | [Modularisation](#modularisation) | active | Use the storage classes in the app |
-| [Sonar findings](#sonar-findings) | active | Fix the CI and accessibility ones |
+| [Sonar findings](#sonar-findings) | active | Fix the accessibility ones |
 | [Catalog as data](#catalog-as-data) | backlog | Add course codes and convert to CSV |
 | [Semester overview](#semester-overview) | backlog | Design it with the user |
 | [Code comments](#code-comments) | backlog | Trim the narrative comments |
@@ -24,7 +24,7 @@ What is being worked on and what comes next. Finished workstreams move to `.clau
 Across workstreams, in the order to do them. The reasons: tests before any refactor; the folder move before new modules are written; the real-data-loss risk before anything cosmetic; CI before the refactors and the first new migration, so every later change is checked automatically; the storage classes before the redesign, so the redesign changes one of them.
 
 1. Use the storage classes in the app (*Modularisation*). It also fixes an edit lost at sign-out.
-2. The CI and accessibility issues Sonar found (*Sonar findings*).
+2. The accessibility issues Sonar found (*Sonar findings*).
 3. Split `App.tsx` and `Calculator.tsx` (*Modularisation*), with the Sonar issues that sit in the same code.
 4. Catalog as data: course codes and conversion to CSV (*Catalog*). The new tables identify courses by code, so it comes before them.
 5. Stored-data redesign: safe sync, migrate the existing rows, regenerate the types (*Database*).
@@ -108,8 +108,7 @@ src/
 **Goal:** deal with every issue SonarQube Cloud reports, by fixing it or by marking it "accepted" in Sonar with the reason, so that a new issue stands out. On 31.12.2026 it listed 74: 3 bugs, 5 vulnerabilities and 66 code smells (code that works but is harder to read or maintain). Each was compared with the code, and the steps below cover all 74, the most useful first. The codes such as `S6505` are Sonar's rule names.
 
 - [x] Send the test coverage to Sonar
-- [ ] Harden the package installs in CI (5 vulnerabilities, `S6505` and `S8543`)
-  `npm ci` in `.github/workflows/ci.yml` lets every package run its own install script, which is how a hijacked package would attack. Add `--ignore-scripts` to the three jobs that lack it. Nothing should break: on 31.12.2026 the only package with such a script was `fsevents`, which is only for macOS. Change `npx commitlint` to `npx --no-install commitlint`, so it can only use the version in `package-lock.json`.
+- [x] Harden the package installs in CI (5 vulnerabilities, `S6505` and `S8543`)
 - [ ] Use the browser's own dialog and button elements (3, `S6819`)
   `ConfirmModal` and `ScenarioNameModal` are `<div role="dialog">`, so the Tab key can leave them for the page behind. The browser's own `<dialog>` element keeps the focus inside and closes with Escape. In `src/components/ui/fields/IncrementField.tsx`, the grade you click to type is a `<span role="button">`, which should be a `<button>`.
 - [ ] Fix the hover contrast of the "New scenario" button (1, `S7924`)

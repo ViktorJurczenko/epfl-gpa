@@ -27,8 +27,9 @@ jobs:
         with:
           node-version-file: package.json
           cache: npm
-      # Clean install that follows package-lock.json exactly.
-      - run: npm ci
+      # Clean install that follows package-lock.json exactly. No package may
+      # run its own install script: a hijacked one would attack through it.
+      - run: npm ci --ignore-scripts
       # Fails on a known high or critical vulnerability in the packages
       # shipped to the browser (dependencies), not in the dev tools.
       - run: npm audit --omit=dev --audit-level=high
@@ -59,14 +60,15 @@ jobs:
         with:
           node-version-file: package.json
           cache: npm
-      - run: npm ci
+      - run: npm ci --ignore-scripts
       # Only the commits this push or pull request adds, not the old history.
       # The SHAs go through env, never pasted into the script, as GitHub advises.
       - name: Check the new commits
         env:
           FROM: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
           TO: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
-        run: npx commitlint --from "$FROM" --to "$TO" --verbose
+        # --no-install: only the version in package-lock.json, never a download.
+        run: npx --no-install commitlint --from "$FROM" --to "$TO" --verbose
 
   migrations:
     name: Migrations
@@ -78,11 +80,11 @@ jobs:
           node-version-file: package.json
           cache: npm
       # Installs the Supabase CLI pinned in package.json.
-      - run: npm ci
+      - run: npm ci --ignore-scripts
       # Starts a local Supabase in Docker and runs every file in
       # supabase/migrations/ on its empty database: fails on any SQL error,
       # or on a migration that relies on something only the live project has.
-      - run: npx supabase start
+      - run: npx --no-install supabase start
 
   sonar:
     name: Sonar
@@ -102,7 +104,6 @@ jobs:
         with:
           node-version-file: package.json
           cache: npm
-      # The tests need no package's install script, so none may run.
       - run: npm ci --ignore-scripts
       - run: npm run test:coverage
       # Pinned to the exact commit of v9.0.0: a tag can be moved to other
