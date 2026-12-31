@@ -60,14 +60,14 @@ export const fr: Record<keyof typeof en, string> = {
   'calc.totCredit': 'Crédits',
   'calc.totCreditToolTip': 'Nombre de crédits des cours actifs (non désactivés) de ce semestre',
   'calc.elective': 'Option',
-  'calc.addElectiveLabel': 'Ajouter une option',
-  'calc.searchElectivePlaceholder': 'Rechercher des cours à option à ajouter...',
-  'calc.allElectivesAdded': 'Toutes les options ont été ajoutées',
+  'calc.addElectiveLabel': 'Ajouter un cours',
+  'calc.searchElectivePlaceholder': 'Rechercher des cours à ajouter...',
+  'calc.allElectivesAdded': 'Tous les cours ont été ajoutés',
   'calc.noMatchesFound': 'Aucun résultat',
   'calc.countsToward': 'compte pour',
   'calc.removeSemester': 'Supprimer le semestre',
   'calc.removeCourse': 'Supprimer le cours',
-  'calc.addElectiveAction': "Ajouter l'option",
+  'calc.addElectiveAction': 'Ajouter le cours',
 
   // -- Semester adder --
   'semesterAdder.added': 'Ajouté',

@@ -7,8 +7,8 @@ import { getGroupForCourse } from '../../catalog/RequirementsDatabase';
 import { computeAverageForCourses } from '../../domain/gradeMath';
 import { gradeTierBadgeClass } from '../../domain/gradeTier';
 import {
-  addElective,
-  getAvailableElectives,
+  addCourse,
+  getAvailableCourses,
   getElectives,
   removeCourse,
   removeSemester,
@@ -22,26 +22,28 @@ import type { SemesterEntry } from '../../domain/types';
 interface SemesterCardProps {
   /** The semester this card shows, one of `semesterEntries`. */
   entry: SemesterEntry;
-  /** Every added semester: an elective taken in one is not offered in another. */
+  /** Every added semester: a course taken in one is not offered in another. */
   semesterEntries: SemesterEntry[];
   /** Receives the whole new list after any edit made in this card. */
   setSemesterEntries: (entries: SemesterEntry[]) => void;
 }
 
 // One added semester: its average and credits, its courses, and the search that
-// adds electives to it.
+// adds courses to it.
 function SemesterCard({ entry, semesterEntries, setSemesterEntries }: SemesterCardProps) {
   const { t } = useTranslation();
   const { bachelor, semester, courses } = entry;
   const program = getProgram(bachelor);
-  const hasElectives = getElectives(program, semester).length > 0;
-  const availableElectives = getAvailableElectives(semesterEntries, program, semester);
+  const availableCourses = getAvailableCourses(semesterEntries, program, semester);
+  // A semester without electives still needs the search when one of its
+  // mandatory courses is missing.
+  const showSearch = getElectives(program, semester).length > 0 || availableCourses.length > 0;
   const average = computeAverageForCourses(courses);
   // Every listed course counts here, whatever its grade and even if turned off.
   // The validated credits are the ones in the summary bar.
   const totalCredits = courses.reduce((sum, course) => sum + course.credits, 0);
 
-  const describeElective = (course: Course) => {
+  const describeCourse = (course: Course) => {
     const group = getGroupForCourse(bachelor, course.name);
     return group
       ? `${course.credits} ECTS · ${t('calc.countsToward')} ${group}`
@@ -114,27 +116,27 @@ function SemesterCard({ entry, semesterEntries, setSemesterEntries }: SemesterCa
           ))}
         </div>
 
-        {hasElectives && (
+        {showSearch && (
           <div className="mt-3">
             {/* Not a <label>: AutoCompleteField has no id to link one to. */}
             <span className="d-inline-block form-label small text-muted mb-1">
               {t('calc.addElectiveLabel')}
             </span>
             <AutoCompleteField
-              items={availableElectives}
+              items={availableCourses}
               getLabel={(course) => course.name}
               getKey={(course) => course.name}
-              getDescription={describeElective}
+              getDescription={describeCourse}
               placeholder={t('calc.searchElectivePlaceholder')}
               onSelect={(course) =>
-                setSemesterEntries(addElective(semesterEntries, bachelor, semester, course))
+                setSemesterEntries(addCourse(semesterEntries, program, semester, course))
               }
               closeOnSelect={false}
               selectQueryBehavior="keep"
               actionIcon="+"
               actionLabel={t('calc.addElectiveAction')}
               emptyMessage={
-                availableElectives.length === 0
+                availableCourses.length === 0
                   ? t('calc.allElectivesAdded')
                   : t('calc.noMatchesFound')
               }

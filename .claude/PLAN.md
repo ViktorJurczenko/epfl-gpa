@@ -89,8 +89,9 @@ src/
 - [x] Extract `useAuth` and `useTheme`
 - [ ] Real URLs
   Replace the `page` state with a router (e.g. React Router) so the back button, refresh and links work.
-- [ ] Don't list a course twice
-  `addSemester` (`src/domain/semesterEntries.ts`) loads every mandatory course without checking what is already added. A BA3 course picked through BA5's search is listed again when BA3 is added, and its credits count twice. The same happens with BA4 and BA6. Skip the courses already added in the program.
+- [x] Don't list a course twice
+- [ ] Decide with the user: is the Mathematics project taken once or twice?
+  The catalog makes "Mathematics project (bachelor)" mandatory in both BA5 and BA6, 6 credits each, so it loads in both. EPFL's page for 2026-27 (MATH-397, read on 31.12.2026) gives 12 credits, in autumn and spring, without saying whether it is one course over two semesters. The answer also decides how the 2026-27 catalog lists it.
 - [x] Split `Calculator.tsx`
 - [ ] Extract `ScenarioList` from `App.tsx`
 - [x] Move the program structure into config

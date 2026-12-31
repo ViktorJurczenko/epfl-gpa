@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import { computeCycleCredits } from '../../src/domain/gradeMath';
 import {
-  addElective,
+  addCourse,
   addSemester,
-  getAvailableElectives,
+  getAvailableCourses,
   getElectives,
   removeCourse,
   removeSemester,
@@ -67,7 +68,7 @@ describe('every edit', () => {
     ['removeSemester', (entries) => removeSemester(entries, 'Test', 'BA3')],
     ['setCourseGrade', (entries) => setCourseGrade(entries, 'Test', 'BA3', 'Signals', 3)],
     ['toggleCourse', (entries) => toggleCourse(entries, 'Test', 'BA3', 'Signals')],
-    ['addElective', (entries) => addElective(entries, 'Test', 'BA3', optics)],
+    ['addCourse', (entries) => addCourse(entries, TEST, 'BA3', optics)],
     ['removeCourse', (entries) => removeCourse(entries, 'Test', 'BA3', 'Signals')],
   ])('%s returns a new list and leaves its input unchanged', (_name, edit) => {
     const entries = sampleEntries();
@@ -106,6 +107,40 @@ describe('addSemester', () => {
   });
 });
 
+describe('addSemester after a course was picked through the lookback', () => {
+  // Regression: addSemester loaded every mandatory course without checking what
+  // was already added, so a BA3 course picked in BA5 was listed again in BA3.
+  const picked = { ...course('Algorithms', 5.5), credits: 6, disabled: true, optional: true };
+
+  it('does not list the course a second time, and leaves the picked one as it is', () => {
+    expect(addSemester([entry('BA5', [picked])], TEST, 'BA3')).toEqual([
+      entry('BA5', [picked]),
+      entry('BA3', [{ name: 'Signals', credits: 4, grade: 4, disabled: false }]),
+    ]);
+  });
+
+  it('does not count its credits twice', () => {
+    const ba5 = addSemester([], TEST, 'BA5');
+    const withPicked = addCourse(ba5, TEST, 'BA5', TEST.courses.BA3[0]);
+    const entries = addSemester(withPicked, TEST, 'BA3');
+    // Every grade is 4.00, so all credits validate:
+    // BA5 Project 8 + Algorithms 6, BA3 Signals 4 = 18 (24 with Algorithms twice)
+    expect(computeCycleCredits(TEST, entries).bachelorCycleEarned).toBe(18);
+  });
+
+  it('still adds a course picked only in another program', () => {
+    const result = addSemester([entry('BA5', [picked], 'Other')], TEST, 'BA3');
+    expect(names(result[1].courses)).toEqual(['Algorithms', 'Signals']);
+  });
+
+  it('still adds a course the study plan requires in both semesters', () => {
+    const project = { name: 'Project', credits: 8 };
+    const program = { ...TEST, courses: { BA4: [project], BA5: [project] } };
+    const result = addSemester(addSemester([], program, 'BA4'), program, 'BA5');
+    expect(result.map((e) => names(e.courses))).toEqual([['Project'], ['Project']]);
+  });
+});
+
 describe('removeSemester', () => {
   it('removes only that semester of that program', () => {
     const [, ba4, other] = sampleEntries();
@@ -137,12 +172,12 @@ describe('toggleCourse', () => {
   });
 });
 
-describe('addElective', () => {
+describe('addCourse', () => {
   it('adds a course as optional and graded 4.00, even if mandatory in its home semester', () => {
     const ba4 = entry('BA4', []);
     const other = entry('BA5', [], 'Other');
     const algorithms = TEST.courses.BA3[0];
-    expect(addElective([entry('BA5', []), ba4, other], 'Test', 'BA5', algorithms)).toEqual([
+    expect(addCourse([entry('BA5', []), ba4, other], TEST, 'BA5', algorithms)).toEqual([
       entry('BA5', [{ name: 'Algorithms', credits: 6, grade: 4, disabled: false, optional: true }]),
       ba4,
       other,
@@ -151,7 +186,7 @@ describe('addElective', () => {
 
   it('does not add a course the program already has in another semester', () => {
     const entries = [entry('BA3', [course('Algorithms')]), entry('BA5', [])];
-    expect(addElective(entries, 'Test', 'BA5', TEST.courses.BA3[0])).toEqual([
+    expect(addCourse(entries, TEST, 'BA5', TEST.courses.BA3[0])).toEqual([
       entry('BA3', [course('Algorithms')]),
       entry('BA5', []),
     ]);
@@ -159,8 +194,20 @@ describe('addElective', () => {
 
   it('adds a course that only another program has', () => {
     const entries = [entry('BA3', [course('Algorithms')], 'Other'), entry('BA5', [])];
-    const result = addElective(entries, 'Test', 'BA5', TEST.courses.BA3[0]);
+    const result = addCourse(entries, TEST, 'BA5', TEST.courses.BA3[0]);
     expect(names(result[1].courses)).toEqual(['Algorithms']);
+  });
+});
+
+describe('addCourse for a missing mandatory course', () => {
+  it('adds it back like a course loaded with the semester, not as an elective', () => {
+    const entries = [entry('BA3', [course('Signals')])];
+    expect(addCourse(entries, TEST, 'BA3', TEST.courses.BA3[0])).toEqual([
+      entry('BA3', [
+        course('Signals'),
+        { name: 'Algorithms', credits: 6, grade: 4, disabled: false },
+      ]),
+    ]);
   });
 });
 
@@ -196,13 +243,27 @@ describe('getElectives', () => {
   });
 });
 
-describe('getAvailableElectives', () => {
+describe('getAvailableCourses', () => {
   it('leaves out the courses added in any semester of the program, but not of another', () => {
     const entries = [
       entry('BA3', [course('Algorithms')]),
-      entry('BA5', [course('Optics')]),
+      entry('BA5', [course('Project'), course('Optics')]),
       entry('BA5', [course('Signals')], 'Other'),
     ];
-    expect(names(getAvailableElectives(entries, TEST, 'BA5'))).toEqual(['Robotics', 'Signals']);
+    expect(names(getAvailableCourses(entries, TEST, 'BA5'))).toEqual(['Robotics', 'Signals']);
+  });
+
+  it('offers a skipped mandatory course only once it is removed from the other semester', () => {
+    // BA4 has no elective, so the search has nothing else to offer there.
+    const program = {
+      ...TEST,
+      structure: { ...TEST.structure, electiveLookback: { BA5: 'BA4' } },
+    };
+    const picked = addCourse([entry('BA5', [])], program, 'BA5', TEST.courses.BA4[0]);
+    const entries = addSemester(picked, program, 'BA4');
+    expect(getAvailableCourses(entries, program, 'BA4')).toEqual([]);
+
+    const removed = removeCourse(entries, 'Test', 'BA5', 'Statistics');
+    expect(names(getAvailableCourses(removed, program, 'BA4'))).toEqual(['Statistics']);
   });
 });
