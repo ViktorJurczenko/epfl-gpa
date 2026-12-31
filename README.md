@@ -64,6 +64,12 @@ A GitHub ruleset on `production` enforces this: no direct push, the three requir
 
 Database changes are SQL files in [`supabase/migrations/`](supabase/migrations/), applied to the Supabase project; see [`docs/database.md`](docs/database.md#changing-the-schema).
 
+## Visitor statistics
+
+The site counts its page views with [Vercel Web Analytics](https://vercel.com/docs/analytics/privacy-policy). For each view, Vercel records the time, the page's address (without its query string or hash), the referring site, the approximate location (country, region, city), and the browser, operating system and device type. It uses no cookies, and the app never sends it an email address, a grade or a scenario name.
+
+The numbers are in the Vercel dashboard (project > Analytics). Web Analytics has to be switched on there, and it starts counting with the next deployment.
+
 ## Project status
 
 Working, and at the start of an overhaul: making the code modular (the catalog as data per academic year, persistence and navigation split out of `App.tsx`), adding tests for the grade rules, and hardening the database sync. The roadmap and the known problems are in [`.claude/PLAN.md`](.claude/PLAN.md).
