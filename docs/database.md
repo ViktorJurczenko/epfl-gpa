@@ -70,7 +70,9 @@ So a signed-in user can only ever see and change their own rows, even if they cr
 
 Also in the database, but not in our migrations: a function `public.rls_auto_enable()` and an event trigger `ensure_rls` that turn RLS on automatically for any new table created in `public`. Our migrations didn't create them, so they most likely come from Supabase's project setup (not confirmed). They are a safety net: a forgotten `enable row level security` can't leave a new table open. The function is `SECURITY DEFINER` (it runs with its owner's rights), and by default every role could execute it, so the REST API exposed it as `/rest/v1/rpc/rls_auto_enable`. Since migration `20261204004708` only its owner `postgres` may execute it; the event trigger still runs it, because Postgres doesn't check that right for event triggers.
 
-**Sign-up restriction.** The app only accepts `name.surname@epfl.ch` addresses, but that check is in the browser (`EPFL_EMAIL_RE` in `src/pages/AuthPage.tsx`). Nothing in the database restricts sign-ups: there is no trigger on `auth.users`. Whether an Auth hook or another dashboard setting enforces it could not be checked from here (Authentication settings in the dashboard). Users must confirm their email before signing in.
+**Sign-up restriction.** Only `@epfl.ch` addresses can create an account. The form in the browser checks the address first, but that is a convenience, not security: anyone can call the sign-up API directly with the public anon key. The server's own check is an **Auth hook**, a function that Supabase Auth calls at a fixed moment, here just before it creates a user. The migration `restrict_signup_to_epfl` adds that function, `hook_restrict_signup_to_epfl`. It returns `{}` to accept the address, or an error that refuses it. Besides its owner, only Supabase Auth's own role, `supabase_auth_admin`, may execute it.
+
+The migration alone changes nothing: the hook also has to be switched on in the dashboard, under Authentication > Hooks. For the local Supabase, `supabase/config.toml` does it. **Known limit.** The hook runs only when an account is created, so it doesn't check a later change of address. The app has no screen for that, but a signed-in user could call the API. Users must confirm their email before signing in.
 
 ## How the app uses it
 
@@ -92,7 +94,7 @@ Never change the live schema only through the dashboard: the change would exist 
 4. Run the advisors (dashboard: Advisors, or MCP `get_advisors`), which catch a missing RLS policy and similar mistakes.
 5. Update this page.
 
-The three files in `supabase/migrations/` carry the same version numbers as the migrations recorded in the live database, so the CLI sees them as already applied.
+The files in `supabase/migrations/` carry the same version numbers as the migrations recorded in the live database, so the CLI sees them as already applied.
 
 ## Learning SQL on this database
 
