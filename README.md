@@ -72,7 +72,7 @@ The numbers are in the Vercel dashboard (project > Analytics). Web Analytics has
 
 ## Project status
 
-Working, and at the start of an overhaul: making the code modular (the catalog as data per academic year, persistence and navigation split out of `App.tsx`), adding tests for the grade rules, and hardening the database sync. The roadmap and the known problems are in [`.claude/PLAN.md`](.claude/PLAN.md).
+Working, and at the start of an overhaul: making the code modular (the catalog as data per academic year, navigation split out of `App.tsx`), adding tests for the grade rules, and hardening the database sync. The roadmap and the known problems are in [`.claude/PLAN.md`](.claude/PLAN.md).
 
 ## Documentation
 
