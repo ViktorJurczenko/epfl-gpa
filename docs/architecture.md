@@ -34,7 +34,7 @@ Calculator ──edits──► SemesterEntry[]  (React state in App.tsx)
 | `src/features/home/` | `HomePage` (guest or account entry). |
 | `src/domain/` | The rules, with no UI, React state or Supabase call: `gradeMath.ts` (all grade/credit rules), `gradeTier.ts` (grade → colour), `program.ts` (what the rules need to know about a program), `types.ts` (`CourseWithGrade`, `SemesterEntry`). |
 | `src/components/ui/` | Generic pieces with no EPFL knowledge: `buttons/` (`Button`, `ToggleCourseButton`), `fields/` (`AutoCompleteField`, a fuzzy search combobox, and `IncrementField`, a grade stepper, 1.00-6.00 by 0.25, click to type), `modals/` (`ConfirmModal`), `icons/` (`Icons`). |
-| `src/lib/` | Generic helpers: `fuzzyMatch.ts`. |
+| `src/lib/` | Generic helpers: `fuzzyMatch.ts` (the search of `AutoCompleteField`) and `fillPlaceholders.ts` (the `{name}` placeholders of the texts). |
 | `src/i18n/` | `en.ts` and `fr.ts` (the texts), `i18n.tsx` (the provider and `useTranslation`). |
 | `src/catalog/` | The EPFL catalog, hand-written from the 2025-26 study plans: `BachelorDatabase.tsx`, `BlocDatabase.ts`, `RequirementsDatabase.ts`, joined by `programs.ts` (below). |
 | `src/persistence/` | `supabaseClient.ts` (the single Supabase client, reads `.env.local`), `database.types.ts` (generated from the schema), `gradeStorage.ts` (the interface `GradeStorage`, for loading and saving a student's grades) and the two classes that implement it: `AccountStorage` in `accountStorage.ts` (signed-in users, in Supabase) and `GuestStorage` in `guestStorage.ts` (guests, in memory). `App.tsx` doesn't use them yet. |

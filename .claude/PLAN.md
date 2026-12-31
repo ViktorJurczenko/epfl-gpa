@@ -100,8 +100,7 @@ src/
 - [x] Separate logic from the screen in `AuthPage.tsx`
 - [ ] Save an edit made just before signing out
   The sync waits 1.5 s after an edit. Signing out within that time cancels it, and the edit is lost without a message. Fix it with the `usePlans` hook.
-- [ ] Fill in texts whose value contains `$`
-  `t()` in `src/i18n/i18n.tsx` passes the value to `String.replace`, which gives `$&` and `$$` a special meaning, so a scenario name containing them is shown wrong. Pass a function instead, with a test.
+- [x] Fill in texts whose value contains `$`
 
 ### Sonar findings
 
@@ -117,8 +116,7 @@ src/
   Two in `src/domain/gradeMath.ts` (lines 83 and 124) and the chip list in `src/features/calculator/BlocPanel.tsx:43`. Sonar scores how hard a function is to follow, with 15 as its limit. Extract named helpers. The expected values in the tests must not change.
 - [ ] Give the courses a stable key (3, `S6479`)
   React uses the `key` to match a list item with the one drawn before. `src/features/calculator/Calculator.tsx:434` uses the position, which changes when a course above is removed. No bug seen, but a grade being typed could move to another course. Use the course name, when `CourseRow` is extracted. The two in `src/components/ui/fields/AutoCompleteField.tsx` are pieces of highlighted text with no state: accept them.
-- [ ] Stop redrawing every translated component needlessly (1, `S6481`)
-  `LanguageProvider` (`src/i18n/i18n.tsx`) creates a new context object on each render, so everything that calls `useTranslation()` is drawn again. Wrap it in `useMemo`, together with the `$` fix of *Modularisation*.
+- [x] Stop redrawing every translated component needlessly (1, `S6481`)
 - [ ] Clean up the small ones (17)
   `Number.parseFloat` instead of `parseFloat` (7, `S7773`), `??` instead of a ternary (4, `S6606`), and one each of: `readonly` fields in `AccountStorage` (`S2933`), the default parameter of `GuestStorage` (`S7737`), `dataset` in `useTheme` (`S7761`), a nested ternary in `AuthPage` (`S3358`), and a `for...of` loop (`S4138`) and `.at()` (`S7755`) in `fuzzyMatch.ts`.
 - [ ] Decide on read-only props (28, `S6759`)
