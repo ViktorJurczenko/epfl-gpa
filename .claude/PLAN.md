@@ -15,7 +15,8 @@ What is being worked on and what comes next. Finished workstreams move to `.clau
 | [Database review and hardening](#database-review-and-hardening) | active | Create the new tables, after the course codes |
 | [Modularisation](#modularisation) | active | Use the storage classes in the app |
 | [Sonar findings](#sonar-findings) | active | Fix the accessibility ones |
-| [Catalog as data](#catalog-as-data) | backlog | Add course codes and convert to CSV |
+| [Catalog as data](#catalog-as-data) | active | Add course codes and convert to CSV |
+| [Web analytics](#web-analytics) | active | Add the Vercel component |
 | [Semester overview](#semester-overview) | backlog | Design it with the user |
 | [Code comments](#code-comments) | backlog | Trim the narrative comments |
 
@@ -28,8 +29,9 @@ Across workstreams, in the order to do them. The reasons: tests before any refac
 3. Split `App.tsx` and `Calculator.tsx` (*Modularisation*), with the Sonar issues that sit in the same code.
 4. Catalog as data: course codes and conversion to CSV (*Catalog*). The new tables identify courses by code, so it comes before them.
 5. Stored-data redesign: safe sync, migrate the existing rows, regenerate the types (*Database*).
-6. The rest: remaining *Modularisation* steps, *Code comments*, then 2026-27 data.
-7. Design the *Semester overview* with the user. It comes last because it is a new feature on top of the new tables.
+6. The rest: remaining *Modularisation* steps, 2026-27 data, then *Code comments*. Students choose their study year only once the new tables exist, because the current ones can't store it.
+7. *Web analytics* can go in at any time, since it depends on nothing else.
+8. Design the *Semester overview* with the user. It comes last because it is a new feature on top of the new tables.
 
 ## Active
 
@@ -105,12 +107,14 @@ src/
 
 ### Sonar findings
 
-**Goal:** deal with every issue SonarQube Cloud reports, by fixing it or by marking it "accepted" in Sonar with the reason, so that a new issue stands out. On 31.12.2026 it listed 74: 3 bugs, 5 vulnerabilities and 66 code smells (code that works but is harder to read or maintain). Each was compared with the code, and the steps below cover all 74, the most useful first. The codes such as `S6505` are Sonar's rule names.
+**Goal:** deal with every issue SonarQube Cloud reports, by fixing it or by marking it "accepted" in Sonar with the reason, so that a new issue stands out. On 31.12.2026 it listed 74: 3 bugs, 5 vulnerabilities and 66 code smells (code that works but is harder to read or maintain). Each was compared with the code, and the steps below cover all 74, the most useful first. They also cover 5 more that the first scan from CI found the same day. The codes such as `S6505` are Sonar's rule names.
 
 - [x] Send the test coverage to Sonar
 - [x] Harden the package installs in CI (5 vulnerabilities, `S6505` and `S8543`)
 - [ ] Use the browser's own dialog and button elements (3, `S6819`)
   `ConfirmModal` and `ScenarioNameModal` are `<div role="dialog">`, so the Tab key can leave them for the page behind. The browser's own `<dialog>` element keeps the focus inside and closes with Escape. In `src/components/ui/fields/IncrementField.tsx`, the grade you click to type is a `<span role="button">`, which should be a `<button>`.
+- [ ] Remove the unused `autoFocus` option of `AutoCompleteField` (1, `S9379`)
+  Nothing passes it, so it is removed instead of accepted in Sonar.
 - [ ] Fix the hover contrast of the "New scenario" button (1, `S7924`)
   White on `#9ca3af` (`src/styles/global.css:113`) has a contrast of about 2.5 to 1. The accessibility guideline (WCAG AA) asks for 4.5.
 - [ ] Simplify the three most complex functions (3, `S3776`)
@@ -121,30 +125,44 @@ src/
   `LanguageProvider` (`src/i18n/i18n.tsx`) creates a new context object on each render, so everything that calls `useTranslation()` is drawn again. Wrap it in `useMemo`, together with the `$` fix of *Modularisation*.
 - [ ] Clean up the small ones (17)
   `Number.parseFloat` instead of `parseFloat` (7, `S7773`), `??` instead of a ternary (4, `S6606`), and one each of: `readonly` fields in `AccountStorage` (`S2933`), the default parameter of `GuestStorage` (`S7737`), `dataset` in `useTheme` (`S7761`), a nested ternary in `AuthPage` (`S3358`), and a `for...of` loop (`S4138`) and `.at()` (`S7755`) in `fuzzyMatch.ts`.
-- [ ] Decide on read-only props (28, `S6759`)
-  Sonar wants every component's props typed as `Readonly<...>`. It would only make TypeScript refuse code that modifies props, which this code never does. Either add it everywhere in one mechanical change, or turn the rule off.
-- [ ] Mark the false alarms as accepted in Sonar (13)
+- [x] Turn off the read-only props rule (28, `S6759`)
+- [ ] Handle a failed session check (1 bug, `S9383`)
+  `useAuth` ignores an error from `getSession()`, so a signed-in user would look signed out without a message.
+- [ ] Replace the deprecated `FormEvent` type (4, `S1874`)
+  In `AuthPage.tsx` and `ScenarioNameModal.tsx`.
+- [ ] Mark the false alarms as accepted in Sonar (12)
   - Sort without a comparator (2 bugs, `S2871`, `BlocPanel.tsx:54` and `62`): the sorted names only build a text to compare two lists, so any consistent order works.
   - Click without a keyboard equivalent (1 bug, `S1082`, `AutoCompleteField.tsx:220`): the arrows and Enter are handled by the input above the list.
   - `async` without `await` (4, `S7503`, `guestStorage.ts`): the methods must return promises, like those of `AccountStorage`.
-  - `autoFocus` (4, `S9379`): used on purpose, for example to put the focus on "Cancel" in a confirmation.
+  - `autoFocus` (3, `S9379`): used on purpose, for example to put the focus on "Cancel" in a confirmation.
   - Redundant `never` (2, `S6571`, `database.types.ts`): the file is generated by Supabase.
 - [ ] Reduce the duplicated code
   19% of the lines on 31.12.2026, not counted in the 74 issues. Nearly all of it is the catalog, which **Catalog as data** replaces, and the `en` and `fr` texts, which have the same shape on purpose. Look at the figure again after the conversion.
-
-## Backlog
 
 ### Catalog as data
 
 **Goal:** turn the hand-written catalog (`BachelorDatabase.tsx`, `BlocDatabase.ts`, `RequirementsDatabase.ts`, ~2500 lines of TS) into data per program and per academic year, with one validated loader, so 2026-27 is a data addition instead of a code edit, and courses get a stable id (the EPFL course code) instead of their display name.
 
-**Done so far:** fixed the stale comment in `RequirementsDatabase.ts` on the programs without requirements, and renamed Mechanical Engineering's bachelor-cycle "Bloc 2" to "Bloc 2 (BA3-BA4)", since it showed as a second chip identical to the propedeutic "Bloc 2" (04.12.2026).
-
-**Next:**
+- [x] Fix the stale comment on the programs without requirements
+- [x] Rename Mechanical Engineering's second "Bloc 2" to "Bloc 2 (BA3-BA4)"
 - [x] Decide the format with the user
 - [ ] Add course codes and convert to CSV
   Decided on 30.12.2026: CSV files in the repo, because the catalog must be easy to read and edit (Excel opens them, GitHub shows them as tables) and changes stay reviewed in diffs. One courses file per program and year (`code`, `name`, `credits`, `semester`, `optional`, `bloc`, `requirement`, `notes`), plus one requirements file per year. The loader accepts `,` and `;`, since Excel writes `;` with French or Swiss settings. The catalog integrity test checks the data.
 - [ ] Add 2026-27
+  Decided with the user on 31.12.2026: keep both years. The data comes from EPFL's pages, with pass requirements only where the 2026-27 rulebook confirms the credits.
+- [ ] Let students choose their study year
+  2026-27 by default, while saved data stays on 2025-26. It needs the `academic_year` column of the new tables (*Database*).
+
+### Web analytics
+
+**Goal:** know how many students use the app, asked by the user on 31.12.2026. Vercel Web Analytics shows page views, visitors, referrers, countries and devices in the Vercel dashboard. It counts page views only: no custom event, and never an email, a grade or a scenario name.
+
+- [ ] Add the `<Analytics />` component of `@vercel/analytics` next to `App`
+  The README says what is collected, checked against Vercel's documentation.
+- [ ] Switch Web Analytics on in the Vercel dashboard (the user)
+  Nothing is recorded without it. The real site counts visits from the next release.
+
+## Backlog
 
 ### Semester overview
 
