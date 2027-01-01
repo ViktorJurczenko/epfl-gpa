@@ -60,6 +60,7 @@ function AppContent() {
 
   // -- Navigation ----------------------------------------------------------
   const location = useLocation();
+  // Its result is ignored with `void`: in BrowserRouter, a move has nothing to wait for.
   const navigate = useNavigate();
   // Whether the scenario page has a draft to show. The draft itself is below.
   const [draftOpen, setDraftOpen] = useState(false);
@@ -70,7 +71,7 @@ function AppContent() {
   // back button doesn't return to it. The query and hash stay: Supabase can put sign-in tokens there.
   useEffect(() => {
     if (location.pathname !== pagePath) {
-      navigate({ ...location, pathname: pagePath }, { replace: true });
+      void navigate({ ...location, pathname: pagePath }, { replace: true });
     }
   }, [location, pagePath, navigate]);
 
@@ -162,7 +163,7 @@ function AppContent() {
   /** Goes to the scenario page, once the draft is filled in. */
   function openDraft() {
     setDraftOpen(true);
-    navigate(PAGE_PATHS.scenario);
+    void navigate(PAGE_PATHS.scenario);
   }
 
   /**
@@ -174,7 +175,7 @@ function AppContent() {
     // second click can't go back twice or save twice.
     setDraftOpen(false);
     setShowSaveModal(false);
-    navigate(-1);
+    void navigate(-1);
   }
 
   /** Opens an empty draft. */
