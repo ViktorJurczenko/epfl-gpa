@@ -76,7 +76,7 @@ The three files are linked only by exact course names.
 All in `src/domain/gradeMath.ts`. A course counts only if it is added and not disabled. Credits, bloc averages and requirements look only at the semesters of the given program.
 
 - **Averages** (semester, overall, bloc, scenario): credit-weighted, rounded to 3 decimals, `null` when nothing counts.
-- **Block requirement**: passed when every course of the block is present and the block's weighted average is >= 4.00. Compensation applies: a passed block validates all of its credits, including courses below 4.00. An unpassed or incomplete block validates none of them.
+- **Block requirement**: passed when every course of the block is present and the block's weighted average, rounded to the hundredth, is >= 4.00, so from 3.995. Compensation applies: a passed block validates all of its credits, including courses below 4.00. An unpassed or incomplete block validates none of them.
 - **Group requirement**: passed when the courses individually graded >= 4.00 add up to the required credits. No compensation.
 - **SHS & MGT transversal** is a block with `individualCreditValidation`: its pass status follows the block rule, but each SHS course's credits count on their own as soon as it is >= 4.00, because it is spread one course per semester over BA3-BA6.
 - **Propedeutic requirements** (Bloc 1, Bloc 2) are generated from `BlocDatabase.ts`'s `Propedeutics Block 1/2` for each program that has requirements modeled.
@@ -84,7 +84,9 @@ All in `src/domain/gradeMath.ts`. A course counts only if it is added and not di
 - **Elective lookback**: a BA5 card's search also offers every BA3 course, and BA6 every BA4 course (`electiveLookback` in `src/catalog/bachelorStructure.ts`), since those semesters run in the same season. A course already added anywhere in the program isn't offered again.
 - **No course twice**: a BA3 course picked through BA5's search stays in BA5 when BA3 is added, and BA3 leaves it out (`addSemester` in `src/domain/semesterEntries.ts`), otherwise its credits would count twice. Once removed from BA5, it can be added back through BA3's search. Only picked courses are left out. A course that is required but done in either of two semesters is listed as an elective of both, so that the student picks the semester: this is the case of "Mathematics project (bachelor)" (12 credits, BA5 or BA6).
 
-Sources: EPFL's [Bachelor cycle requirements](https://www.epfl.ch/education/studies/en/rules-and-procedures/pass-conditions/requirements-passing-bachelor-cycle/), [propedeutic pass](https://www.epfl.ch/education/studies/en/rules-and-procedures/pass-conditions/propedeutical-pass/), and each section's rulebook linked from the [study plans page](https://www.epfl.ch/education/studies/en/rules-and-procedures/study_plans/).
+**Why averages show three decimals.** EPFL sets averages to the hundredth. The third decimal shows students how far they are from the rounding. **Known limit.** An exact average between 3.9945 and 3.995 is shown as 3.995 but doesn't pass, since it rounds to 3.99. This takes grades typed between the quarter steps. With quarter grades, no block of the 2025-26 catalog can average from 3.995 to just under 4.00.
+
+Sources: the [ordinance on the assessment of studies](https://epfl.ch/schools/sb/sph/wp-content/uploads/Ordonnance-controle-etudes-BAMA-414.132.2.pdf) (RS 414.132.2, version of 01.09.2024: art. 6 for blocks and groups, art. 8 for grades and averages), EPFL's [Bachelor cycle requirements](https://www.epfl.ch/education/studies/en/rules-and-procedures/pass-conditions/requirements-passing-bachelor-cycle/), [propedeutic pass](https://www.epfl.ch/education/studies/en/rules-and-procedures/pass-conditions/propedeutical-pass/), and each section's rulebook linked from the [study plans page](https://www.epfl.ch/education/studies/en/rules-and-procedures/study_plans/).
 
 ## Persistence
 

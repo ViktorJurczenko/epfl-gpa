@@ -101,8 +101,7 @@ src/
 - [x] Extract `ScenarioList` from `App.tsx`
 - [x] Move the program structure into config
 - [x] Pass the program rules into `gradeMath.ts`
-- [ ] Decide with the user: does a block average of 3.9996 pass?
-  The chip in `BlocPanel` uses the average rounded to three decimals (`computeRequirementStatuses`), while the credits use the exact one (`isBlockPassed` in `src/domain/gradeMath.ts`). A block at 3.9996 shows a checkmark but validates no credits. An average of exactly 4.00 can also fail, because decimal grades aren't stored exactly. It only happens with typed grades between the quarter steps, such as 3.99. Both should use one shared check.
+- [x] Round block averages to the hundredth, for the checkmark and the credits (decided with the user on 31.12.2026)
 - [ ] Translate the tooltip of the group chips
   "... of ... ECTS acquired" (`groupRequirementChip` in `src/features/calculator/BlocPanel.tsx`) stays in English when the app is in French.
 - [x] Split the translations from the provider

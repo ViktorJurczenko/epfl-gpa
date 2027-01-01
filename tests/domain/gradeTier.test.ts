@@ -13,6 +13,17 @@ describe('gradeTier', () => {
     [5, 'success'],
     [5.75, 'success'],
     [6, 'primary'],
+    // An average rounds to the hundredth: 3.995 to 4.00, 3.994 to 3.99.
+    [2.994, 'critical'],
+    [2.995, 'danger'],
+    [3.994, 'danger'],
+    [3.995, 'plain'],
+    [4.994, 'plain'],
+    [4.995, 'success'],
+    [5.994, 'success'],
+    [5.995, 'primary'],
+    // The highest failing course grade is still a fail.
+    [3.99, 'danger'],
   ])('puts %d in the %s tier', (grade, tier) => {
     expect(gradeTier(grade)).toBe(tier);
   });

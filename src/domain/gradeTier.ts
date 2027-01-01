@@ -10,11 +10,14 @@ import '../styles/gradeTier.css';
 // perfect 6.0 ("primary") gets its own blue to stand out from an ordinary pass.
 export type GradeTier = 'critical' | 'danger' | 'plain' | 'success' | 'primary';
 
+// Each limit is 0.005 lower than the grade it stands for, because EPFL rounds
+// averages to the hundredth: 3.995 counts as 4.00, so it isn't a fail colour.
+// Course grades have two decimals, so this never changes their colour.
 export function gradeTier(grade: number): GradeTier {
-  if (grade < 3) return 'critical';
-  if (grade < 4) return 'danger';
-  if (grade < 5) return 'plain';
-  if (grade < 6) return 'success';
+  if (grade < 2.995) return 'critical';
+  if (grade < 3.995) return 'danger';
+  if (grade < 4.995) return 'plain';
+  if (grade < 5.995) return 'success';
   return 'primary';
 }
 
