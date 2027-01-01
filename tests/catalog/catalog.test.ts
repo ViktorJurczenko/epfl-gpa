@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { getCourseCode, getProgram, programNames } from '../../src/catalog/programs';
+import { computeCycleCredits } from '../../src/domain/gradeMath';
+import { addCourse, addSemester } from '../../src/domain/semesterEntries';
 
 // Checks the real 2025-26 data in src/catalog/data/. That each file is well
 // formed (known semesters, unique names and codes...) is checked by
@@ -53,6 +55,35 @@ describe('course codes', () => {
     expect(names.length).toBeGreaterThan(0);
     expect(names.filter((name) => getCourseCode(program, name) === null)).toEqual([]);
   });
+});
+
+describe('courses offered in two semesters', () => {
+  // Regression: the Mathematics project was mandatory in both BA5 and BA6, so
+  // it loaded twice. A course taken in either semester is an elective of both.
+  it.each(programNames)('makes no course of %s mandatory twice', (program) => {
+    const mandatory = Object.values(getProgram(program).courses)
+      .flat()
+      .filter((course) => !course.optional)
+      .map((course) => course.name);
+    expect(mandatory.filter((name, i) => mandatory.indexOf(name) !== i)).toEqual([]);
+  });
+
+  it.each(['BA5', 'BA6'])(
+    'counts the Mathematics project once, for 12 credits, in %s',
+    (chosen) => {
+      const program = getProgram('Mathematics');
+      const name = 'Mathematics project (bachelor)';
+      const project = program.courses[chosen].find((course) => course.name === name)!;
+      const semesters = addSemester(addSemester([], program, 'BA5'), program, 'BA6');
+      const picked = addCourse(semesters, program, chosen, project);
+      const entries = addCourse(picked, program, chosen === 'BA5' ? 'BA6' : 'BA5', project);
+
+      const holders = entries.filter((e) => e.courses.some((course) => course.name === name));
+      expect(holders.map((e) => e.semester)).toEqual([chosen]);
+      // SHS in BA5 2 + SHS in BA6 2 + project 12, every grade at 4.00
+      expect(computeCycleCredits(program, entries).bachelorCycleEarned).toBe(16);
+    },
+  );
 });
 
 describe('requirements', () => {

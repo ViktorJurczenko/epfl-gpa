@@ -13,7 +13,7 @@ export function useTheme(): { theme: Theme; toggleTheme: () => void } {
   );
 
   useEffect(() => {
-    document.documentElement.setAttribute('data-bs-theme', theme);
+    document.documentElement.dataset.bsTheme = theme;
     localStorage.setItem('theme', theme);
   }, [theme]);
 

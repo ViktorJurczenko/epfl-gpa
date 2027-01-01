@@ -23,7 +23,7 @@ MATH-261,Discrete optimization,5,BA4,,,,
 MATH-240,Statistics,5,BA4,,,,
 MATH-225,Topology II - fundamental groups,5,BA4,,,,
 LOCAL-SHS-BA4,SHS: Bachelor cycle BA4,2,BA4,,,,"A choice of many SHS courses, so EPFL gives no code"
-MATH-397,Mathematics project (bachelor),6,BA5|BA6,,,,EPFL's 2026-27 plan gives 12 credits for this code
+MATH-397,Mathematics project (bachelor),12,BA5|BA6,yes,,,"Required, but done once, in BA5 or BA6: the student picks the semester"
 LOCAL-SHS-BA5,SHS: Bachelor cycle BA5,2,BA5,,,,"A choice of many SHS courses, so EPFL gives no code"
 MATH-351,Advanced numerical analysis II,5,BA5,yes,,,
 MATH-311,Algebra IV - rings and modules,5,BA5,yes,,,
