@@ -1,5 +1,5 @@
 import type { CourseWithGrade, SemesterEntry } from './types';
-import type { Program } from './program';
+import type { BlockRequirement, Program } from './program';
 
 /** The entries of this program only, so that two programs sharing a course name never mix. */
 function entriesOf(program: Program, entries: SemesterEntry[]): SemesterEntry[] {
@@ -16,22 +16,23 @@ function enabledCoursesByName(entries: SemesterEntry[]): Map<string, CourseWithG
   );
 }
 
+/** Credit-weighted average, not rounded. Null when there are no credits. */
+function weightedAverage(courses: CourseWithGrade[]): number | null {
+  let weightedSum = 0;
+  let totalCredits = 0;
+  for (const course of courses) {
+    weightedSum += course.grade * course.credits;
+    totalCredits += course.credits;
+  }
+  return totalCredits > 0 ? weightedSum / totalCredits : null;
+}
+
 // Shared weighted-average math, used for a single semester's courses, the
 // overall average in the main calculator, and each saved scenario's GPA
 // badge. Disabled courses are excluded from the average.
 export function computeAverageForCourses(courses: CourseWithGrade[]): number | null {
-  let totalWeightedSum = 0;
-  let totalCredits = 0;
-
-  courses.forEach((course) => {
-    if (!course.disabled) {
-      totalWeightedSum += course.grade * course.credits;
-      totalCredits += course.credits;
-    }
-  });
-
-  if (totalCredits === 0) return null;
-  return parseFloat((totalWeightedSum / totalCredits).toFixed(3));
+  const average = weightedAverage(courses.filter((course) => !course.disabled));
+  return average === null ? null : Number.parseFloat(average.toFixed(3));
 }
 
 // -- Cycle credit progress --------------------------------------------------
@@ -46,7 +47,8 @@ export function computeAverageForCourses(courses: CourseWithGrade[]): number | n
 // A course that *is* part of a block, though, is entirely at the mercy of
 // that block's own pass/fail status -- a block is atomic, not per-course.
 // It's passed once every one of its courses is present (added+enabled) and
-// the block's weighted average is >= 4.00; once passed, ALL of its courses'
+// the block's weighted average is >= 4.00 once rounded to the hundredth, so
+// from 3.995 on; once passed, ALL of its courses'
 // credits validate, including ones individually below 4.00 (compensation
 // between courses in the block). But if the block *isn't* passed -- whether
 // from a low average or simply because it's incomplete so far -- NONE of
@@ -64,7 +66,7 @@ export function computeAverageForCourses(courses: CourseWithGrade[]): number | n
 // credits individually (grade >= 4.00), same as an unblocked course, even
 // while the block as a whole remains incomplete or unpassed. The block's
 // own formal pass/fail status (shown as its checkmark/average elsewhere)
-// still requires full completion + weighted average >= 4.00, unchanged.
+// still requires full completion + a rounded average >= 4.00, unchanged.
 export interface CycleCredits {
   propedeuticEarned: number;
   bachelorCycleEarned: number;
@@ -72,71 +74,104 @@ export interface CycleCredits {
 
 interface BlockCourseSets {
   /** Every course belonging to at least one block requirement, whether or
-   * not that block is currently passed -- for these, individual grade is
-   * irrelevant to validation. */
+   * not that block is currently passed. */
   allBlockCourses: Set<string>;
-  /** Subset of the above whose block is currently passed (all courses
-   * present, weighted average >= 4.00) -- only these validate. */
-  passedBlockCourses: Set<string>;
+  /** Subset of the above whose credits validate. */
+  validatedBlockCourses: Set<string>;
+}
+
+/** The courses of this block that are added and enabled. */
+function presentCoursesOf(
+  block: BlockRequirement,
+  enabledCourses: Map<string, CourseWithGrade>,
+): CourseWithGrade[] {
+  return block.courses
+    .map((name) => enabledCourses.get(name))
+    .filter((course) => course !== undefined);
+}
+
+function sumCredits(courses: CourseWithGrade[]): number {
+  return courses.reduce((sum, course) => sum + course.credits, 0);
+}
+
+// A block needs an average of 4.00, and EPFL rounds averages to the hundredth,
+// so 3.995 passes (Ordonnance sur le contrôle des études à l'EPFL,
+// RS 414.132.2, art. 6 al. 2 and art. 8 al. 5).
+const BLOCK_PASS_AVERAGE_IN_THOUSANDTHS = 3995;
+
+/** The block rule: every course present, and an average that rounds to 4.00 or more. */
+function isBlockPassed(block: BlockRequirement, presentCourses: CourseWithGrade[]): boolean {
+  if (presentCourses.length < block.courses.length) return false;
+
+  // Compared in whole thousandths: with decimals, an average of exactly 4.00
+  // can come out as 3.9999999999999996.
+  const totalCredits = sumCredits(presentCourses);
+  const weightedSum = presentCourses.reduce(
+    (sum, course) => sum + Math.round(course.grade * 1000) * course.credits,
+    0,
+  );
+  return totalCredits > 0 && weightedSum >= BLOCK_PASS_AVERAGE_IN_THOUSANDTHS * totalCredits;
+}
+
+/** The names of this block's courses whose credits validate. */
+function validatedCoursesOfBlock(
+  block: BlockRequirement,
+  enabledCourses: Map<string, CourseWithGrade>,
+): string[] {
+  const presentCourses = presentCoursesOf(block, enabledCourses);
+
+  // SHS & MGT transversal: each course validates on its own grade, without
+  // waiting for the rest of the block.
+  if (block.individualCreditValidation) {
+    return presentCourses.filter((course) => course.grade >= 4).map((course) => course.name);
+  }
+
+  // Compensation: a passed block validates all its courses, even those below 4.00.
+  return isBlockPassed(block, presentCourses) ? block.courses : [];
 }
 
 function blockCourseSets(program: Program, entries: SemesterEntry[]): BlockCourseSets {
   const allBlockCourses = new Set<string>();
-  const passedBlockCourses = new Set<string>();
-  const byName = enabledCoursesByName(entries);
+  const validatedBlockCourses = new Set<string>();
+  const enabledCourses = enabledCoursesByName(entries);
 
-  for (const req of program.requirements) {
-    if (req.kind !== 'block') continue;
-    req.courses.forEach((name) => allBlockCourses.add(name));
-
-    // SHS-style blocks: each course's credits validate on its own
-    // (grade >= 4.00) without waiting for the rest of the block to be
-    // complete -- see BlockRequirement.individualCreditValidation.
-    if (req.individualCreditValidation) {
-      for (const name of req.courses) {
-        const course = byName.get(name);
-        if (course && course.grade >= 4) passedBlockCourses.add(name);
-      }
-      continue;
-    }
-
-    const hasEveryCourse = req.courses.every((name) => byName.has(name));
-    if (!hasEveryCourse) continue;
-
-    let weightedSum = 0;
-    let totalCredits = 0;
-    for (const name of req.courses) {
-      const course = byName.get(name)!;
-      weightedSum += course.grade * course.credits;
-      totalCredits += course.credits;
-    }
-    const average = totalCredits > 0 ? weightedSum / totalCredits : null;
-
-    if (average !== null && average >= 4) {
-      req.courses.forEach((name) => passedBlockCourses.add(name));
-    }
+  for (const requirement of program.requirements) {
+    if (requirement.kind !== 'block') continue;
+    requirement.courses.forEach((name) => allBlockCourses.add(name));
+    validatedCoursesOfBlock(requirement, enabledCourses).forEach((name) =>
+      validatedBlockCourses.add(name),
+    );
   }
 
-  return { allBlockCourses, passedBlockCourses };
+  return { allBlockCourses, validatedBlockCourses };
+}
+
+/** Whether a course's credits count toward its cycle: decided by its block if it
+ * has one, otherwise by its own grade. */
+function hasValidatedCredits(course: CourseWithGrade, blockCourses: BlockCourseSets): boolean {
+  if (course.disabled) return false;
+  if (blockCourses.allBlockCourses.has(course.name)) {
+    return blockCourses.validatedBlockCourses.has(course.name);
+  }
+  return course.grade >= 4;
 }
 
 /** Credits validated so far in each cycle, by the rules above. */
 export function computeCycleCredits(program: Program, entries: SemesterEntry[]): CycleCredits {
   const programEntries = entriesOf(program, entries);
-  const { allBlockCourses, passedBlockCourses } = blockCourseSets(program, programEntries);
+  const blockCourses = blockCourseSets(program, programEntries);
   let propedeuticEarned = 0;
   let bachelorCycleEarned = 0;
 
   for (const entry of programEntries) {
-    const isPropedeutic = program.structure.propedeuticSemesters.includes(entry.semester);
-    for (const course of entry.courses) {
-      if (course.disabled) continue;
-      const validated = allBlockCourses.has(course.name)
-        ? passedBlockCourses.has(course.name)
-        : course.grade >= 4;
-      if (!validated) continue;
-      if (isPropedeutic) propedeuticEarned += course.credits;
-      else bachelorCycleEarned += course.credits;
+    const validatedCredits = sumCredits(
+      entry.courses.filter((course) => hasValidatedCredits(course, blockCourses)),
+    );
+
+    if (program.structure.propedeuticSemesters.includes(entry.semester)) {
+      propedeuticEarned += validatedCredits;
+    } else {
+      bachelorCycleEarned += validatedCredits;
     }
   }
 
@@ -194,7 +229,9 @@ export interface BlockRequirementStatus {
   kind: 'block';
   name: string;
   passed: boolean;
-  /** Weighted average across the block's courses, or null if none are added yet. */
+  /** Weighted average across the block's courses, or null if none are added yet.
+   * Kept to 3 decimals so students see how far they are from the rounding: use
+   * `passed`, not this value, to know whether the block passes. */
   average: number | null;
   /** Credits of the block's courses added so far (mirrors BlocAverage.totalCredits). */
   totalCredits: number;
@@ -257,26 +294,14 @@ export function computeRequirementStatuses(
 
   return program.requirements.map((req): RequirementStatus => {
     if (req.kind === 'block') {
-      const missingCourses = req.courses.filter((name) => !byName.has(name));
-
-      let weightedSum = 0;
-      let totalCredits = 0;
-      for (const name of req.courses) {
-        const course = byName.get(name);
-        if (course) {
-          weightedSum += course.grade * course.credits;
-          totalCredits += course.credits;
-        }
-      }
-      const average = totalCredits > 0 ? parseFloat((weightedSum / totalCredits).toFixed(3)) : null;
-
+      const presentCourses = presentCoursesOf(req, byName);
       return {
         kind: 'block',
         name: req.name,
-        passed: missingCourses.length === 0 && average !== null && average >= 4,
-        average,
-        totalCredits,
-        missingCourses,
+        passed: isBlockPassed(req, presentCourses),
+        average: computeAverageForCourses(presentCourses),
+        totalCredits: sumCredits(presentCourses),
+        missingCourses: req.courses.filter((name) => !byName.has(name)),
       };
     }
 

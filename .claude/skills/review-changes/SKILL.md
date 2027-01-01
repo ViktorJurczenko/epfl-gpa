@@ -32,7 +32,7 @@ The dispatcher's prompt names the mode. Without a stated mode, the agent's own m
 Read every changed file in full before starting. Points 1 to 4 are the bug hunt, which is why this mode exists. Spend most of the effort there.
 
 1. **Correctness against EPFL's rules.** Does the code compute what it claims? Check it against the rule as written in `docs/architecture.md` ("The rules, as implemented") and, where the change touches a rule, against EPFL's sources linked there. Hand-compute a small case and trace it through the changed code: two or three courses with credits and grades, one semester entry. Look for:
-   - the pass line (`>= 4.00`, not `> 4.00`), applied to the right thing (a course grade, or a block's weighted average);
+   - the pass line (`>= 4.00`, not `> 4.00`), applied to the right thing: a course grade as it is, or a block's weighted average rounded to the hundredth (so from 3.995);
    - compensation applied where it shouldn't be (groups have none) or missing where it should be (a passed block validates all its credits);
    - an incomplete block validating credits, or the SHS & MGT block losing its individual validation;
    - disabled or absent courses counted, or counted in one total but not another;
