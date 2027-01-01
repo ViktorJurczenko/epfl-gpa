@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { FormEvent } from 'react';
+import type { SubmitEvent } from 'react';
 import Button from '../../components/ui/buttons/Button';
 import { TOP_LEFT_CLEARANCE } from '../settings/SettingsButton';
 import { useTranslation } from '../../i18n/i18n';
@@ -36,7 +36,7 @@ function AuthPage({ onBack, onSuccess }: AuthPageProps) {
     setErrorMessage(null);
   };
 
-  const handleSubmit = async (e: FormEvent) => {
+  const handleSubmit = async (e: SubmitEvent) => {
     e.preventDefault();
     setErrorMessage(null);
 
@@ -100,6 +100,8 @@ function AuthPage({ onBack, onSuccess }: AuthPageProps) {
     );
   }
 
+  const modeLabel = mode === 'signin' ? t('auth.signIn') : t('auth.createAccount');
+
   return (
     <div style={{ minHeight: '100vh', position: 'relative' }}>
       {/* Back button pinned to the top-left corner of the page, shifted right
@@ -117,7 +119,7 @@ function AuthPage({ onBack, onSuccess }: AuthPageProps) {
       >
         <div style={{ width: '100%', maxWidth: '22rem' }}>
           <h1 className="fw-bold mb-1" style={{ fontSize: '2rem' }}>
-            {mode === 'signin' ? t('auth.signIn') : t('auth.createAccount')}
+            {modeLabel}
           </h1>
           <p className="text-secondary mb-4" style={{ fontSize: '0.95rem' }}>
             {t('auth.membersOnlyBefore')} <code>name.surname@epfl.ch</code>{' '}
@@ -170,11 +172,7 @@ function AuthPage({ onBack, onSuccess }: AuthPageProps) {
               className="w-100 fw-semibold"
               disabled={loading}
             >
-              {loading
-                ? t('auth.pleaseWait')
-                : mode === 'signin'
-                  ? t('auth.signIn')
-                  : t('auth.createAccount')}
+              {loading ? t('auth.pleaseWait') : modeLabel}
             </Button>
           </form>
 
