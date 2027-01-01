@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import bachelorDatabase from '../../src/catalog/BachelorDatabase';
 import blocDatabase from '../../src/catalog/BlocDatabase';
+import { getProgram } from '../../src/catalog/programs';
 import requirementsDatabase from '../../src/catalog/RequirementsDatabase';
+import { computeCycleCredits } from '../../src/domain/gradeMath';
+import { addCourse, addSemester } from '../../src/domain/semesterEntries';
 
 // Checks the three catalog files against each other: courses are matched by
 // their exact display name across them, so a typo or a rename made in only
@@ -55,6 +58,33 @@ describe('BachelorDatabase', () => {
       expect(new Set(credits), name).toHaveLength(1);
     }
   });
+
+  // Regression: the Mathematics project was mandatory in both BA5 and BA6, so
+  // it loaded twice. A course taken in either semester is an elective of both.
+  it.each(Object.keys(bachelorDatabase))('makes no course of %s mandatory twice', (program) => {
+    const mandatory = Object.values(bachelorDatabase[program])
+      .flat()
+      .filter((course) => !course.optional)
+      .map((course) => course.name);
+    expect(mandatory.filter((name, i) => mandatory.indexOf(name) !== i)).toEqual([]);
+  });
+
+  it.each(['BA5', 'BA6'])(
+    'counts the Mathematics project once, for 12 credits, in %s',
+    (chosen) => {
+      const program = getProgram('Mathematics');
+      const name = 'Mathematics project (bachelor)';
+      const project = program.courses[chosen].find((course) => course.name === name)!;
+      const semesters = addSemester(addSemester([], program, 'BA5'), program, 'BA6');
+      const picked = addCourse(semesters, program, chosen, project);
+      const entries = addCourse(picked, program, chosen === 'BA5' ? 'BA6' : 'BA5', project);
+
+      const holders = entries.filter((e) => e.courses.some((course) => course.name === name));
+      expect(holders.map((e) => e.semester)).toEqual([chosen]);
+      // SHS in BA5 2 + SHS in BA6 2 + project 12, every grade at 4.00
+      expect(computeCycleCredits(program, entries).bachelorCycleEarned).toBe(16);
+    },
+  );
 });
 
 describe('BlocDatabase', () => {

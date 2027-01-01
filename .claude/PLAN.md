@@ -13,7 +13,7 @@ What is being worked on and what comes next. Finished workstreams move to `.clau
 | Workstream | Status | Next step |
 |---|---|---|
 | [Database review and hardening](#database-review-and-hardening) | active | Create the new tables, after the course codes |
-| [Modularisation](#modularisation) | active | List the Mathematics project once |
+| [Modularisation](#modularisation) | active | Real URLs |
 | [Sonar findings](#sonar-findings) | active | Fix the accessibility ones |
 | [Catalog as data](#catalog-as-data) | active | Add course codes and convert to CSV |
 | [Web analytics](#web-analytics) | active | Switch it on in the Vercel dashboard (the user) |
@@ -95,8 +95,7 @@ src/
 - [ ] Real URLs
   Replace the `page` state with a router (e.g. React Router) so the back button, refresh and links work.
 - [x] Don't list a course twice
-- [ ] List the Mathematics project once
-  The user answered on 01.01.2027 that a student takes it once, in BA5 or BA6. The catalog makes "Mathematics project (bachelor)" mandatory in both, 6 ECTS credits each, so it loads twice. EPFL's page for 2026-27 (MATH-397, read on 31.12.2026) gives 12 credits, in autumn and spring. Check first in the 2025-26 study plan whether one project gives 6 or 12 credits, since listing it once with the wrong number would give a wrong total. That plan could not be opened without signing in on 01.01.2027.
+- [x] List the Mathematics project once
 - [x] Split `Calculator.tsx`
 - [x] Extract `ScenarioList` from `App.tsx`
 - [x] Move the program structure into config
@@ -178,7 +177,7 @@ On 01.01.2027 the user added a second need: a more personal view that fits any t
 - [ ] Design it with the user
   It covers the ongoing semester and the free order of semesters: a second BA1, an extra semester, a course taken again in a later one. The credits of a course passed in an extra semester count (the user, 01.01.2027). Assumed, to confirm: they go to the cycle of the course, not of the semester.
 - [ ] Count only the latest attempt at a course
-  The rules in `src/domain/gradeMath.ts` would use the grade of the latest semester, even when it is lower, and count the credits once. The Mathematics project, listed in both BA5 and BA6, must be listed once before that.
+  The rules in `src/domain/gradeMath.ts` would use the grade of the latest semester, even when it is lower, and count the credits once.
 - [ ] Follow EPFL's rules on retakes
   Read on 01.01.2027 on EPFL's pages for the [propedeutic cycle](https://www.epfl.ch/education/studies/en/rules-and-procedures/pass-conditions/propedeutical-pass/) and the [Bachelor cycle](https://www.epfl.ch/education/studies/en/rules-and-procedures/pass-conditions/requirements-passing-bachelor-cycle/), and in the [table on repeating the first year](https://www.epfl.ch/education/studies/wp-content/uploads/2019/01/Rptition-du-cycle-propdeutique.pdf). The ordinance behind them was not read.
 
