@@ -3,7 +3,10 @@ import {
   createScenario,
   createScenarioId,
   nextDefaultScenarioName,
+  putScenario,
+  restoreScenario,
 } from '../../../src/features/scenarios/scenarios';
+import type { Scenario } from '../../../src/features/scenarios/scenarios';
 import type { SemesterEntry } from '../../../src/domain/types';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -57,5 +60,36 @@ describe('createScenario', () => {
 
   it('gives each scenario its own id', () => {
     expect(createScenario('A', 'Physics', []).id).not.toBe(createScenario('B', 'Physics', []).id);
+  });
+});
+
+function scenario(id: string, createdAt: number, name = id): Scenario {
+  return { id, name, bachelor: 'Physics', semesterEntries: [], createdAt };
+}
+
+describe('putScenario', () => {
+  it('adds a new scenario last', () => {
+    const list = [scenario('a', 1)];
+    expect(putScenario(list, scenario('b', 2))).toEqual([scenario('a', 1), scenario('b', 2)]);
+    expect(list).toEqual([scenario('a', 1)]); // the input was not changed in place
+  });
+
+  it('replaces the scenario with the same id, at the same place', () => {
+    const list = [scenario('a', 1), scenario('b', 2)];
+    const before = structuredClone(list);
+    expect(putScenario(list, scenario('a', 1, 'Renamed'))).toEqual([
+      scenario('a', 1, 'Renamed'),
+      scenario('b', 2),
+    ]);
+    expect(list).toEqual(before);
+  });
+});
+
+describe('restoreScenario', () => {
+  it('puts a removed scenario back between the older and the newer ones', () => {
+    const list = [scenario('a', 1), scenario('c', 3)];
+    const before = structuredClone(list);
+    expect(restoreScenario(list, scenario('b', 2)).map((s) => s.id)).toEqual(['a', 'b', 'c']);
+    expect(list).toEqual(before);
   });
 });

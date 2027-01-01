@@ -6,7 +6,7 @@ Click [here](https://epfl-gpa.vercel.app) to see the site
 
 ## Features
 
-- **Pick your program, add your semesters.** Choose one of 14 Bachelor programs, then add BA1-BA6. Each semester loads its mandatory courses; electives are found with a fuzzy search field. In BA5/BA6 you can also pick up BA3/BA4 courses, which run in the same season.
+- **Pick your program, add your semesters.** Choose one of 14 Bachelor programs, then add BA1-BA6. Each semester loads its mandatory courses, except those you already picked in another semester. Other courses are found with a fuzzy search field. In BA5/BA6 you can also pick up BA3/BA4 courses, which run in the same season.
 - **Enter grades** (1.00-6.00, by 0.25, or type the value). A course can be switched off to leave it out of every average without removing it.
 - **See the results**: average per semester, per bloc and overall; credits validated toward the propedeutic cycle (60) and the Bachelor cycle (120); and pass/fail status for the program's blocks and groups, following EPFL's rules (block compensation, group credits passed individually).
 - **Scenarios**: save a copy of your calculation (blank or duplicated from the current one), change grades freely, then save it as new or overwrite it.
@@ -64,9 +64,15 @@ A GitHub ruleset on `production` enforces this: no direct push, the three requir
 
 Database changes are SQL files in [`supabase/migrations/`](supabase/migrations/), applied to the Supabase project; see [`docs/database.md`](docs/database.md#changing-the-schema).
 
+## Visitor statistics
+
+The site counts its page views with [Vercel Web Analytics](https://vercel.com/docs/analytics/privacy-policy). For each view, Vercel records the time, the page's address (without its query string or hash), the referring site, the approximate location (country, region, city), and the browser, operating system and device type. It uses no cookies, and the app never sends it an email address, a grade or a scenario name.
+
+The numbers are in the Vercel dashboard (project > Analytics). Web Analytics has to be switched on there, and it starts counting with the next deployment.
+
 ## Project status
 
-Working, and at the start of an overhaul: making the code modular (the catalog as data per academic year, persistence and navigation split out of `App.tsx`), adding tests for the grade rules, and hardening the database sync. The roadmap and the known problems are in [`.claude/PLAN.md`](.claude/PLAN.md).
+Working, and at the start of an overhaul: making the code modular (the catalog as data per academic year, navigation split out of `App.tsx`), adding tests for the grade rules, and hardening the database sync. The roadmap and the known problems are in [`.claude/PLAN.md`](.claude/PLAN.md).
 
 ## Documentation
 

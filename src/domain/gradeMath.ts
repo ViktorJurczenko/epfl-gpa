@@ -187,7 +187,7 @@ export function computeBlocAverages(program: Program, entries: SemesterEntry[]):
 
     result.push({
       blocName,
-      average: totalCredits > 0 ? parseFloat((weightedSum / totalCredits).toFixed(3)) : null,
+      average: totalCredits > 0 ? Number.parseFloat((weightedSum / totalCredits).toFixed(3)) : null,
       totalCredits,
     });
   }
