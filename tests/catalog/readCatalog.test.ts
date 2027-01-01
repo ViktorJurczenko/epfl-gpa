@@ -106,6 +106,7 @@ describe('readCatalog', () => {
     ['an empty code', ',A,2,BA1,,,,', '"" is not a course code'],
     ['a malformed code', 'CS250,A,2,BA1,,,,', '"CS250" is not a course code'],
     ['LOCAL- followed by nothing', 'LOCAL-,A,2,BA1,,,,', '"LOCAL-" is not a course code'],
+    ['an id of ours with a variant', 'LOCAL-1(e),A,2,BA1,,,,', '"LOCAL-1(e)" is not a course'],
     ['a duplicate code', 'CS-1,A,2,BA1,,,,', 'code "CS-1" is already on line 2'],
     ['a duplicate name', 'CS-2,Good,2,BA1,,,,', 'name "Good" is already on line 2'],
     ['an empty name', 'CS-2,,2,BA1,,,,', 'the name is empty'],

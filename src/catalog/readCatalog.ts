@@ -66,9 +66,9 @@ function buildProgram(
   requirements: RequirementLine[],
   structure: BachelorStructure,
 ): CatalogProgram {
-  const requirementNames = requirements.map((requirement) => requirement.name);
+  const requirementNames = new Set(requirements.map((requirement) => requirement.name));
   for (const { line, requirement } of courses) {
-    if (requirement && !requirementNames.includes(requirement.name)) {
+    if (requirement && !requirementNames.has(requirement.name)) {
       fail(line, `"${requirement.name}" is not a requirement of ${name} in ${REQUIREMENTS_FILE}`);
     }
   }

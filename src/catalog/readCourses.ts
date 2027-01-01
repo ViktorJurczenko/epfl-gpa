@@ -47,8 +47,11 @@ const COURSE_COLUMNS = [
   'notes',
 ];
 
-// "CS-250", "MATH-101(e)", "ChE-201", or "LOCAL-STUDIO-BA1".
-const CODE_FORMAT = /^(?!LOCAL-)[A-Z][A-Za-z]*-\d+(\([a-z]+\))?$|^LOCAL(-[A-Z0-9]+)+$/;
+// "CS-250", "MATH-101(e)" or "ChE-201".
+const EPFL_CODE_FORMAT = /^[A-Z][A-Za-z]*-\d+(\([a-z]+\))?$/;
+// An id of ours, such as "LOCAL-STUDIO-BA1".
+const LOCAL_PREFIX = 'LOCAL-';
+const LOCAL_ID_FORMAT = /^LOCAL(-[A-Z0-9]+)+$/;
 
 // EPFL numbers the blocs of the first year and of the Bachelor cycle both from
 // 1, so those of the first year carry the same mark as on its website.
@@ -101,6 +104,18 @@ function readBloc(line: Line): Membership | null {
 }
 
 /**
+ * Tells whether a text is written like a course code.
+ *
+ * @param code the text of a "code" cell
+ * @returns true for a code written like EPFL's ("CS-250"), or for an id of ours
+ * ("LOCAL-STUDIO-BA1"). Whether EPFL really has this code is not checked
+ */
+function isCourseCode(code: string): boolean {
+  const format = code.startsWith(LOCAL_PREFIX) ? LOCAL_ID_FORMAT : EPFL_CODE_FORMAT;
+  return format.test(code);
+}
+
+/**
  * Reads one course. Whether its requirement exists is checked later, by
  * readCatalog.ts, since this file doesn't know the requirements.
  *
@@ -111,7 +126,7 @@ function readBloc(line: Line): Membership | null {
  */
 function readCourse(line: Line, structure: BachelorStructure): CourseLine {
   const { code } = line.values;
-  if (!CODE_FORMAT.test(code)) fail(line, `"${code}" is not a course code`);
+  if (!isCourseCode(code)) fail(line, `"${code}" is not a course code`);
   const course: Course = { name: readName(line), credits: readCredits(line) };
   if (readYes(line, 'optional')) course.optional = true;
   return {
