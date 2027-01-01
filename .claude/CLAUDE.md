@@ -13,7 +13,7 @@ A web app for EPFL Bachelor students: pick a program, add semesters (BA1-BA6), e
 - **Supabase:** project `EPFL GPA Calculator`, ref `buininrpmmdpljdwlyri` (free tier: it pauses after inactivity and must be restored before the app or any MCP query works). Schema and RLS policies are versioned in `supabase/migrations/`.
 - **Deploy:** Vercel builds the `production` branch. Remotes: `origin` (GitHub) and `gitlab` (EPFL GitLab). Push to `gitlab` only when the user asks for it.
 
-Layout: `src/app/` (`App` and the entry point), `src/features/` (one folder per feature: `calculator`, `scenarios`, `auth`, `settings`, `home`), `src/domain/` (pure grade and credit rules, shared types), `src/catalog/` (the hand-written EPFL catalog, 2025-26), `src/persistence/` (Supabase client and generated types), `src/i18n/` (translations), `src/components/ui/` (generic pieces with no EPFL knowledge), `src/lib/` (generic helpers), `tests/` (Vitest tests, mirroring `src/`).
+Layout: `src/app/` (`App` and the entry point), `src/features/` (one folder per feature: `calculator`, `scenarios`, `auth`, `settings`, `home`), `src/domain/` (pure grade and credit rules, shared types), `src/catalog/` (the EPFL catalog as CSV files, 2025-26, and its loader), `src/persistence/` (Supabase client and generated types), `src/i18n/` (translations), `src/components/ui/` (generic pieces with no EPFL knowledge), `src/lib/` (generic helpers), `tests/` (Vitest tests, mirroring `src/`).
 
 ## How to work here
 
@@ -37,8 +37,8 @@ Layout: `src/app/` (`App` and the entry point), `src/features/` (one folder per 
 - Every UI string goes through `t()` from `src/i18n/i18n.tsx`, with a key in both `src/i18n/en.ts` and `src/i18n/fr.ts`. Catalog data (program, course, bloc names) is not translated.
 - State updates are immutable: map/filter to new arrays and objects, never mutate entries in place (saved scenarios share array references with the main state).
 - Grade and credit rules are pure functions in `src/domain/`, not inside components.
-- Catalog courses are identified by their exact display name across `BachelorDatabase.tsx`, `BlocDatabase.ts` and `RequirementsDatabase.ts`; a rename must be made in all three.
-- Named functions are declarations (`function name() {}`) with a `/** */` doc comment, also inside hooks and components. Arrow functions are for callbacks passed directly to another function. Older files are converted when they are next changed.
+- The catalog is the CSV files in `src/catalog/data/`. Saved grades find their course by its exact display name, so renaming a course there orphans the grades saved under the old name.
+- Named functions are declarations (`function name() {}`) with a full `/** */` doc comment, private ones included: what it does, each `@param`, `@returns` and `@throws` (`.claude/skills/write-docs/guides/code-docs.md`). This also holds inside hooks and components. Arrow functions are for callbacks passed directly to another function. Older files are converted when they are next changed.
 - Comments explain why, not what.
 
 ## Where to read more

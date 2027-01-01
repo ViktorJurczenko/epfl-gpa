@@ -37,7 +37,7 @@ Read every changed file in full before starting. Points 1 to 4 are the bug hunt,
    - an incomplete block validating credits, or the SHS & MGT block losing its individual validation;
    - disabled or absent courses counted, or counted in one total but not another;
    - the wrong cycle for a semester (BA1-BA2 toward 60, BA3-BA6 toward 120), an off-by-one in a semester list or lookback pair;
-   - a catalog course renamed in one of `BachelorDatabase.tsx`, `BlocDatabase.ts`, `RequirementsDatabase.ts` but not the other two, which silently drops it from blocs or requirements, and orphans the grades saved under its old name.
+   - a catalog course renamed in `src/catalog/data/`, which orphans the grades saved under its old name.
 
 2. **Numbers, nulls and data shapes.** Division by zero (no credits counted must give `null`, not `NaN`), `null` against `0` (an average of `null` means "nothing counts", not "zero"), float rounding (`toFixed(3)` and `parseFloat`, values near a threshold like 3.9999), `NaN` from parsing a typed grade, grades outside 1.00-6.00 or off the 0.25 step, credits read from the wrong place (a saved `credits` copy against the catalog value), optional fields (`optional?`) treated as always present. A change to `CourseWithGrade` or `SemesterEntry` changes what is stored in the `jsonb` columns: existing rows still have the old shape (`docs/database.md`, "The JSON inside").
 
@@ -59,7 +59,7 @@ Read every changed file in full before starting. Points 1 to 4 are the bug hunt,
 
 8. **TypeScript types where they carry meaning.** No new `any`, no `as` cast or non-null `!` that hides a case the code doesn't handle (say why in a comment when one is truly safe). Exported functions have explicit parameter and return types. Prefer a union of string literals (`'BA1' | 'BA2'`) to a bare `string` when the values are fixed. Check only code the diff touches.
 
-9. **Documentation present and useful.** New or changed modules and exported functions follow `.claude/skills/write-docs/guides/code-docs.md`: a module header, and a doc comment on each exported function that says what a caller could get wrong (`null` returns, units, what counts, whether the input is changed). Comments explain why, not what, and don't narrate history.
+9. **Documentation present and useful.** New or changed modules and functions follow `.claude/skills/write-docs/guides/code-docs.md`: a `/** */` module header, and on every named function, private ones included, a full doc comment (what it does, each `@param`, `@returns`, `@throws`). A missing part is an ISSUE, and so is one that only repeats the name or says something the code doesn't do. The doc covers what a caller could get wrong (`null` returns, units, what counts, whether the input is changed). Comments explain why, not what, and don't narrate history.
 
 10. **No code smells.** Grade or credit logic inside a component instead of a pure function in `src/domain/` (CLAUDE.md's conventions). Duplicated logic that should be a shared helper, weighed against overengineering (three similar simple lines beat a premature abstraction). Also: needless nesting, unexplained magic numbers (4, 60, 120 belong in named constants), a silent `catch {}`, dead code, `console.log` left in, a component or function doing several separable things.
 

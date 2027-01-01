@@ -63,7 +63,7 @@ The happy path alone is not a test suite. For each function under test, go throu
 | Group requirements | passed credits below, exactly at, and above the target, a course below 4.00 that doesn't count (no compensation) |
 | Cycle credits | a course in BA2 counts toward 60, the same in BA3 toward 120, a course outside every block validates its own credits |
 | Program differences | a program with no requirements and no blocs (Mathematics, Microengineering, Physics), an unknown program name |
-| Catalog consistency | a bloc or requirement course name missing from `BachelorDatabase.tsx` (names must match exactly across the three catalog files) |
+| Catalog consistency | a wrong value in a file of `src/catalog/data/` (an unknown semester, bloc or requirement, a duplicate name), refused with its file and line |
 | Immutability | the function returns new arrays and objects and leaves its input unchanged. Saved scenarios share arrays with the main state, so an in-place change corrupts both |
 | Invalid input | what the function documents it refuses or returns (`null`, an empty list, a thrown error with `expect(() => ...).toThrow(/message/)`) |
 
@@ -85,11 +85,11 @@ Anyone should find the tests for a module without searching. `tests/` replicates
 ```
 src/domain/gradeMath.ts            ->  tests/domain/gradeMath.test.ts
 src/lib/fuzzyMatch.ts              ->  tests/lib/fuzzyMatch.test.ts
-src/catalog/BachelorDatabase.tsx   ->  tests/catalog/BachelorDatabase.test.ts
+src/catalog/programs.ts            ->  tests/catalog/programs.test.ts
 ```
 
 - **Same folders, same base name**, with a `.test.ts` suffix (`.test.tsx` only if the test itself contains JSX). Create the folder in `tests/` the first time a source folder gets tests.
-- **One file per module.** Don't put several modules' tests in one file, or split one module across files. A test about the three catalog files together (the catalog integrity test) is the exception: it goes in `tests/catalog/catalog.test.ts`, named after what it checks.
+- **One file per module.** Don't put several modules' tests in one file, or split one module across files. There are two exceptions in `tests/catalog/`. `catalog.test.ts` checks the real catalog data. `readCatalog.test.ts` tests the four files of the loader together through `readCatalog`, since an error only makes sense with the whole catalog.
 - **Imports.** Import `describe`, `it` and `expect` (and `vi` when needed) from `vitest` explicitly, as the existing tests do: no globals are configured. Import the code by relative path (`../../src/domain/gradeMath`), and types with `import type`.
 - **Test names state the behaviour** as a sentence after the function name in `describe`: `it('validates no credits of an incomplete block')`, not `it('works')` or `it('test 2')`.
 - **Small builders, not copied literals.** A local helper such as `course(grade, credits, disabled)` keeps each case to one readable line. Move a builder to a shared file in `tests/` the first time a third test file would copy it. Not before.
