@@ -1,7 +1,8 @@
-import { createContext, useContext, useEffect, useState } from 'react';
+import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import { en } from './en';
 import { fr } from './fr';
+import { fillPlaceholders } from '../lib/fillPlaceholders';
 
 // Lightweight in-house i18n: no external library, just a flat key -> string
 // dictionary per language plus a React context so any component can call
@@ -38,21 +39,17 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
     document.documentElement.lang = language;
   }, [language]);
 
-  const t: LanguageContextValue['t'] = (key, vars) => {
-    let str: string = translations[language][key] ?? translations.en[key] ?? key;
-    if (vars) {
-      for (const [name, value] of Object.entries(vars)) {
-        str = str.replace(`{${name}}`, String(value));
-      }
-    }
-    return str;
-  };
+  // Kept between renders, since a new object here redraws every component that
+  // calls useTranslation().
+  const contextValue = useMemo((): LanguageContextValue => {
+    const t: LanguageContextValue['t'] = (key, vars) => {
+      const text = translations[language][key] ?? translations.en[key] ?? key;
+      return vars ? fillPlaceholders(text, vars) : text;
+    };
+    return { language, setLanguage, t };
+  }, [language]);
 
-  return (
-    <LanguageContext.Provider value={{ language, setLanguage, t }}>
-      {children}
-    </LanguageContext.Provider>
-  );
+  return <LanguageContext.Provider value={contextValue}>{children}</LanguageContext.Provider>;
 }
 
 // This file exports both the LanguageProvider component and this hook,

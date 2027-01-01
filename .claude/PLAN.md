@@ -107,8 +107,7 @@ src/
 - [x] Split the translations from the provider
 - [x] Separate logic from the screen in `AuthPage.tsx`
 - [x] Save an edit made just before signing out
-- [ ] Fill in texts whose value contains `$`
-  `t()` in `src/i18n/i18n.tsx` passes the value to `String.replace`, which gives `$&` and `$$` a special meaning, so a scenario name containing them is shown wrong. Pass a function instead, with a test.
+- [x] Fill in texts whose value contains `$`
 
 ### Sonar findings
 
@@ -123,10 +122,8 @@ src/
 - [x] Give the courses a stable key (1, `S6479`)
 - [ ] Accept the position as key in `AutoCompleteField` (2, `S6479`)
   They are pieces of highlighted text with no state, so mixing them up has no effect.
-- [ ] Stop redrawing every translated component needlessly (1, `S6481`)
-  `LanguageProvider` (`src/i18n/i18n.tsx`) creates a new context object on each render, so everything that calls `useTranslation()` is drawn again. Wrap it in `useMemo`, together with the `$` fix of *Modularisation*.
-- [ ] Clean up the small one that is left (1)
-  `Number.parseFloat` instead of `parseFloat` (`S7773`), in `gradeMath.ts`.
+- [x] Stop redrawing every translated component needlessly (1, `S6481`)
+- [x] Use `Number.parseFloat` instead of `parseFloat` (6, `S7773`)
 - [x] Turn off the read-only props rule (28, `S6759`)
 - [x] Handle a failed session check (1 bug, `S9383`)
 - [x] Fix the 7 issues found in the new saving code (3 bugs, `S9383`), and leave the hooks of `src/app/` out of the coverage figure
