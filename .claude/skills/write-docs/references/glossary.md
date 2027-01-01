@@ -20,7 +20,7 @@ The terms of the app and of EPFL's rules, so every doc, comment and UI string sa
 | Term in docs | Code name | French (UI) | Meaning |
 |---|---|---|---|
 | bloc | `BlocDatabase.ts`, `BlocAverage`, `computeBlocAverages` | bloc | an **informational** group of courses with its own average, shown in the bloc panel. Not a pass rule |
-| block requirement, block | `BlockRequirement`, `kind: 'block'` | | a **formal pass rule**: passed when every course is present and the weighted average is at least 4.00. Compensation applies |
+| block requirement, block | `BlockRequirement`, `kind: 'block'` | | a **formal pass rule**: passed when every course is present and the weighted average, rounded to the hundredth, is at least 4.00 (so from 3.995). Compensation applies |
 | group requirement, group | `GroupRequirement`, `kind: 'group'` | | a formal pass rule: passed when the courses graded at least 4.00 add up to the required credits. No compensation |
 | requirement | `Requirement`, `RequirementStatus` | | a block or a group requirement |
 | compensation | | | a grade below 4.00 balanced by others in the same block, so the block still passes |

@@ -33,12 +33,12 @@ function IncrementField({
 
   const handleIncrement = () => {
     const newValue = Math.min(value + step, max);
-    setValue(parseFloat(newValue.toFixed(2)));
+    setValue(Number.parseFloat(newValue.toFixed(2)));
   };
 
   const handleDecrement = () => {
     const newValue = Math.max(value - step, min);
-    setValue(parseFloat(newValue.toFixed(2)));
+    setValue(Number.parseFloat(newValue.toFixed(2)));
   };
 
   const startEditing = () => {
@@ -47,10 +47,10 @@ function IncrementField({
   };
 
   const commitDraft = () => {
-    const parsed = parseFloat(draft.replace(',', '.'));
+    const parsed = Number.parseFloat(draft.replace(',', '.'));
     if (!Number.isNaN(parsed)) {
       const clamped = Math.min(max, Math.max(min, parsed));
-      setValue(parseFloat(clamped.toFixed(2)));
+      setValue(Number.parseFloat(clamped.toFixed(2)));
     }
     setEditing(false);
   };
@@ -90,23 +90,17 @@ function IncrementField({
           onKeyDown={handleKeyDown}
         />
       ) : (
-        <span
-          role="button"
-          tabIndex={0}
-          aria-label={t('grade.editLabel')}
+        <button
+          type="button"
+          // An aria-label replaces the text inside, so it repeats the grade.
+          aria-label={`${t('grade.editLabel')} ${value.toFixed(2)}`}
           title={t('grade.editTooltip')}
-          className={`fw-semibold ${gradeTierTextClass(value)}`}
-          style={{ minWidth: '50px', textAlign: 'center', cursor: 'text' }}
+          className={`fw-semibold border-0 bg-transparent p-0 ${gradeTierTextClass(value)}`}
+          style={{ minWidth: '50px', textAlign: 'center', cursor: 'text', color: 'inherit' }}
           onClick={startEditing}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' || e.key === ' ') {
-              e.preventDefault();
-              startEditing();
-            }
-          }}
         >
           {value.toFixed(2)}
-        </span>
+        </button>
       )}
       <Button
         variant="outline-secondary"

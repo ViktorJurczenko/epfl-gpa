@@ -145,6 +145,16 @@ describe('computeCycleCredits', () => {
     expect(computeCycleCredits(TEST, entries).propedeuticEarned).toBe(10);
   });
 
+  it('passes a block whose courses sit in different semesters', () => {
+    // (3.50 * 6 + 5.00 * 4) / 10 = 4.1, with one course in BA1 and one in BA2:
+    // 6 + 4 = 10 propedeutic credits.
+    const entries = [
+      semester('BA1', [named('Analysis', 3.5)]),
+      semester('BA2', [named('Physics', 5)]),
+    ];
+    expect(computeCycleCredits(TEST, entries).propedeuticEarned).toBe(10);
+  });
+
   it('validates no course of a block failed on its average', () => {
     // (3.50 * 6 + 4.50 * 4) / 10 = (21 + 18) / 10 = 3.9 < 4.00: Physics'
     // 4.50 does not validate its own 4 credits.
@@ -161,6 +171,7 @@ describe('computeCycleCredits', () => {
 
   it.each([
     [4, 6],
+    [3.99, 0],
     [3.75, 0],
   ])('validates a course outside every block on its own grade (%d gives %d)', (grade, earned) => {
     const entries = [semester('BA3', [named('Algorithms', grade)])];
@@ -195,6 +206,13 @@ describe('computeCycleCredits', () => {
       expect(computeCycleCredits(TEST, entries).bachelorCycleEarned).toBe(earned);
     },
   );
+
+  it('does not compensate between SHS courses, even once their block has passed', () => {
+    // (5.00 * 2 + 3.00 * 2) / 4 = 16 / 4 = 4.00: the block passes, but SHS 4's
+    // 3.00 still validates nothing, so only SHS 3's 2 credits count.
+    const entries = [semester('BA3', [named('SHS 3', 5)]), semester('BA4', [named('SHS 4', 3)])];
+    expect(computeCycleCredits(TEST, entries).bachelorCycleEarned).toBe(2);
+  });
 
   it('validates courses individually for a program without requirements', () => {
     const entries = [semester('BA1', [named('Algebra', 4)], 'Empty')];
@@ -373,6 +391,89 @@ describe('computeRequirementStatuses', () => {
 
   it('returns no requirements for a program without requirements', () => {
     expect(computeRequirementStatuses(EMPTY, [semester('BA1', [], 'Empty')])).toEqual([]);
+  });
+});
+
+describe('the pass line of a block average', () => {
+  // A program with a single block, made of one course per [grade, credits] pair.
+  function blockResult(courses: [grade: number, credits: number][]) {
+    const added = courses.map(([grade, credits], index) => ({
+      ...course(grade, credits),
+      name: `Course ${index}`,
+    }));
+    const program: Program = {
+      ...EMPTY,
+      requirements: [{ kind: 'block', name: 'Block', courses: added.map((c) => c.name) }],
+    };
+    const entries = [semester('BA1', added, 'Empty')];
+    const [status] = computeRequirementStatuses(program, entries) as BlockRequirementStatus[];
+    return {
+      average: status.average,
+      passed: status.passed,
+      credits: computeCycleCredits(program, entries).propedeuticEarned,
+    };
+  }
+
+  // EPFL rounds averages to the hundredth, so a block passes from 3.995 on. The
+  // checkmark used to compare the average rounded to 3 decimals with 4, and the
+  // credits the exact one, so a block could show as passed without its credits.
+  it('passes a block at exactly 3.995, which is still shown as 3.995', () => {
+    // (3.97 * 2 + 4.00 * 10) / 12 = 47.94 / 12 = 3.995. Divided as decimals,
+    // the same grades give 3.9949999999999997.
+    const courses: [number, number][] = [
+      [3.97, 2],
+      [4, 3],
+      [4, 7],
+    ];
+    expect(blockResult(courses)).toEqual({ average: 3.995, passed: true, credits: 12 });
+  });
+
+  it('fails a block at 3.994', () => {
+    // (3.99 * 3 + 4.00 * 2) / 5 = 19.97 / 5 = 3.994, rounded to 3.99
+    const courses: [number, number][] = [
+      [3.99, 3],
+      [4, 2],
+    ];
+    expect(blockResult(courses)).toEqual({ average: 3.994, passed: false, credits: 0 });
+  });
+
+  it('rounds the exact average, not the one shown', () => {
+    // (3.99 * 7 + 4.00 * 6) / 13 = 51.93 / 13 = 3.99461... It is shown as
+    // 3.995 but rounds to 3.99, so rounding twice would wrongly pass it.
+    const courses: [number, number][] = [
+      [3.99, 7],
+      [4, 6],
+    ];
+    expect(blockResult(courses)).toEqual({ average: 3.995, passed: false, credits: 0 });
+  });
+
+  it('validates the credits at exactly 4.00, whatever the grades', () => {
+    // (3.98 * 2 + 4.01 * 4) / 6 = (7.96 + 16.04) / 6 = 4.00
+    const simple: [number, number][] = [
+      [3.98, 2],
+      [4.01, 4],
+    ];
+    expect(blockResult(simple)).toEqual({ average: 4, passed: true, credits: 6 });
+    // (3.94 * 2 + 4.02 * 6) / 8 = (7.88 + 24.12) / 8 = 4.00. Divided as
+    // decimals, the same grades give 3.9999999999999996.
+    const inexact: [number, number][] = [
+      [3.94, 2],
+      [4.02, 6],
+    ];
+    expect(blockResult(inexact)).toEqual({ average: 4, passed: true, credits: 8 });
+  });
+
+  it('does not pass a block whose courses have no credits, so no average', () => {
+    expect(blockResult([[5, 0]])).toEqual({ average: null, passed: false, credits: 0 });
+  });
+
+  it('rounds the average of the SHS block, not the grades of its courses', () => {
+    // (3.99 * 2 + 4.00 * 2) / 4 = 3.995: the block passes. SHS 3's own 3.99
+    // still validates nothing, so only SHS 4's 2 credits count.
+    const entries = [semester('BA3', [named('SHS 3', 3.99)]), semester('BA4', [named('SHS 4', 4)])];
+    const shs = computeRequirementStatuses(TEST, entries).find((s) => s.name === 'SHS');
+    expect(shs).toMatchObject({ average: 3.995, passed: true });
+    expect(computeCycleCredits(TEST, entries).bachelorCycleEarned).toBe(2);
   });
 });
 
