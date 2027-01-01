@@ -63,8 +63,8 @@ export function addSemester(
 ): SemesterEntry[] {
   if (entries.some((entry) => isEntryOf(entry, program.name, semester))) return entries;
 
-  // Only picked courses (`optional`) are skipped. The study plan can require the
-  // same course in two semesters, like the Mathematics project in BA5 and BA6.
+  // Only picked courses (`optional`) are skipped: a study plan could require the
+  // same course in two semesters. No program of the catalog does.
   const pickedNames = new Set(
     entries
       .filter((entry) => entry.bachelor === program.name)

@@ -294,7 +294,7 @@ const courseCredits: Record<string, number> = {
   'Mathematical methods (for SPH)': 3,
   'Mathematical methods in chemistry': 4,
   Mathematics: 5,
-  'Mathematics project (bachelor)': 6,
+  'Mathematics project (bachelor)': 12,
   'Matrix analysis': 4,
   'Measure theory': 5,
   'Measurement techniques': 4,
@@ -1184,7 +1184,8 @@ const bachelorDatabase: Bachelor = {
       c('SHS: Bachelor cycle BA4'),
     ],
     BA5: [
-      c('Mathematics project (bachelor)'),
+      // Required, but done once, in BA5 or BA6: the student picks the semester.
+      c('Mathematics project (bachelor)', { optional: true }),
       c('SHS: Bachelor cycle BA5'),
       c('Advanced numerical analysis II', { optional: true }),
       c('Algebra IV - rings and modules', { optional: true }),
@@ -1207,7 +1208,7 @@ const bachelorDatabase: Bachelor = {
       c('Topics in complex analysis', { optional: true }),
     ],
     BA6: [
-      c('Mathematics project (bachelor)'),
+      c('Mathematics project (bachelor)', { optional: true }),
       c('SHS: Bachelor cycle BA6'),
       c('Algebraic geometry I - Curves', { optional: true }),
       c('Algorithms I', { optional: true }),
