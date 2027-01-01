@@ -1,0 +1,115 @@
+# Runs the done bar from CLAUDE.md on GitHub's machines for every push to
+# main/production and every pull request. The rulesets on main and production
+# require the first three jobs to pass before a pull request can be merged.
+name: CI
+
+on:
+  push:
+    branches: [main, production]
+  pull_request:
+
+# A newer push to the same branch makes the older run pointless: cancel it.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+# The jobs only read the code; nothing here can write to the repository.
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    name: Format, lint, build and test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: package.json
+          cache: npm
+      # Clean install that follows package-lock.json exactly. No package may
+      # run its own install script: a hijacked one would attack through it.
+      - run: npm ci --ignore-scripts
+      # Fails on a known high or critical vulnerability in the packages
+      # shipped to the browser (dependencies), not in the dev tools.
+      - run: npm audit --omit=dev --audit-level=high
+      - run: npm run format:check
+      - run: npm run lint
+      - run: npm run build
+      - run: npm run test:coverage
+      - name: Write the coverage summary
+        if: success()
+        run: |
+          node -e '
+            const t = require("./coverage/coverage-summary.json").total;
+            const row = (k) => `| ${k} | ${t[k].pct}% | ${t[k].covered}/${t[k].total} |`;
+            console.log("### Test coverage of the pure logic\n");
+            console.log("| Metric | Covered | Count |\n|---|---|---|");
+            ["lines", "statements", "functions", "branches"].forEach((k) => console.log(row(k)));
+          ' >> "$GITHUB_STEP_SUMMARY"
+
+  commits:
+    name: Commit messages
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # The full history, so the range of new commits can be read.
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: package.json
+          cache: npm
+      - run: npm ci --ignore-scripts
+      # Only the commits this push or pull request adds, not the old history.
+      # The SHAs go through env, never pasted into the script, as GitHub advises.
+      - name: Check the new commits
+        env:
+          FROM: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+          TO: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
+        # --no-install: only the version in package-lock.json, never a download.
+        run: npx --no-install commitlint --from "$FROM" --to "$TO" --verbose
+
+  migrations:
+    name: Migrations
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: package.json
+          cache: npm
+      # Installs the Supabase CLI pinned in package.json.
+      - run: npm ci --ignore-scripts
+      # Starts a local Supabase in Docker and runs every file in
+      # supabase/migrations/ on its empty database: fails on any SQL error,
+      # or on a migration that relies on something only the live project has.
+      - run: npx --no-install supabase start
+
+  sonar:
+    name: Sonar
+    # The free plan only analyses main and the pull requests into it. A pull
+    # request from a fork is skipped too: GitHub doesn't give it the secret.
+    if: >-
+      github.ref == 'refs/heads/main' ||
+      (github.base_ref == 'main' &&
+      github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # The full history, so Sonar can tell new code from old.
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: package.json
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm run test:coverage
+      # Pinned to the exact commit of v9.0.0: a tag can be moved to other
+      # code, and this step receives the token.
+      - uses: SonarSource/sonarqube-scan-action@df8fcbf68e4d0aa897a60b23717c13dec6bfe079 # v9.0.0
+        with:
+          args: -Dproject.settings=tooling/sonar-project.properties
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}

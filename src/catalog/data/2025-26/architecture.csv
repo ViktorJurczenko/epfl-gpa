@@ -1,0 +1,44 @@
+code,name,credits,semester,optional,bloc,requirement,notes
+AR-129,Architectural Tomography,4,BA1,,Bloc 1 (Propédeutique),Bloc 1 (Propédeutique),
+AR-105,Building technology I,3,BA1,,Bloc 1 (Propédeutique),Bloc 1 (Propédeutique),Code from EPFL's 2025-26 first-year plan. Another course has it in 2026-27
+AR-114,Digital models,2,BA1,,Bloc 1 (Propédeutique),Bloc 1 (Propédeutique),
+MATH-124,Geometry for architects I,3,BA1,,Bloc 1 (Propédeutique),Bloc 1 (Propédeutique),Not in the 2026-27 plan. Code from https://graphsearch.epfl.ch/en/course/MATH-124
+MATH-189,Mathematics,5,BA1,,Bloc 1 (Propédeutique),Bloc 1 (Propédeutique),EPFL's 2026-27 plan gives 4 credits for this code
+AR-103,"Architectural theory, initiation",2,BA1,,Bloc 2 (Propédeutique) #1,Bloc 2 (Propédeutique) #1,EPFL's 2026-27 plan gives 3 credits for this code
+AR-101,Studio BA1,8,BA1,,Bloc 2 (Propédeutique) #4,Bloc 2 (Propédeutique) #4,EPFL's 2026-27 plan gives 10 credits for this code
+AR-100,Why do we live together?,2,BA1,,Bloc 2 (Propédeutique) #6,Bloc 2 (Propédeutique) #6,Not in the 2026-27 plan. Code from https://graphsearch.epfl.ch/en/course/AR-100
+PHYS-118,Building physics,6,BA2,,Bloc 1 (Propédeutique),Bloc 1 (Propédeutique),EPFL's 2026-27 plan gives 4 credits for this code
+AR-106,Building technology II,2,BA2,,Bloc 1 (Propédeutique),Bloc 1 (Propédeutique),Code from EPFL's 2025-26 first-year plan. Another course has it in 2026-27
+MATH-126,Geometry for architects II,3,BA2,,Bloc 1 (Propédeutique),Bloc 1 (Propédeutique),Not in the 2026-27 plan. Code from https://graphsearch.epfl.ch/en/course/MATH-126
+LOCAL-SUSTAINABILITY-BA2,Sustainability (Propedeutic BA2),2,BA2,,,,EPFL gives no code in the study plan
+AR-104,Fundamentals of figurative arts,6,BA2,,Bloc 2 (Propédeutique) #2,Bloc 2 (Propédeutique) #2,"Called ""Art and figuration"" in the 2026-27 plan. Old name and code: https://edu.epfl.ch/coursebook/en/fundamentals-of-figurative-arts-AR-104 (since removed)"
+AR-123,"History of Architecture I, II",4,BA2,,Bloc 2 (Propédeutique) #3,Bloc 2 (Propédeutique) #3,Code from EPFL's 2025-26 first-year plan. Another course has it in 2026-27
+AR-102,Studio BA2,8,BA2,,Bloc 2 (Propédeutique) #5,Bloc 2 (Propédeutique) #5,EPFL's 2026-27 plan gives 10 credits for this code
+AR-241,Building technology III,5,BA3,,Bloc 1,Bloc 1 (Théorie BA3-BA4),Code from https://edu.epfl.ch/coursebook/en/building-technology-iii-AR-241 (since removed). Another course has it in 2026-27
+AR-225,History of architecture III/IV,4,BA3,,Bloc 1,Bloc 1 (Théorie BA3-BA4),Code from https://edu.epfl.ch/coursebook/en/history-of-architecture-iii-iv-AR-225 (since removed). Another course has it in 2026-27
+AR-200,Public law for architects,2,BA3,,Bloc 1,Bloc 1 (Théorie BA3-BA4),"A master course of 3 credits in 2026-27, with the same name and code"
+AR-219,Advanced CAO and Integrated Modeling DIM,2,BA3,,Bloc 2,Bloc 2 (Pratique BA3-BA4),EPFL's 2026-27 plan gives 3 credits for this code
+AR-211,Stereotomy,2,BA3,,Bloc 2,Bloc 2 (Pratique BA3-BA4),Not in the 2026-27 plan. Code from https://graphsearch.epfl.ch/en/course/AR-211
+LOCAL-STUDIO-BA3,Studio BA3,10,BA3,,Bloc 2,Bloc 2 (Pratique BA3-BA4),"A choice of studios, each with its own code: AR-201(x)"
+LOCAL-SEMAINE-ENAC,Semaine ENAC,4,BA3,,,,EPFL gives no code in the study plan
+LOCAL-SHS-BA3,SHS: Bachelor cycle BA3,2,BA3,,,SHS & MGT transversal,"A choice of many SHS courses, so EPFL gives no code"
+AR-242,Building technology IV,5,BA4,,Bloc 1,Bloc 1 (Théorie BA3-BA4),"Code from the course list on https://moodle.epfl.ch/course/index.php?categoryid=54, as ""Technologie du bâti IV"". Another course has it in 2026-27"
+AR-226,History of Architecture V/VI,4,BA4,,Bloc 1,Bloc 1 (Théorie BA3-BA4),
+AR-264,Urban and territorial analysis,4,BA4,,Bloc 1,Bloc 1 (Théorie BA3-BA4),
+AR-212,Theory and techniques of architectural figuration,4,BA4,,Bloc 2,Bloc 2 (Pratique BA3-BA4),
+LOCAL-STUDIO-BA4,Studio BA4,10,BA4,,Bloc 2,Bloc 2 (Pratique BA3-BA4),"A choice of studios, each with its own code: AR-202(x)"
+LOCAL-UE-ENAC,Unités d'enseignement ENAC,4,BA4,,,,EPFL gives no code in the study plan
+LOCAL-SHS-BA4,SHS: Bachelor cycle BA4,2,BA4,,,SHS & MGT transversal,"A choice of many SHS courses, so EPFL gives no code"
+AR-363,Architecture in the age of acceleration,4,BA5,,Bloc 3,,
+AR-340,Building technology V,5,BA5,,Bloc 3,,Code from https://edu.epfl.ch/coursebook/en/building-technology-v-AR-340 (since removed). Another course has it in 2026-27
+AR-329,Constructing the view: built images,3,BA5,,Bloc 3,,
+LOCAL-THEORY-OF-URBANISM,Theory of urbanism,4,BA5,,Bloc 3,,"EPFL has two parallel courses, AR-362(a) and AR-362(b)"
+LOCAL-STUDIO-BA5,Studio BA5,12,BA5,,Bloc 4,,"A choice of studios, each with its own code: AR-301(x)"
+LOCAL-SHS-BA5,SHS: Bachelor cycle BA5,2,BA5,,,SHS & MGT transversal,"A choice of many SHS courses, so EPFL gives no code"
+AR-341,Building technology VI,5,BA6,,Bloc 3,,"Code from the course list on https://moodle.epfl.ch/course/index.php?categoryid=54, as ""Technologie du bâti VI"". Another course has it in 2026-27"
+ENG-382,Construction project management,2,BA6,,Bloc 3,,
+AR-339,Designing built heritage: Tools and methods,3,BA6,,Bloc 3,,
+AR-361,History of park and garden design,3,BA6,,Bloc 3,,
+AR-327,Introduction to computational architecture,3,BA6,,Bloc 3,,
+LOCAL-STUDIO-BA6,Studio BA6,12,BA6,,Bloc 4,,"A choice of studios, each with its own code: AR-302(x)"
+LOCAL-SHS-BA6,SHS: Bachelor cycle BA6,2,BA6,,,SHS & MGT transversal,"A choice of many SHS courses, so EPFL gives no code"

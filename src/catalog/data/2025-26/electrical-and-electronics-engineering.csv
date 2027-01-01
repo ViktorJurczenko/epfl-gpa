@@ -1,0 +1,55 @@
+code,name,credits,semester,optional,bloc,requirement,notes
+MATH-101(g),Analysis I,6,BA1,,Bloc 1 (Propédeutique),Bloc 1 (Propédeutique),
+EE-100,Electrical engineering science & technology,6,BA1,,Bloc 1 (Propédeutique),Bloc 1 (Propédeutique),
+PHYS-101(k),General physics: mechanics,6,BA1,,Bloc 1 (Propédeutique),Bloc 1 (Propédeutique),
+MATH-111(g),Linear Algebra,6,BA1,,Bloc 1 (Propédeutique),Bloc 1 (Propédeutique),
+CS-119(c),"Information, Computation, Communication",6,BA1,,Bloc 2 (Propédeutique),Bloc 2 (Propédeutique),
+MATH-106(a),Analysis II,6,BA2,,Bloc 1 (Propédeutique),Bloc 1 (Propédeutique),
+PHYS-106(b),General physics: thermodynamics,6,BA2,,Bloc 1 (Propédeutique),Bloc 1 (Propédeutique),
+EE-111,Circuits and systems,3,BA2,,Bloc 2 (Propédeutique),Bloc 2 (Propédeutique),
+ME-105,Introduction to mechanical design,5,BA2,,Bloc 2 (Propédeutique),Bloc 2 (Propédeutique),
+MSE-101(b),Materials: from chemistry to properties,5,BA2,,Bloc 2 (Propédeutique),Bloc 2 (Propédeutique),
+COM-112(a),Project oriented programming,3,BA2,,Bloc 2 (Propédeutique),Bloc 2 (Propédeutique),
+LOCAL-SUSTAINABILITY-BA2,Sustainability (Propedeutic BA2),2,BA2,,,,EPFL gives no code in the study plan
+MATH-202(c),Analysis III,5,BA3,,Bloc 1,,
+PHYS-201(d),General physics: electromagnetism,6,BA3,,Bloc 1,,
+MATH-234(b),Probability and statistics,4,BA3,,Bloc 1,,
+ENG-209,Data science for engineers with Python,3,BA3,,Bloc 2,Bloc 2 (Matières spécifiques),
+EE-200,Electromagnetics I: Transmission lines and waves,3,BA3,,Bloc 2,Bloc 2 (Matières spécifiques),
+EE-202,Electronics I,4,BA3,,Bloc 2,Bloc 2 (Matières spécifiques),
+EE-207,Logic systems (for EL),3,BA3,,Bloc 2,Bloc 2 (Matières spécifiques),
+LOCAL-SHS-BA3,SHS: Bachelor cycle BA3,2,BA3,,,SHS & MGT transversal,"A choice of many SHS courses, so EPFL gives no code"
+MATH-207(c),"Analysis IV (for EL, GM, MX)",4,BA4,,Bloc 1,,
+PHYS-207(c),General physics: quanta,4,BA4,,Bloc 1,,
+MATH-251(b),Numerical analysis,4,BA4,,Bloc 1,,
+EE-201,Electromagnetics II: field computation,3,BA4,,Bloc 2,Bloc 2 (Matières spécifiques),
+EE-203(a),Electronics II (for EL),4,BA4,,Bloc 2,Bloc 2 (Matières spécifiques),
+EE-209,Elements of statistics for data science,3,BA4,,Bloc 2,Bloc 2 (Matières spécifiques),Not in the 2026-27 plan. Code from https://graphsearch.epfl.ch/en/course/EE-209
+EE-208,Microcontrollers and digital systems,3,BA4,,Bloc 2,Bloc 2 (Matières spécifiques),
+EE-205,Signals and systems (for EL),4,BA4,,Bloc 2,Bloc 2 (Matières spécifiques),
+LOCAL-SHS-BA4,SHS: Bachelor cycle BA4,2,BA4,,,SHS & MGT transversal,"A choice of many SHS courses, so EPFL gives no code"
+ME-321,Control systems + TP,4,BA5,,Bloc 3,Bloc 3 (Tronc commun),
+EE-334,Digital systems design,4,BA5,,Bloc 3,Bloc 3 (Tronc commun),
+EE-360,Energy conversion,4,BA5,,Bloc 3,Bloc 3 (Tronc commun),
+EE-310,Microprogrammed Embedded Systems,4,BA5,,Bloc 3,Bloc 3 (Tronc commun),
+EE-350,Signal processing,4,BA5,,Bloc 3,Bloc 3 (Tronc commun),
+LOCAL-SHS-BA5,SHS: Bachelor cycle BA5,2,BA5,,,SHS & MGT transversal,"A choice of many SHS courses, so EPFL gives no code"
+EE-320,Analog IC design,3,BA5,yes,,,
+EE-348,Electroacoustics,3,BA5,yes,,,
+EE-336,Electronic circuits and systems,3,BA5,yes,,,Not in the 2026-27 plan. Code from https://graphsearch.epfl.ch/en/course/EE-336
+EE-346,Introduction to microwaves and antennas,3,BA5,yes,,,"EPFL uses the French name, ""Introduction aux microondes et aux antennes"""
+MICRO-321(b),Optical engineering (for EL),3,BA5,yes,,,
+EE-362,Power systems analysis,5,BA5,yes,,,
+PHYS-344,Quantum mechanics for non-physicists,5,BA5,yes,,,
+EE-312,Matrix analysis,4,BA6,,Bloc 3,Bloc 3 (Tronc commun),Not in the 2026-27 plan. Code from https://graphsearch.epfl.ch/en/course/EE-312
+EE-399,Project in Electrical Engineering,7,BA6,,Bloc 3,Bloc 3 (Tronc commun),
+LOCAL-SHS-BA6,SHS: Bachelor cycle BA6,2,BA6,,,SHS & MGT transversal,"A choice of many SHS courses, so EPFL gives no code"
+EE-330,Digital IC design,3,BA6,yes,,,
+EE-361,Electrical machines (for EL),4,BA6,yes,,,
+EE-311,Fundamentals of machine learning,4,BA6,yes,,,
+EE-390(b),Lab in energy conversion,3,BA6,yes,,,
+EE-390(c),Lab in information technologies,3,BA6,yes,,,
+EE-390(a),Lab on hardware-software digital systems codesign,3,BA6,yes,,,
+EE-365,Power electronics,4,BA6,yes,,,
+EE-333,Semiconductor physics and device principles,4,BA6,yes,,,
+EE-342,Systèmes de télécommunications,4,BA6,yes,,,

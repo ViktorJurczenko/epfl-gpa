@@ -1,0 +1,9 @@
+# Files Prettier leaves alone, on top of everything in .gitignore.
+# Why each one: see tooling/README.md.
+# Patterns are relative to this folder, so they are written without a path
+# (a name without a slash matches in any folder).
+package-lock.json
+database.types.ts
+*.md
+.temp
+.branches

@@ -1,0 +1,63 @@
+code,name,credits,semester,optional,bloc,requirement,notes
+MATH-100(a),Advanced analysis I - real analysis,8,BA1,,,,
+MATH-110(a),Advanced linear algebra I - vector spaces,7,BA1,,,,
+PHYS-101(f),General physics: mechanics,6,BA1,,,,
+MATH-113,Algebra I - fundamental structures,4,BA1,,,,
+CS-119(l),"Information, Computation, Communication",6,BA1,,,,
+MATH-105(a),Advanced analysis II - vector analysis,8,BA2,,,,
+MATH-115(a),Advanced linear algebra II - diagonalization,7,BA2,,,,
+PHYS-108,General physics: fluids and electromagnetism,5,BA2,,,,
+MATH-260(a),Discrete mathematics,4,BA2,,,,
+CS-121,Software development,4,BA2,,,,
+LOCAL-SUSTAINABILITY-BA2,Sustainability (Propedeutic BA2),2,BA2,,,,EPFL gives no code in the study plan
+MATH-211,Algebra II - groups,5,BA3,,,,
+MATH-200,Analysis III - complex analysis and vector fields,9,BA3,,,,Not in the 2026-27 plan. Code from https://graphsearch.epfl.ch/en/course/MATH-200
+MATH-213,Differential geometry I - curves and surfaces,5,BA3,,,,
+MATH-230,Probability,5,BA3,,,,"Called ""Probability I"" in the 2026-27 plan. Old name and code: EPFL's 2022-23 course booklet"
+MATH-220,Topology I - point set topology,5,BA3,,,,
+LOCAL-SHS-BA3,SHS: Bachelor cycle BA3,2,BA3,,,,"A choice of many SHS courses, so EPFL gives no code"
+MATH-250,Advanced numerical analysis I,5,BA4,,,,
+MATH-215,Algebra III - rings and fields,5,BA4,,,,
+MATH-205,"Analysis IV - Lebesgue measure, Fourier analysis",7,BA4,,,,Not in the 2026-27 plan. Code from https://graphsearch.epfl.ch/en/course/MATH-205
+MATH-261,Discrete optimization,5,BA4,,,,
+MATH-240,Statistics,5,BA4,,,,
+MATH-225,Topology II - fundamental groups,5,BA4,,,,
+LOCAL-SHS-BA4,SHS: Bachelor cycle BA4,2,BA4,,,,"A choice of many SHS courses, so EPFL gives no code"
+MATH-397,Mathematics project (bachelor),12,BA5|BA6,yes,,,"Required, but done once, in BA5 or BA6: the student picks the semester"
+LOCAL-SHS-BA5,SHS: Bachelor cycle BA5,2,BA5,,,,"A choice of many SHS courses, so EPFL gives no code"
+MATH-351,Advanced numerical analysis II,5,BA5,yes,,,
+MATH-311,Algebra IV - rings and modules,5,BA5,yes,,,
+MATH-317,Algebra V - Galois theory,5,BA5,yes,,,
+MATH-329,Continuous optimization,5,BA5,yes,,,
+MATH-322,Differential geometry II - smooth manifolds,5,BA5,yes,,,
+MATH-302,Functional analysis I,5,BA5,yes,,,
+MATH-360,Graph theory,5,BA5,yes,,,
+MATH-305,Introduction to partial differential equations,5,BA5,yes,,,
+MATH-341,Linear models,5,BA5,yes,,,
+MATH-381,Mathematical logic,5,BA5,yes,,,
+MATH-303,Measure theory,5,BA5,yes,,,
+MATH-482,Number theory I.a - Algebraic number theory,5,BA5,yes,,,
+MATH-313,Number theory I.b - Analytic number theory,5,BA5,yes,,,
+MATH-337,Number theory I.c - Combinatorial number theory,5,BA5,yes,,,
+MGT-454,Principles of microeconomics,4,BA5,yes,,,
+MATH-432,Probability theory,5,BA5,yes,,,Not in the 2026-27 plan. Code from https://graphsearch.epfl.ch/en/course/MATH-432
+MATH-314,Representation theory I - finite groups,5,BA5,yes,,,
+MATH-383,Risk and environmental sustainability,5,BA5,yes,,,
+MATH-327,Topics in complex analysis,5,BA5,yes,,,
+LOCAL-SHS-BA6,SHS: Bachelor cycle BA6,2,BA6,,,,"A choice of many SHS courses, so EPFL gives no code"
+MATH-328,Algebraic geometry I - Curves,5,BA6,yes,,,
+CS-250,Algorithms I,8,BA6,yes,,,
+MATH-339,Bayesian statistics,5,BA6,yes,,,
+MATH-344,Differential geometry III - Riemannian geometry,5,BA6,yes,,,
+MATH-421,Evolutional partial differential equations,5,BA6,yes,,,
+MATH-404,Functional analysis II,5,BA6,yes,,,
+PHYS-207(c),General physics: quanta,4,BA6,yes,,,
+MATH-332,Markov chains,5,BA6,yes,,,Not in the 2026-27 plan. Code from https://graphsearch.epfl.ch/en/course/MATH-332
+MATH-330,Martingales and Brownian motion,5,BA6,yes,,,Not in the 2026-27 plan. Code from https://graphsearch.epfl.ch/en/course/MATH-330
+MATH-345,Number theory II.a - The circle method,5,BA6,yes,,,Not in the 2026-27 plan. Code from https://graphsearch.epfl.ch/en/course/MATH-345
+MATH-451,Numerical approximation of PDEs,5,BA6,yes,,,
+MATH-336,Randomization and causation,5,BA6,yes,,,
+MATH-429,Representation theory II - Lie algebras,5,BA6,yes,,,
+MATH-342,Time series,5,BA6,yes,,,
+MATH-338,Topological groups,5,BA6,yes,,,
+MATH-323,Topology III - Homology,5,BA6,yes,,,
