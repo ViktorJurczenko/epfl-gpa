@@ -19,7 +19,8 @@
     "@vercel/analytics": "^2.0.1",
     "bootstrap": "^5.3.8",
     "react": "^19.2.4",
-    "react-dom": "^19.2.4"
+    "react-dom": "^19.2.4",
+    "react-router": "^7.18.8"
   },
   "devDependencies": {
     "@commitlint/cli": "^21.2.4",

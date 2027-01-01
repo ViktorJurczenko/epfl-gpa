@@ -1,4 +1,6 @@
 import { useState, useEffect, useLayoutEffect, useRef } from 'react';
+import { useLocation, useNavigate } from 'react-router';
+import { PAGE_PATHS, pageToShow } from './pages';
 import { usePlans } from './usePlans';
 import { useAuth } from '../features/auth/useAuth';
 import { useTheme } from '../features/settings/useTheme';
@@ -16,10 +18,10 @@ import { createScenario, nextDefaultScenarioName } from '../features/scenarios/s
 import type { Scenario } from '../features/scenarios/scenarios';
 import type { SemesterEntry } from '../domain/types';
 
-// Wraps AppContent in the language provider so every descendant can call
-// useTranslation() -- kept as a thin wrapper rather than folding the
-// provider into AppContent itself, since a component can't consume a
-// context it also provides.
+/**
+ * Wraps AppContent in the language provider so every descendant can call useTranslation(). It is
+ * a separate component because a component can't consume a context it also provides.
+ */
 function App() {
   return (
     <LanguageProvider>
@@ -28,10 +30,14 @@ function App() {
   );
 }
 
+/**
+ * Shows the page of the current address. The grades, the session and the draft are kept here,
+ * above the pages, so that changing page never loses them.
+ */
 function AppContent() {
   const { t } = useTranslation();
 
-  const { user, sessionCheckFailed, signOut } = useAuth();
+  const { user, sessionChecked, sessionCheckFailed, signOut } = useAuth();
   const { theme, toggleTheme } = useTheme();
   // Compared by id, because every token refresh brings a new `user` object.
   const userId = user?.id ?? null;
@@ -53,14 +59,23 @@ function AppContent() {
   } = usePlans(userId);
 
   // -- Navigation ----------------------------------------------------------
-  //   'home'       -- landing page (two-option or welcome-back layout)
-  //   'auth'       -- EPFL sign-in / sign-up form
-  //   'calculator' -- main calculation view
-  //   'scenario'   -- disposable "what-if" Calculator draft
-  const [page, setPage] = useState<'home' | 'auth' | 'calculator' | 'scenario'>('home');
+  const location = useLocation();
+  const navigate = useNavigate();
+  // Whether the scenario page has a draft to show. The draft itself is below.
+  const [draftOpen, setDraftOpen] = useState(false);
+  const page = pageToShow(location.pathname, draftOpen, user !== null);
+  const pagePath = PAGE_PATHS[page];
 
-  // Every page swap here is just a conditional re-render, not a real
-  // navigation -- the browser keeps whatever scroll position it already had.
+  // Correct an address that leads to another page, such as an unknown one. It is replaced, so the
+  // back button doesn't return to it. The query and hash stay: Supabase can put sign-in tokens there.
+  useEffect(() => {
+    if (location.pathname !== pagePath) {
+      navigate({ ...location, pathname: pagePath }, { replace: true });
+    }
+  }, [location, pagePath, navigate]);
+
+  // Changing page doesn't load a new document, so the browser keeps whatever
+  // scroll position it already had.
   // That's most noticeable going into the scenario view, since its "+ New
   // scenario" entry points sit near the bottom of a possibly long calculator
   // page: without this, the scenario view would open still scrolled down.
@@ -129,17 +144,45 @@ function AppContent() {
     setShowSaveModal(false);
     setSignOutStep('idle');
     setSignOutFailed(false);
-    if (page === 'scenario') setPage('calculator');
+    setDraftOpen(false);
   }
 
+  // Leaving the scenario page drops the draft, also with the browser's back
+  // button. Going forward again then shows the calculator, not an old draft.
+  useEffect(() => {
+    if (page !== 'scenario') return;
+    return () => {
+      setDraftOpen(false);
+      setShowSaveModal(false);
+    };
+  }, [page]);
+
   // -- Scenario handlers ---------------------------------------------------
+
+  /** Goes to the scenario page, once the draft is filled in. */
+  function openDraft() {
+    setDraftOpen(true);
+    navigate(PAGE_PATHS.scenario);
+  }
+
+  /**
+   * Returns to the main calculator without saving the draft. A draft is only ever opened from the
+   * calculator, so this goes back like the browser's button, and leaves no extra step in the history.
+   */
+  function leaveDraft() {
+    // Going back takes effect a moment later. Closing the draft shows the calculator at once, so a
+    // second click can't go back twice or save twice.
+    setDraftOpen(false);
+    setShowSaveModal(false);
+    navigate(-1);
+  }
 
   /** Opens an empty draft. */
   function handleCreateScenario() {
     setDraftBachelor('');
     setDraftEntries([]);
     setEditingScenarioId(null);
-    setPage('scenario');
+    openDraft();
   }
 
   /**
@@ -153,39 +196,43 @@ function AppContent() {
     setDraftBachelor(selectedBachelor);
     setDraftEntries(semesterEntries);
     setEditingScenarioId(null);
-    setPage('scenario');
+    openDraft();
   }
 
-  /** Loads a saved scenario into the draft Calculator for editing. */
+  /**
+   * Loads a saved scenario into the draft Calculator for editing.
+   *
+   * @param scenario the saved scenario. It is not changed
+   */
   function handleOpenScenario(scenario: Scenario) {
     setDraftBachelor(scenario.bachelor);
     setDraftEntries(scenario.semesterEntries);
     setEditingScenarioId(scenario.id);
-    setPage('scenario');
+    openDraft();
   }
 
-  /** Leaves the draft without saving it and returns to the main calculator. */
-  function handleCancelScenario() {
-    setShowSaveModal(false);
-    setPage('calculator');
-  }
-
-  /** Saves the draft as a brand-new scenario. */
+  /**
+   * Saves the draft as a brand-new scenario.
+   *
+   * @param name the name chosen for it
+   */
   function handleSaveAsNew(name: string) {
     saveScenario(createScenario(name, draftBachelor, draftEntries));
-    setShowSaveModal(false);
-    setPage('calculator');
+    leaveDraft();
   }
 
-  /** Overwrites the scenario being edited with the current draft. */
+  /**
+   * Overwrites the scenario being edited with the current draft.
+   *
+   * @param name its name, which may be a new one
+   */
   function handleOverwrite(name: string) {
     const edited = scenarios.find((s) => s.id === editingScenarioId);
     if (edited) {
       // Keeps the id and createdAt, so it stays at the same place in the list.
       saveScenario({ ...edited, name, bachelor: draftBachelor, semesterEntries: draftEntries });
     }
-    setShowSaveModal(false);
-    setPage('calculator');
+    leaveDraft();
   }
 
   // -- Render --------------------------------------------------------------
@@ -218,8 +265,8 @@ function AppContent() {
         <SettingsButton theme={theme} onToggleTheme={toggleTheme} />
         <AccountAlerts sessionCheckFailed={sessionCheckFailed} signOutFailed={signOutFailed} />
         <HomePage
-          onEnterGuest={() => setPage('calculator')}
-          onGoToAuth={() => setPage('auth')}
+          onEnterGuest={() => navigate(PAGE_PATHS.calculator)}
+          onGoToAuth={() => navigate(PAGE_PATHS.auth)}
           userEmail={user?.email ?? null}
           onSignOut={handleSignOut}
         />
@@ -231,7 +278,11 @@ function AppContent() {
     return (
       <>
         <SettingsButton theme={theme} onToggleTheme={toggleTheme} />
-        <AuthPage onBack={() => setPage('home')} onSuccess={() => setPage('calculator')} />
+        <AuthPage
+          onBack={() => navigate(PAGE_PATHS.home)}
+          // Replaced, so the back button doesn't return to the form.
+          onSuccess={() => navigate(PAGE_PATHS.calculator, { replace: true })}
+        />
       </>
     );
   }
@@ -246,7 +297,7 @@ function AppContent() {
           variant="link"
           className="ps-0 mb-2 text-decoration-none"
           style={{ marginLeft: TOP_LEFT_CLEARANCE }}
-          onClick={handleCancelScenario}
+          onClick={leaveDraft}
         >
           &larr; {t('app.cancelScenario')}
         </Button>
@@ -298,6 +349,10 @@ function AppContent() {
         .join(' ') // "Jean-Pierre Dupont"
     : null;
 
+  // Until the session is checked, a signed-in user looks like a guest. An empty calculator would
+  // then show for a moment, and a grade entered in it would be lost.
+  const shownLoadState = sessionChecked ? loadState : 'loading';
+
   // page === 'calculator'
   return (
     <div className="container mt-4">
@@ -308,7 +363,7 @@ function AppContent() {
           variant="link"
           className="ps-0 text-decoration-none"
           style={{ marginLeft: TOP_LEFT_CLEARANCE }}
-          onClick={() => setPage('home')}
+          onClick={() => navigate(PAGE_PATHS.home)}
         >
           &larr; {t('app.backToHome')}
         </Button>
@@ -333,7 +388,7 @@ function AppContent() {
               )}
             </span>
           )}
-          {loadState === 'ready' && (
+          {shownLoadState === 'ready' && (
             <NewScenarioMenu
               canDuplicate={selectedBachelor !== '' && semesterEntries.length > 0}
               onCreateBlank={handleCreateScenario}
@@ -359,10 +414,10 @@ function AppContent() {
         )}
       </div>
 
-      {loadState === 'loading' && (
+      {shownLoadState === 'loading' && (
         <output className="d-block text-secondary mb-3">{t('app.loading')}</output>
       )}
-      {loadState === 'failed' && (
+      {shownLoadState === 'failed' && (
         <div
           className="alert alert-danger d-flex justify-content-between align-items-center gap-2"
           role="alert"
@@ -373,7 +428,7 @@ function AppContent() {
           </Button>
         </div>
       )}
-      {loadState === 'ready' && (
+      {shownLoadState === 'ready' && (
         <>
           <Calculator
             selectedBachelor={selectedBachelor}
@@ -399,7 +454,7 @@ function AppContent() {
   );
 }
 
-// What went wrong with the account itself, shown on the home and calculator pages.
+/** What went wrong with the account itself, shown on the home and calculator pages. */
 function AccountAlerts({
   sessionCheckFailed,
   signOutFailed,

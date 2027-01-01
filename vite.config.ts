@@ -10,6 +10,7 @@ export default defineConfig({
       provider: 'v8',
       // The pure logic is what the tests target; components aren't tested yet.
       include: [
+        'src/app/pages.ts',
         'src/domain/**',
         'src/lib/**',
         'src/features/scenarios/*.ts',

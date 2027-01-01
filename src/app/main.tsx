@@ -1,16 +1,20 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { Analytics } from '@vercel/analytics/react';
+import { BrowserRouter } from 'react-router';
 import 'bootstrap/dist/css/bootstrap.css';
 import '../styles/global.css';
-import { withoutUrlDetails } from '../lib/withoutUrlDetails';
 import App from './App.tsx';
+import PageViews from './PageViews.tsx';
+
+// App.tsx opens every page at the top. Without this, the browser would scroll a page back to where
+// it was when the user returns to it.
+window.history.scrollRestoration = 'manual';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App />
-    {/* Counts page views. Vercel's script reports the full page address, which can hold a
-        student's sign-in tokens, so beforeSend removes them before anything is sent. */}
-    <Analytics beforeSend={withoutUrlDetails} />
+    <BrowserRouter>
+      <App />
+      <PageViews />
+    </BrowserRouter>
   </StrictMode>,
 );

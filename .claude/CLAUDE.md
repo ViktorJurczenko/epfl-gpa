@@ -6,7 +6,7 @@ Guidance for agents working in this repository. How the code is organized lives 
 
 A web app for EPFL Bachelor students: pick a program, add semesters (BA1-BA6), enter grades, and see the ECTS-weighted average per semester, per bloc and overall, credit progress per cycle (60 propedeutic, 120 Bachelor cycle), and the formal block/group pass requirements. Users can save "what-if" scenarios. Guests keep everything in memory; signed-in users (`@epfl.ch` accounts) sync to Supabase.
 
-- **Stack:** React 19, TypeScript, Vite, Bootstrap 5, Supabase (auth + Postgres). Vitest for tests. No router, no state library.
+- **Stack:** React 19, TypeScript, Vite, Bootstrap 5, Supabase (auth + Postgres). React Router for the page addresses. Vitest for tests. No state library.
 - **Commands:** `npm run dev` (dev server), `npm run build` (type-check + build), `npm run lint` (ESLint), `npm test` (Vitest, runs once), `npm run test:coverage` (with coverage of the tested logic), `npm run format` / `format:check` (Prettier; Markdown is excluded).
 - **CI:** `.github/workflows/ci.yml` (GitHub Actions) runs format, lint, build, tests, commitlint and the migration check on every push and pull request, and a SonarQube Cloud analysis on `main` and pull requests into it. Git hooks (Husky) run lint-staged before a commit and commitlint on its message: don't bypass them with `--no-verify`. Tool settings go in `package.json` when the tool accepts it, otherwise in `tooling/`; explained in `tooling/README.md`. Keep new config files out of the root.
 - **Env:** `.env.local` (gitignored) holds `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`.

@@ -4,7 +4,7 @@ How the code is organized, how data flows through it, and the EPFL rules it impl
 
 ## Overview
 
-A single-page React app with no router and no backend code of its own. Everything runs in the browser. Supabase provides accounts and storage for signed-in users.
+A single-page React app with no backend code of its own. Everything runs in the browser. Supabase provides accounts and storage for signed-in users.
 
 ```
 src/catalog/  (EPFL catalog, CSV files)
@@ -24,13 +24,15 @@ Calculator ──edits──► SemesterEntry[]  (React state in usePlans)
 
 | Path | Role |
 |---|---|
-| `src/app/main.tsx` | Mounts `App` and Vercel's `<Analytics />` (page views only), and imports the Bootstrap CSS and `global.css`. |
-| `src/app/App.tsx` | Everything app-wide: the "page" state (`home` / `auth` / `calculator` / `scenario`), the scenario draft state, and the sign-out steps. |
+| `src/app/main.tsx` | Mounts `App` and `PageViews` inside the router, and imports the Bootstrap CSS and `global.css`. |
+| `src/app/App.tsx` | Everything app-wide: the page to show and the moves between pages, the scenario draft state, and the sign-out steps. |
+| `src/app/pages.ts` | The address of each page, and which page an address shows. |
+| `src/app/PageViews.tsx` | Counts page views with Vercel's `<Analytics />`. |
 | `src/app/usePlans.ts` | The hook that holds the loaded grades (main calculation and scenarios), and whether they are loaded and saved. It hands every change to an `AccountSaver`. |
 | `src/features/calculator/Calculator.tsx` | The program picker, the semester adder and the list of semester cards. It is *controlled*: it owns no grade data, only receives `semesterEntries` and a setter, so the same component edits either the main calculation or a scenario draft. |
 | `src/features/calculator/` (others) | `SemesterCard` (one semester: average, credits, courses and course search), `CourseRow` (one course and its grade), `SummaryBar` (semester count, cycle credits, overall average), `BlocPanel` (bloc averages and requirement status chips), `SemesterAdder`. |
 | `src/features/scenarios/` | `ScenarioList` (the saved scenarios under the calculator, with their averages), `ScenarioNameModal`, `NewScenarioMenu` / `NewScenarioButtons`, `scenarios.ts` (the `Scenario` type, ids, default names), and `scenarioFailures.ts` (which scenario changes could not be stored). |
-| `src/features/auth/` | `AuthPage` (the sign-in / sign-up form), `epflEmail.ts` (which addresses the form accepts), `authService.ts` (the Supabase sign-in and sign-up calls) and `useAuth` (the signed-in user, kept in sync with the Supabase session, whether checking that session failed, and sign-out). |
+| `src/features/auth/` | `AuthPage` (the sign-in / sign-up form), `epflEmail.ts` (which addresses the form accepts), `authService.ts` (the Supabase sign-in and sign-up calls) and `useAuth` (the signed-in user, kept in sync with the Supabase session, whether that session has been checked or the check failed, and sign-out). |
 | `src/features/settings/` | `SettingsButton` (gear that opens `SettingsModal`: theme and language) and `useTheme` (light/dark, saved in `localStorage`). |
 | `src/features/home/` | `HomePage` (guest or account entry). |
 | `src/domain/` | The rules, with no UI, React state or Supabase call: `gradeMath.ts` (all grade/credit rules), `semesterEntries.ts` (the edits: add or remove a semester or course, set a grade), `gradeTier.ts` (grade → colour), `program.ts` (what the rules need to know about a program), `types.ts` (`CourseWithGrade`, `SemesterEntry`). |
@@ -47,7 +49,7 @@ Calculator ──edits──► SemesterEntry[]  (React state in usePlans)
 
 The state lives in `App.tsx`'s `AppContent` and in the hooks it calls:
 - `user` (Supabase session user, or null), from `useAuth`,
-- `page`: which screen is shown (a page change is a re-render, not a URL change, so the browser's back button leaves the site),
+- the page shown, worked out from the address (see [Pages and addresses](#pages-and-addresses)),
 - `selectedBachelor` + `semesterEntries`: the main calculation, from `usePlans`,
 - `scenarios`: the saved scenarios, from `usePlans`,
 - `signOutStep`: saving the last edit before signing out, or asking what to do when that failed,
@@ -57,6 +59,23 @@ The state lives in `App.tsx`'s `AppContent` and in the hooks it calls:
 Updates are immutable: the functions of `src/domain/semesterEntries.ts` take the entries and return new arrays and objects instead of changing them in place. This matters because "duplicate current as scenario" shares the main state's array with the draft.
 
 A `SemesterEntry` is `{bachelor, semester, courses: CourseWithGrade[]}`, and a `CourseWithGrade` is the catalog's `{name, credits, optional?}` plus `grade` and `disabled`. This same shape is what gets stored in the database.
+
+## Pages and addresses
+
+React Router, a library that links addresses to pages, gives `App.tsx` the current address. `src/app/pages.ts` decides which page it shows:
+
+| Address | Page | When it has nothing to show |
+|---|---|---|
+| `/` and any unknown address | home | |
+| `/sign-in` | the sign-in form | the calculator, for a user already signed in |
+| `/calculator` | the main calculation | |
+| `/scenario` | the scenario draft | the calculator, when no draft is open |
+
+The grades and the draft are kept above the pages, so changing page loses neither the grades nor a pending save. Leaving the scenario page drops the draft, with the browser's back button as with Cancel. A refresh starts the app again: a signed-in user's grades are loaded, a guest's are gone.
+
+**Session check.** After a refresh, a signed-in user looks like a guest until Supabase has found their session. The calculator shows "Loading..." until then (`sessionChecked`), so nobody types a grade into a guest calculator that is about to be replaced. Guests don't wait for the network. With an expired session and a server that answers with errors, the wait is about 25 seconds.
+
+**Vercel.** `vercel.json` answers every address with `index.html`, since only the app knows its pages. Without it, a refresh on `/calculator` would give a 404 error. `src/app/PageViews.tsx` counts each page for Vercel Web Analytics, so an address must never hold personal data.
 
 ## The catalog (`src/catalog/`)
 
@@ -122,5 +141,4 @@ These are the places that make the app rigid today. Each is a step under "Modula
 - The app loads one academic year, 2025-26 (the folder named in `src/catalog/programs.ts`).
 - The semesters, the lookback pairs and the 60/120 thresholds are one constant shared by every program (`src/catalog/bachelorStructure.ts`).
 - Course identity is the display name in the app and in saved user data, although the catalog now has course codes.
-- Navigation is a `page` state in `App.tsx`, without URLs.
 - New courses default to grade 4.00, which counts as passed.
