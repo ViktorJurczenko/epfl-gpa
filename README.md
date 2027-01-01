@@ -6,7 +6,7 @@ Click [here](https://epfl-gpa.vercel.app) to see the site
 
 ## Features
 
-- **Pick your program, add your semesters.** Choose one of 14 Bachelor programs, then add BA1-BA6. Each semester loads its mandatory courses; electives are found with a fuzzy search field. In BA5/BA6 you can also pick up BA3/BA4 courses, which run in the same season.
+- **Pick your program, add your semesters.** Choose one of 14 Bachelor programs, then add BA1-BA6. Each semester loads its mandatory courses, except those you already picked in another semester. Other courses are found with a fuzzy search field. In BA5/BA6 you can also pick up BA3/BA4 courses, which run in the same season.
 - **Enter grades** (1.00-6.00, by 0.25, or type the value). A course can be switched off to leave it out of every average without removing it.
 - **See the results**: average per semester, per bloc and overall; credits validated toward the propedeutic cycle (60) and the Bachelor cycle (120); and pass/fail status for the program's blocks and groups, following EPFL's rules (block compensation, group credits passed individually).
 - **Scenarios**: save a copy of your calculation (blank or duplicated from the current one), change grades freely, then save it as new or overwrite it.

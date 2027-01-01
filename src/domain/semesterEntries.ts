@@ -1,5 +1,5 @@
 // The edits a student can make to their semesters: add or remove one, set a
-// grade, turn a course off, add or remove an elective. Pure functions that take
+// grade, turn a course off, add or remove a course. Pure functions that take
 // the entries and return new ones. They never change their input, because a
 // scenario duplicated from the main calculation shares its arrays. Calculator
 // and SemesterCard call them and store the result.
@@ -16,6 +16,16 @@ function isEntryOf(entry: SemesterEntry, bachelor: string, semester: string): bo
 
 function withDefaultGrade(course: Course): CourseWithGrade {
   return { ...course, grade: DEFAULT_GRADE, disabled: false };
+}
+
+/** The courses the study plan requires in this semester. */
+function mandatoryCourses(program: Program, semester: string): Course[] {
+  return (program.courses[semester] ?? []).filter((course) => !course.optional);
+}
+
+/** Keeps each course once: two semesters can offer the same one. */
+function uniqueByName(courses: Course[]): Course[] {
+  return Array.from(new Map(courses.map((course) => [course.name, course])).values());
 }
 
 /** Replaces the course list of one semester and leaves the other semesters as they are. */
@@ -41,8 +51,10 @@ function addedCourseNames(entries: SemesterEntry[], bachelor: string): Set<strin
 
 /**
  * Adds a semester with its mandatory courses, each graded 4.00. Electives are
- * left for the student to pick. A semester already added is not reloaded, since
- * that would reset its grades.
+ * left for the student to pick. A mandatory course the student already picked in
+ * another semester stays there with its grade and is not added a second time,
+ * since its credits would count twice. A semester already added is not reloaded,
+ * since that would reset its grades.
  */
 export function addSemester(
   entries: SemesterEntry[],
@@ -51,11 +63,18 @@ export function addSemester(
 ): SemesterEntry[] {
   if (entries.some((entry) => isEntryOf(entry, program.name, semester))) return entries;
 
-  const mandatoryCourses = (program.courses[semester] ?? []).filter((course) => !course.optional);
-  return [
-    ...entries,
-    { bachelor: program.name, semester, courses: mandatoryCourses.map(withDefaultGrade) },
-  ];
+  // Only picked courses (`optional`) are skipped. The study plan can require the
+  // same course in two semesters, like the Mathematics project in BA5 and BA6.
+  const pickedNames = new Set(
+    entries
+      .filter((entry) => entry.bachelor === program.name)
+      .flatMap((entry) => entry.courses.filter((course) => course.optional))
+      .map((course) => course.name),
+  );
+  const courses = mandatoryCourses(program, semester)
+    .filter((course) => !pickedNames.has(course.name))
+    .map(withDefaultGrade);
+  return [...entries, { bachelor: program.name, semester, courses }];
 }
 
 /** Removes a semester with all its courses and grades. */
@@ -95,21 +114,26 @@ export function toggleCourse(
 }
 
 /**
- * Adds an elective to a semester, graded 4.00. Nothing changes if the program
- * already has the course in any semester, since its credits would count twice.
+ * Adds a course from the search to a semester, graded 4.00. Nothing changes if
+ * the program already has the course in any semester, since its credits would
+ * count twice.
  */
-export function addElective(
+export function addCourse(
   entries: SemesterEntry[],
-  bachelor: string,
+  program: Program,
   semester: string,
   course: Course,
 ): SemesterEntry[] {
-  if (addedCourseNames(entries, bachelor).has(course.name)) return entries;
+  if (addedCourseNames(entries, program.name).has(course.name)) return entries;
 
-  // A course taken from an earlier semester may be mandatory there. Here the
-  // student picked it, so it must be removable like any other elective.
-  const elective = { ...withDefaultGrade(course), optional: true };
-  return updateCourses(entries, bachelor, semester, (courses) => [...courses, elective]);
+  // A course that is mandatory in this semester comes back as if it had been
+  // loaded with it. Any other is the student's choice, so it is marked optional
+  // and can be removed, even if it is mandatory in its own semester.
+  const ownMandatory = mandatoryCourses(program, semester).find((own) => own.name === course.name);
+  const added = ownMandatory
+    ? withDefaultGrade(ownMandatory)
+    : { ...withDefaultGrade(course), optional: true };
+  return updateCourses(entries, program.name, semester, (courses) => [...courses, added]);
 }
 
 /** Removes a course from a semester. The semester stays, even without courses. */
@@ -125,28 +149,30 @@ export function removeCourse(
 }
 
 /**
- * Every course a semester's search can offer: its own electives, plus all the
- * courses of the earlier semester it looks back to (`electiveLookback`),
- * mandatory ones included, since a student can take or retake them.
+ * The electives of a semester: its own, plus all the courses of the earlier
+ * semester it looks back to (`electiveLookback`), mandatory ones included, since
+ * a student can take or retake them.
  */
 export function getElectives(program: Program, semester: string): Course[] {
   const ownElectives = (program.courses[semester] ?? []).filter((course) => course.optional);
   const lookbackSemester = program.structure.electiveLookback[semester];
   const lookbackCourses = lookbackSemester ? (program.courses[lookbackSemester] ?? []) : [];
 
-  // An elective can be offered in both semesters: keep it once.
-  const byName = new Map(
-    [...ownElectives, ...lookbackCourses].map((course) => [course.name, course]),
-  );
-  return Array.from(byName.values());
+  return uniqueByName([...ownElectives, ...lookbackCourses]);
 }
 
-/** The electives of a semester that are not yet added anywhere in the program. */
-export function getAvailableElectives(
+/**
+ * What a semester's search offers: its electives, and its own mandatory courses
+ * that `addSemester` skipped, minus every course already added in the program.
+ */
+export function getAvailableCourses(
   entries: SemesterEntry[],
   program: Program,
   semester: string,
 ): Course[] {
   const addedNames = addedCourseNames(entries, program.name);
-  return getElectives(program, semester).filter((course) => !addedNames.has(course.name));
+  return uniqueByName([
+    ...mandatoryCourses(program, semester),
+    ...getElectives(program, semester),
+  ]).filter((course) => !addedNames.has(course.name));
 }

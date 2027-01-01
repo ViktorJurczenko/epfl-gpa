@@ -58,14 +58,14 @@ export const en = {
   'calc.totCredit': 'Credits',
   'calc.totCreditToolTip': "Total Credits of this semester's active (non-disabled) courses",
   'calc.elective': 'Elective',
-  'calc.addElectiveLabel': 'Add an elective',
-  'calc.searchElectivePlaceholder': 'Search optional courses to add...',
-  'calc.allElectivesAdded': 'All electives added',
+  'calc.addElectiveLabel': 'Add a course',
+  'calc.searchElectivePlaceholder': 'Search courses to add...',
+  'calc.allElectivesAdded': 'All courses added',
   'calc.noMatchesFound': 'No matches found',
   'calc.countsToward': 'counts toward',
   'calc.removeSemester': 'Remove semester',
   'calc.removeCourse': 'Remove course',
-  'calc.addElectiveAction': 'Add elective',
+  'calc.addElectiveAction': 'Add course',
 
   // -- Semester adder --
   'semesterAdder.added': 'Added',
