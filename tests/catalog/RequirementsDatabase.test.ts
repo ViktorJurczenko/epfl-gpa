@@ -12,4 +12,13 @@ describe('getGroupForCourse', () => {
   ])('in %s, gives for "%s" %s', (program, course, group) => {
     expect(getGroupForCourse(program, course)).toBe(group);
   });
+
+  it.each([
+    ['2025-26', 'Physics/Bio'],
+    // The same course, in a year without modeled requirements.
+    ['2026-27', null],
+  ])('follows the study year: %s gives %s', (year, group) => {
+    const course = 'Quantum mechanics for non-physicists';
+    expect(getGroupForCourse('Computer Science', course, year)).toBe(group);
+  });
 });

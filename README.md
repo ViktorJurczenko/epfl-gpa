@@ -17,7 +17,7 @@ The rules as implemented, and their sources, are in [`docs/architecture.md`](doc
 
 ## Data sources
 
-Courses, credits and blocs are transcribed by hand from the official [EPFL study plans](https://edu.epfl.ch/studyplan) for **2025-26**. Pass requirements come from each section's "Règlement d'application du contrôle des études", and a requirement is only included when its course list matches the rulebook's credit total exactly. Some programs therefore have only part of their requirements modeled; Mathematics, Microengineering and Physics have none yet. This is a student project, not an official EPFL tool: always check against IS-Academia.
+Courses, credits and blocs are transcribed by hand from the official [EPFL study plans](https://edu.epfl.ch/studyplan) for **2025-26**, the year the app shows. The 2026-27 courses are in the catalog too, but can't be chosen yet. Pass requirements come from each section's "Règlement d'application du contrôle des études", and a requirement is only included when its course list matches the rulebook's credit total exactly. Some programs therefore have only part of their requirements modeled; Mathematics, Microengineering and Physics have none yet. This is a student project, not an official EPFL tool: always check against IS-Academia.
 
 ## Running locally
 
