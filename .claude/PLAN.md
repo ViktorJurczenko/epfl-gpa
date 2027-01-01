@@ -13,7 +13,7 @@ What is being worked on and what comes next. Finished workstreams move to `.clau
 | Workstream | Status | Next step |
 |---|---|---|
 | [Database review and hardening](#database-review-and-hardening) | active | Create the new tables |
-| [Modularisation](#modularisation) | active | Real URLs |
+| [Modularisation](#modularisation) | active | Keep the keyboard focus after a dialog or a typed grade |
 | [Sonar findings](#sonar-findings) | active | Accept the position as key in `AutoCompleteField` |
 | [Catalog as data](#catalog-as-data) | active | Confirm the uncertain course codes |
 | [Web analytics](#web-analytics) | active | Switch it on in the Vercel dashboard (the user) |
@@ -91,8 +91,13 @@ src/
 - [x] Use the storage classes in the app
 - [x] Move the saving out of `usePlans` into a tested class, `AccountSaver`
 - [x] Extract `useAuth` and `useTheme`
-- [ ] Real URLs
-  Replace the `page` state with a router (e.g. React Router) so the back button, refresh and links work.
+- [x] Real URLs
+- [ ] Move to React Router 8 and the React version it needs
+  Version 7 was kept because version 8 needs React 19.2.7 or later. Upgrade both in one pull request of their own.
+- [ ] Stop a double click on "Cancel" from leaving the calculator
+  The first click closes the scenario. "Back to home" then appears at the same place and takes the second click. No grade is lost, and the browser's back button returns to the calculator. Move one of the two buttons.
+- [ ] Hide the sign-in tokens from the browser's history
+  After a click on the confirmation link of a new account, the back button shows the address with its tokens again.
 - [ ] Keep the keyboard focus after a dialog or a typed grade
   Cancelling or confirming a change of program removes the search field that opened the dialog (`setChangingBachelor(false)` in `Calculator.tsx`), so the focus is lost and a keyboard user starts again from the top of the page. It should go to the "Change" button. In `IncrementField.tsx`, the focus is also lost when typing ends with Enter or Escape, and the text field has no name for a screen reader.
 - [x] Don't list a course twice

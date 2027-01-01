@@ -5,6 +5,11 @@ import { supabase } from '../../persistence/supabaseClient';
 interface Auth {
   /** Null while the session is being restored and when nobody is signed in. */
   user: User | null;
+  /**
+   * False until the saved session has been looked up, whatever the result. Before that, a null
+   * `user` may still turn into a signed-in one.
+   */
+  sessionChecked: boolean;
   /** True when the saved session couldn't be read, so `user` may be wrongly null. */
   sessionCheckFailed: boolean;
   /**
@@ -17,6 +22,7 @@ interface Auth {
 /** The signed-in Supabase user, kept in sync with the session, and a sign-out. */
 export function useAuth(): Auth {
   const [user, setUser] = useState<User | null>(null);
+  const [sessionChecked, setSessionChecked] = useState(false);
   const [sessionCheckFailed, setSessionCheckFailed] = useState(false);
 
   useEffect(() => {
@@ -33,7 +39,9 @@ export function useAuth(): Auth {
         if (error) showSessionError(error);
         else setUser(session?.user ?? null);
       })
-      .catch(showSessionError);
+      .catch(showSessionError)
+      // Last, so that `user` or the error is already set when this turns true.
+      .finally(() => setSessionChecked(true));
 
     // Sign-in, sign-out and token refreshes all arrive here.
     const {
@@ -48,7 +56,7 @@ export function useAuth(): Auth {
     return () => subscription.unsubscribe();
   }, []);
 
-  return { user, sessionCheckFailed, signOut };
+  return { user, sessionChecked, sessionCheckFailed, signOut };
 }
 
 /** The contract is on `Auth.signOut`. Outside the hook, since it uses no state of it. */

@@ -2,7 +2,7 @@
 // email, Supabase sends them back to the site with tokens in the address
 // (`#access_token=...` or `?code=...`). Vercel's script reports the full address, so without
 // this the tokens would be sent to Vercel, and whoever holds an access token can act as that
-// student until it expires. Used as `beforeSend` in src/app/main.tsx.
+// student until it expires. Used as `beforeSend` in src/app/PageViews.tsx.
 
 import type { BeforeSendEvent } from '@vercel/analytics/react';
 
