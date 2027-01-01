@@ -14,7 +14,7 @@ What is being worked on and what comes next. Finished workstreams move to `.clau
 |---|---|---|
 | [Database review and hardening](#database-review-and-hardening) | active | Create the new tables, after the course codes |
 | [Modularisation](#modularisation) | active | Real URLs |
-| [Sonar findings](#sonar-findings) | active | Simplify the three most complex functions |
+| [Sonar findings](#sonar-findings) | active | Accept the position as key in `AutoCompleteField` |
 | [Catalog as data](#catalog-as-data) | active | Add course codes and convert to CSV |
 | [Web analytics](#web-analytics) | active | Switch it on in the Vercel dashboard (the user) |
 | [Semester overview](#semester-overview) | backlog | Design it with the user |
@@ -101,6 +101,10 @@ src/
 - [x] Extract `ScenarioList` from `App.tsx`
 - [x] Move the program structure into config
 - [x] Pass the program rules into `gradeMath.ts`
+- [ ] Decide with the user: does a block average of 3.9996 pass?
+  The chip in `BlocPanel` uses the average rounded to three decimals (`computeRequirementStatuses`), while the credits use the exact one (`isBlockPassed` in `src/domain/gradeMath.ts`). A block at 3.9996 shows a checkmark but validates no credits. An average of exactly 4.00 can also fail, because decimal grades aren't stored exactly. It only happens with typed grades between the quarter steps, such as 3.99. Both should use one shared check.
+- [ ] Translate the tooltip of the group chips
+  "... of ... ECTS acquired" (`groupRequirementChip` in `src/features/calculator/BlocPanel.tsx`) stays in English when the app is in French.
 - [x] Split the translations from the provider
 - [x] Separate logic from the screen in `AuthPage.tsx`
 - [x] Save an edit made just before signing out
@@ -116,20 +120,20 @@ src/
 - [x] Use the browser's own dialog and button elements (3, `S6819`)
 - [x] Remove the unused `autoFocus` option of `AutoCompleteField` (1, `S9379`)
 - [x] Fix the hover contrast of the "New scenario" button (1, `S7924`)
-- [ ] Simplify the three most complex functions (3, `S3776`)
-  Two in `src/domain/gradeMath.ts` (lines 83 and 124) and the chip list in `src/features/calculator/BlocPanel.tsx:43`. Sonar scores how hard a function is to follow, with 15 as its limit. Extract named helpers. The expected values in the tests must not change.
+- [x] Simplify the three most complex functions (3, `S3776`)
 - [x] Give the courses a stable key (1, `S6479`)
 - [ ] Accept the position as key in `AutoCompleteField` (2, `S6479`)
   They are pieces of highlighted text with no state, so mixing them up has no effect.
 - [ ] Stop redrawing every translated component needlessly (1, `S6481`)
   `LanguageProvider` (`src/i18n/i18n.tsx`) creates a new context object on each render, so everything that calls `useTranslation()` is drawn again. Wrap it in `useMemo`, together with the `$` fix of *Modularisation*.
-- [ ] Clean up the small ones that are left (2)
-  `Number.parseFloat` instead of `parseFloat` (`S7773`), both in `gradeMath.ts`.
+- [ ] Clean up the small one that is left (1)
+  `Number.parseFloat` instead of `parseFloat` (`S7773`), in `gradeMath.ts`.
 - [x] Turn off the read-only props rule (28, `S6759`)
 - [x] Handle a failed session check (1 bug, `S9383`)
 - [x] Fix the 7 issues found in the new saving code (3 bugs, `S9383`), and leave the hooks of `src/app/` out of the coverage figure
 - [x] Replace the deprecated `FormEvent` type (2, `S1874`)
-- [x] Mark the false alarms as accepted in Sonar (12)
+- [x] Sort with a comparator in `BlocPanel.tsx` (2 bugs, `S2871`)
+- [x] Mark the false alarms as accepted in Sonar (10)
 - [ ] Reduce the duplicated code
   19% of the lines on 31.12.2026, not counted in the 74 issues. Nearly all of it is the catalog, which **Catalog as data** replaces. The `en` and `fr` texts were the rest, and are left out of the figure since 01.01.2027 because they have the same shape on purpose. Look at the figure again after the conversion.
 

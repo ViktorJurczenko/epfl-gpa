@@ -145,6 +145,16 @@ describe('computeCycleCredits', () => {
     expect(computeCycleCredits(TEST, entries).propedeuticEarned).toBe(10);
   });
 
+  it('passes a block whose courses sit in different semesters', () => {
+    // (3.50 * 6 + 5.00 * 4) / 10 = 4.1, with one course in BA1 and one in BA2:
+    // 6 + 4 = 10 propedeutic credits.
+    const entries = [
+      semester('BA1', [named('Analysis', 3.5)]),
+      semester('BA2', [named('Physics', 5)]),
+    ];
+    expect(computeCycleCredits(TEST, entries).propedeuticEarned).toBe(10);
+  });
+
   it('validates no course of a block failed on its average', () => {
     // (3.50 * 6 + 4.50 * 4) / 10 = (21 + 18) / 10 = 3.9 < 4.00: Physics'
     // 4.50 does not validate its own 4 credits.
@@ -195,6 +205,13 @@ describe('computeCycleCredits', () => {
       expect(computeCycleCredits(TEST, entries).bachelorCycleEarned).toBe(earned);
     },
   );
+
+  it('does not compensate between SHS courses, even once their block has passed', () => {
+    // (5.00 * 2 + 3.00 * 2) / 4 = 16 / 4 = 4.00: the block passes, but SHS 4's
+    // 3.00 still validates nothing, so only SHS 3's 2 credits count.
+    const entries = [semester('BA3', [named('SHS 3', 5)]), semester('BA4', [named('SHS 4', 3)])];
+    expect(computeCycleCredits(TEST, entries).bachelorCycleEarned).toBe(2);
+  });
 
   it('validates courses individually for a program without requirements', () => {
     const entries = [semester('BA1', [named('Algebra', 4)], 'Empty')];
