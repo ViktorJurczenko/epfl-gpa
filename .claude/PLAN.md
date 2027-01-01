@@ -16,7 +16,6 @@ What is being worked on and what comes next. Finished workstreams move to `.clau
 | [Modularisation](#modularisation) | active | Real URLs |
 | [Sonar findings](#sonar-findings) | active | Accept the position as key in `AutoCompleteField` |
 | [Catalog as data](#catalog-as-data) | active | Confirm the uncertain course codes |
-| [Web analytics](#web-analytics) | active | Switch it on in the Vercel dashboard (the user) |
 | [Password reset](#password-reset) | active | Check the email settings in Supabase (the user) |
 | [Semester overview](#semester-overview) | backlog | Design it with the user |
 | [Code comments](#code-comments) | backlog | Trim the narrative comments |
@@ -28,9 +27,8 @@ Across workstreams, in the order to do them. The reasons: tests before any refac
 1. Confirm the uncertain course codes (*Catalog*). The new tables identify courses by code, so it comes before them.
 2. Stored-data redesign: safe sync, migrate the existing rows, regenerate the types (*Database*).
 3. The rest: remaining *Modularisation* and *Sonar findings* steps, 2026-27 data, then *Code comments*. Students choose their study year only once the new tables exist, because the current ones can't store it.
-4. *Web analytics* can go in at any time, since it depends on nothing else.
-5. *Password reset*, once the page addresses (*Modularisation*, "Real URLs") are merged, since the link in the email needs an address to open.
-6. Design the *Semester overview* with the user. It comes last because it is a new feature on top of the new tables.
+4. *Password reset*, once the page addresses (*Modularisation*, "Real URLs") are merged, since the link in the email needs an address to open.
+5. Design the *Semester overview* with the user. It comes last because it is a new feature on top of the new tables.
 
 ## Active
 
@@ -57,6 +55,10 @@ Across workstreams, in the order to do them. The reasons: tests before any refac
   If another tab signs out while this one is between the delete and the insert of a save, the insert is refused and the semesters are lost. Signing in again at that moment can also load an account that looks empty. `save_plan` removes both, since it writes everything or nothing. Check them again once the app uses it.
 - [ ] Give up on a save that never gets an answer
   Signing out waits for the pending save. If the connection hangs without an error, "Signing out…" stays on screen until the page is reloaded. Add a time limit to the requests of `AccountStorage`, so a hanging one counts as failed and the student is asked what to do.
+- [ ] Back up the live data before migrating it
+  Supabase's free plan keeps no automatic backup, so a wrong migration could not be undone. Export `semester_entries` and `scenarios` just before it. The file holds students' grades, so it stays out of Git and is deleted once the migration is checked.
+- [ ] Decide with the user: a separate database for the Vercel previews
+  A preview (the temporary site Vercel builds for each pull request) uses the same Supabase project as the real site, so trying one while signed in changes real grades. A second free Supabase project, used by the "Preview" values of the two `VITE_` variables, would separate them. Its cost is one more project to migrate and to wake up when it pauses. Until then, try previews as a guest or with a test account.
 - [x] Confirm before changing program wipes the semesters
 - [x] Surface scenario write failures
 - [ ] Migrate the existing rows and regenerate the types
@@ -150,14 +152,6 @@ src/
   Decided with the user on 31.12.2026: keep both years. The data comes from EPFL's pages, with pass requirements only where the 2026-27 rulebook confirms the credits. Compare codes and names with 2025-26, since EPFL reuses some codes for other courses.
 - [ ] Let students choose their study year
   2026-27 by default, while saved data stays on 2025-26. It needs the `academic_year` column of the new tables (*Database*).
-
-### Web analytics
-
-**Goal:** know how many students use the app, asked by the user on 31.12.2026. Vercel Web Analytics shows page views, visitors, referrers, countries and devices in the Vercel dashboard. It counts page views only: no custom event, and never an email, a grade or a scenario name.
-
-- [x] Add the `<Analytics />` component of `@vercel/analytics` next to `App`
-- [ ] Switch Web Analytics on in the Vercel dashboard (the user)
-  Nothing is recorded without it. The real site counts visits from the next release.
 
 ### Password reset
 

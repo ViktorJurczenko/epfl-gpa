@@ -2,6 +2,10 @@
 
 Finished workstreams from `.claude/PLAN.md`, newest first, one short summary each.
 
+### Web analytics (01.01.2027)
+
+The site counts its page views with Vercel Web Analytics, asked by the user on 31.12.2026 to know how many students use the app. The `<Analytics />` component of `@vercel/analytics` sends them, and the user switched the counting on in the Vercel dashboard on 31.12.2026. The real site had it on 01.01.2027. It counts page views only: no custom event, and never an email, a grade or a scenario name.
+
 ### Tests for the grade logic (30.12.2026)
 
 Added Vitest and tests for the grade and credit rules, the fuzzy search, the scenario helpers and the real catalog, with expected values computed by hand. Writing them uncovered one bug: a group stayed hidden when its elective is offered in several semesters and only one of them was added. The lookups by course name now read only the semesters of the program being computed, so two programs that share a course name never mix. The user decided on 30.12.2026 that a new course keeps the default grade 4.00 for now.

@@ -57,7 +57,7 @@ Vercel builds and serves the `production` branch (`npm run build`, output `dist/
 To release:
 1. Check that the latest CI run on `main` is green, and that every new migration is applied to the live Supabase project.
 2. Open a pull request from `main` into `production`. Its description starts from [`.github/pull_request_template.md`](.github/pull_request_template.md): what the release adds, the changes, and the bugs found with their fix type. Assign yourself, and add one label per commit type it ships (`feat`, `fix`, `docs`, ...).
-3. Vercel builds a preview deployment (a temporary URL) for the pull request, to try the release before it goes live.
+3. Vercel builds a preview deployment (a temporary URL) for the pull request, to try the release before it goes live. It uses the live database, so try it as a guest or with a test account.
 4. Once the three checks pass, merge with **Create a merge commit**. Vercel deploys `production` a few minutes later.
 
 A GitHub ruleset on `production` enforces this: no direct push, the three required CI jobs must pass, merge commits only, no force push and no deletion. **Why merge commits only.** A squash or rebase merge would give `production` commits that `main` doesn't have, and the next release would conflict.
@@ -68,7 +68,7 @@ Database changes are SQL files in [`supabase/migrations/`](supabase/migrations/)
 
 The site counts its page views with [Vercel Web Analytics](https://vercel.com/docs/analytics/privacy-policy). For each view, Vercel records the time, the page's address (without its query string or hash), the referring site, the approximate location (country, region, city), and the browser, operating system and device type. It uses no cookies, and the app never sends it an email address, a grade or a scenario name.
 
-The numbers are in the Vercel dashboard (project > Analytics). Web Analytics has to be switched on there, and it starts counting with the next deployment.
+The numbers are in the Vercel dashboard (project > Analytics), where the counting can also be switched off.
 
 ## Project status
 
