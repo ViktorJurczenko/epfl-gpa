@@ -47,7 +47,8 @@ Across workstreams, in the order to do them. The reasons: tests before any refac
 - [x] Check leaked-password protection: it needs Supabase's Pro plan, so it stays off (docs read on 30.12.2026)
 - [x] Decide the stored-data design with the user
 - [ ] Create the new tables
-  Decided on 30.12.2026: typed rows instead of JSON documents, since the shape is fixed and known. `plans` (`id`, `user_id`, `name`, `bachelor`, `academic_year`, `is_main`, `created_at`, `updated_at`, at most one main plan per user) holds the main calculation and the scenarios. `plan_semesters` (`plan_id`, `semester`, checked `BA1`-`BA6`) keeps semesters that have no course. `plan_courses` (`plan_id`, `semester`, `course_code`, `grade numeric(3,2)` checked 1.00-6.00, `disabled`, key `plan_id, course_code`) holds one grade per row. It fixes today's problems: copied `credits` that a catalog fix never reaches, courses identified by display name, a program choice lost on reload when it has no semesters, and values the database doesn't check. Storage size stays about the same. Depends on the course codes from **Catalog as data**.
+  Decided on 30.12.2026: typed rows instead of JSON documents, since the shape is fixed and known. `plans` (`id`, `user_id`, `name`, `bachelor`, `academic_year`, `is_main`, `created_at`, `updated_at`, at most one main plan per user) holds the main calculation and the scenarios. `plan_semesters` (`id`, `plan_id`, `position`, `semester`, unique `plan_id, position`) has one row per semester the student did, in the order of `position` (1, 2, ...), and keeps semesters that have no course. `semester` is checked `BA1`-`BA6`, or `NULL` (no value) for an extra semester. `plan_courses` (`plan_semester_id`, `course_code`, `grade numeric(3,2)` checked 1.00-6.00, `disabled`, key `plan_semester_id, course_code`) holds one grade per row. It fixes today's problems: copied `credits` that a catalog fix never reaches, courses identified by display name, a program choice lost on reload when it has no semesters, and values the database doesn't check. Storage size stays about the same. Depends on the course codes from **Catalog as data**.
+  Changed on 01.01.2027: the first version allowed each course once per plan and each of `BA1`-`BA6` once. It could not store a retaken course or a second BA1, which the *Semester overview* needs. The app keeps its current screen and rules on top of these tables: it still adds each of `BA1`-`BA6` once, and its search doesn't offer a course already added.
 - [x] Stop-gap: don't report a failed save as saved
 - [ ] Make the main-calculation sync safe
   `saveMain` in `src/persistence/accountStorage.ts` deletes all of the user's rows, then inserts the current state. These are two separate requests with no transaction (a transaction would make them succeed or fail together): if the insert fails after the delete, the user's data is gone. Two open tabs also overwrite each other. Replace with one Postgres function, `save_plan`, that writes a whole plan in a transaction.
@@ -168,10 +169,15 @@ src/
 
 **Goal:** an idea from the user (30.12.2026), not planned yet: a view of the ongoing semester with project and midterm grades per course, and what-if sliders. It would also settle what an ungraded course is. Today a new course gets 4.00, so credit progress looks validated before any exam.
 
+On 01.01.2027 the user added a second need: a more personal view that fits any trajectory. Many students "zigzag": they fail the blocs of the first year, redo BA1, go straight to BA4 if they then pass, and continue with BA3, BA6 and BA5, sometimes with an extra semester. Today the totals can be right, because a student can overwrite a grade and add the semesters in any order. The history is lost, though: a retaken course keeps only its new grade, in its old semester. Until this view is designed, the calculator stays simple and gets no partial support for retakes.
+
 **Done so far:** nothing.
 
 **Next:**
 - [ ] Design it with the user
+  It covers the ongoing semester and the free order of semesters: a second BA1, an extra semester, a course taken again in a later one. To settle: which cycle the credits of an extra semester count toward.
+- [ ] Count only the latest attempt at a course
+  According to the user, the new grade always replaces the old one at EPFL. Check it against EPFL's rules first. The rules in `src/domain/gradeMath.ts` would then use the grade of the latest semester and count the credits once. The Mathematics project needs care: the catalog makes it mandatory in both BA5 and BA6, 6 ECTS credits each, so this rule would drop 6 of them if both count.
 
 ### Code comments
 
