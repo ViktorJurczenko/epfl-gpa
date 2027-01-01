@@ -1,0 +1,46 @@
+code,name,credits,semester,optional,bloc,requirement,notes
+CH-160(f),Advanced general chemistry,6,BA1,,Bloc 1 (Propédeutique),,
+MATH-101(a),Analysis I,6,BA1,,Bloc 1 (Propédeutique),,
+PHYS-101(a),General physics: mechanics,6,BA1,,Bloc 1 (Propédeutique),,
+MATH-111(a),Linear Algebra,6,BA1,,Bloc 1 (Propédeutique),,
+ENV-167,Introduction to environmental engineering,2,BA1,,Bloc 2 (Propédeutique),,
+CS-119(h),"Information, Computation, Communication",6,BA1,,Bloc 2 (Propédeutique),,
+MATH-106(a),Analysis II,6,BA2,,Bloc 1 (Propédeutique),,
+PHYS-106(a),General physics: thermodynamics,6,BA2,,Bloc 1 (Propédeutique),,
+ENV-103,Biology,6,BA2,,Bloc 2 (Propédeutique),,
+ENV-141,Project oriented programming (for SIE),4,BA2,,Bloc 2 (Propédeutique),,
+MATH-131,Probability and statistics,4,BA2,,Bloc 2 (Propédeutique),,
+LOCAL-SUSTAINABILITY-BA2,Sustainability (Propedeutic BA2),2,BA2,,Bloc 2 (Propédeutique),,EPFL gives no code in the study plan
+MATH-203(b),Analysis III,4,BA3,,Bloc 1,,"Not the 5-credit Analysis III of other programs, MATH-202(c)"
+PHYS-201(e),General physics: electromagnetism,4,BA3,,Bloc 1,,
+ENV-200,Environmental chemistry,5,BA3,,Bloc 2,,
+ENG-270,Computational methods and tools,5,BA3,,Bloc 3,,
+ENG-267,Estimation methods,5,BA3,,Bloc 3,,
+LOCAL-SHS-BA3,SHS: Bachelor cycle BA3,2,BA3,,,,"A choice of many SHS courses, so EPFL gives no code"
+ENV-220,Fundamentals in ecology,5,BA3,,Bloc 2,,
+LOCAL-SEMAINE-ENAC,Semaine ENAC,4,BA4,,,,"A choice of projects, each with its own code: PENS-2xx, all in BA4"
+MATH-207(d),Analysis IV,4,BA4,,Bloc 1,,
+ENG-272,Fluid mechanics (for SIE),5,BA4,,Bloc 1,,
+ENV-203,Atmospheric physics and the climate system,5,BA4,,Bloc 2,,
+ENV-202,Microbiology for engineers,5,BA4,,Bloc 2,,
+ENV-342,Geographic information system (GIS),5,BA4,,Bloc 3,,
+LOCAL-SHS-BA4,SHS: Bachelor cycle BA4,2,BA4,,,,"A choice of many SHS courses, so EPFL gives no code"
+ENV-367,Environmental and construction law,4,BA5,,Bloc 4,,
+ENV-221,Hydrology for engineers,5,BA5,,Bloc 4,,
+MATH-251(a),Numerical analysis,3,BA5,,Bloc 4,,
+CIVIL-312,Hydraulic analysis and design,5,BA5,,Bloc 5,,
+ENV-304,Treatment and valorization of water and waste,5,BA5,,Bloc 5,,
+MATH-265,Introduction to optimization and operations research,4,BA5,,Bloc 6,,The page does not say whether every course of Bloc 6 is required
+ENV-300,Pollutants analysis in the environment,3,BA5,,Bloc 6,,The page does not say whether every course of Bloc 6 is required
+ENV-415,Prototyping at the interface between disciplines,4,BA5,,Bloc 6,,The page does not say whether every course of Bloc 6 is required
+LOCAL-SHS-BA5,SHS: Bachelor cycle BA5,2,BA5,,,,"A choice of many SHS courses, so EPFL gives no code"
+LOCAL-UE-ENAC,Unités d'enseignement ENAC,4,BA6,,,,"A choice of projects, each with its own code: PENS-3xx, all in BA6"
+ENV-370,Environmental system analysis and assessment,5,BA6,,Bloc 4,,
+ENV-320,Physics and chemistry of the atmosphere,5,BA6,,Bloc 4,,
+ME-273,Introduction to control of dynamical systems,3,BA6,,Bloc 5,,
+ENV-341,Remote sensing,3,BA6,,Bloc 5,,
+ENG-366,"Signals, instruments and systems",5,BA6,,Bloc 5,,
+ENV-321,Aquatic ecosystems,3,BA6,,Bloc 6,,The page does not say whether every course of Bloc 6 is required
+ENG-300,Construction contracts and liability,3,BA6,,Bloc 6,,The page does not say whether every course of Bloc 6 is required
+CS-233,Introduction to machine learning,6,BA6,,Bloc 6,,The page does not say whether every course of Bloc 6 is required
+LOCAL-SHS-BA6,SHS: Bachelor cycle BA6,2,BA6,,,,"A choice of many SHS courses, so EPFL gives no code"

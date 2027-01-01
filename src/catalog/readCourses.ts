@@ -56,7 +56,8 @@ const LOCAL_ID_FORMAT = /^LOCAL(-[A-Z0-9]+)+$/;
 // EPFL numbers the blocs of the first year and of the Bachelor cycle both from
 // 1, so those of the first year carry the same mark as on its website.
 const PROPEDEUTIC_MARK = ' (Propédeutique)';
-const BLOC_FORMAT = /^Bloc ([A-Z0-9]|\d \(Propédeutique\))$/;
+// Mechanical Engineering also has two blocs 3 in 2026-27, one per year of study.
+const BLOC_FORMAT = /^Bloc ([A-Z0-9]|\d \((Propédeutique|2nd year)\))$/;
 
 /**
  * Reads the "semester" cell of a course.
@@ -94,8 +95,8 @@ function readMembership(value: string): Membership | null {
  *
  * @param line the line of the course
  * @returns the bloc and the course's place in it, or null when it is in none
- * @throws when the name is not written like "Bloc 2", "Bloc A" or
- * "Bloc 1 (Propédeutique)"
+ * @throws when the name is not written like "Bloc 2", "Bloc A",
+ * "Bloc 1 (Propédeutique)" or "Bloc 3 (2nd year)"
  */
 function readBloc(line: Line): Membership | null {
   const bloc = readMembership(line.values.bloc);

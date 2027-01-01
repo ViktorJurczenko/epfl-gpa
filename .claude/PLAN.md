@@ -130,8 +130,7 @@ src/
 - [x] Replace the deprecated `FormEvent` type (2, `S1874`)
 - [x] Sort with a comparator in `BlocPanel.tsx` (2 bugs, `S2871`)
 - [x] Mark the false alarms as accepted in Sonar (10)
-- [ ] Reduce the duplicated code
-  19% of the lines on 31.12.2026, not counted in the 74 issues. Nearly all of it was the catalog, now in CSV files. The `en` and `fr` texts were the rest, and are left out of the figure since 01.01.2027 because they have the same shape on purpose. Look at the figure again.
+- [x] Reduce the duplicated code (19% of the lines on 31.12.2026, 0.7% on 01.01.2027)
 
 ### Catalog as data
 
@@ -144,8 +143,13 @@ src/
 - [x] Split the loader by file it reads, and name the blocs "Bloc" everywhere
 - [ ] Confirm the uncertain course codes with the user
   73 of the 718 codes don't match EPFL's 2026-27 pages exactly (course gone, renamed, or with other credits), and each has its explanation in the `notes` column. The weakest, seen only in search results: AR-105, AR-106, AR-123, AR-225, AR-241, AR-242, AR-340, AR-341 and MATH-230. Also check PHYS-231, PHYS-109 and EE-346, whose names differ.
-- [ ] Add 2026-27
-  Decided with the user on 31.12.2026: keep both years. The data comes from EPFL's pages, with pass requirements only where the 2026-27 rulebook confirms the credits. Compare codes and names with 2025-26, since EPFL reuses some codes for other courses.
+- [x] Add the 2026-27 courses
+- [ ] Add the 2026-27 pass requirements
+  None is modeled, because the 2026-27 rulebooks ask for an EPFL sign-in. The user can open them from EPFL's [study plans page](https://www.epfl.ch/education/studies/en/rules-and-procedures/study_plans/). Until then, a student on 2026-27 would see no pass requirement, so this comes before the year choice.
+- [ ] Settle the doubts of the 2026-27 courses
+  AR-362(a) in BA4 and AR-362(b) in BA5 have the same name on EPFL's page, and the credit totals suggest that Architecture's Bloc 3 and Environmental Sciences' Bloc 6 hold a choice of courses. The `notes` column says where. EPFL's first-year pages show a separate block for the average of the first semester. The data folds its courses into "Bloc 1 (Propédeutique)", as in 2025-26. MICRO-220 (0 credits, a machining course done outside the semesters) and PHYS-300(a) (no credits on EPFL's page) are left out of the catalog.
+- [ ] Map the courses between the two years
+  Seven courses were renamed with the same code (AR-104, CIVIL-312, MATH-230, ME-104, ME-212, ME-331, PHYS-231), and eight architecture codes now belong to courses with other names (AR-105, AR-106, AR-123, AR-225, AR-241, AR-242, AR-340, AR-341). Changing a plan's year needs this.
 - [ ] Let students choose their study year
   2026-27 by default, while saved data stays on 2025-26. It needs the `academic_year` column of the new tables (*Database*).
 

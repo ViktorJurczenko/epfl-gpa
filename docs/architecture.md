@@ -37,7 +37,7 @@ Calculator ──edits──► SemesterEntry[]  (React state in usePlans)
 | `src/components/ui/` | Generic pieces with no EPFL knowledge: `buttons/` (`Button`, `ToggleCourseButton`), `fields/` (`AutoCompleteField`, a fuzzy search combobox, and `IncrementField`, a grade stepper, 1.00-6.00 by 0.25, click to type), `modals/` (`ModalDialog`, the frame of every dialog, built on the browser's own `<dialog>`, and `ConfirmModal`), `icons/` (`Icons`). |
 | `src/lib/` | Generic helpers: `fuzzyMatch.ts` (the search of `AutoCompleteField`), `fillPlaceholders.ts` (the `{name}` placeholders of the texts), `csv.ts` (a strict CSV parser) and `withoutUrlDetails.ts` (removes the query string and hash from the address sent to Vercel, since Supabase can put sign-in tokens there). |
 | `src/i18n/` | `en.ts` and `fr.ts` (the texts), `i18n.tsx` (the provider and `useTranslation`). |
-| `src/catalog/` | The EPFL catalog: the CSV files of the 2025-26 study plans in `data/`, the loader that checks them (`readCatalog.ts` and the files it uses), and `programs.ts` that serves them to the app (below). |
+| `src/catalog/` | The EPFL catalog: the CSV files of the 2025-26 and 2026-27 study plans in `data/`, the loader that checks them (`readCatalog.ts` and the files it uses), and `programs.ts` that serves them to the app (below). |
 | `src/persistence/` | `supabaseClient.ts` (the single Supabase client, reads `.env.local`), `database.types.ts` (generated from the schema), `gradeStorage.ts` (the interface `GradeStorage`, for loading and saving a student's grades) and the two classes that implement it: `AccountStorage` in `accountStorage.ts` (signed-in users, in Supabase) and `GuestStorage` in `guestStorage.ts` (guests, in memory). `AccountSaver` in `accountSaver.ts` saves everything one account changes. It sends the scenario changes one after the other, and leaves the main calculation to `SaveQueue` in `saveQueue.ts`, which writes it 1.5 s after the last edit, one save at a time. |
 | `src/styles/` | `global.css` (light/dark variables on `[data-bs-theme]`), `gradeTier.css`. |
 | `supabase/migrations/` | The database schema and security rules as SQL. |
@@ -60,9 +60,11 @@ A `SemesterEntry` is `{bachelor, semester, courses: CourseWithGrade[]}`, and a `
 
 ## The catalog (`src/catalog/`)
 
-The data is in `src/catalog/data/2025-26/`, which Excel opens and GitHub shows as tables:
-- **One file per program** (14, e.g. `computer-science.csv`), with one line per course: its code, name, credits, semesters, whether it is optional, its bloc and its requirement. Optional courses (electives) are not loaded with the semester but offered in its search field. Mathematics, Microengineering and Physics have no blocs.
-- **`requirements.csv`**: the formal pass rules of each program, as `block` or `group` requirements (below), with the credits its rulebook states. Only the ones whose courses match that total exactly are modeled. The others are there too, marked `not modeled`, with the reason. Mathematics, Microengineering and Physics have none modeled.
+The data is in `src/catalog/data/`, in one folder per study year (`2025-26`, `2026-27`). Excel opens the files and GitHub shows them as tables:
+- **One file per program** (14, e.g. `computer-science.csv`), with one line per course: its code, name, credits, semesters, whether it is optional, its bloc and its requirement. Optional courses (electives) are not loaded with the semester but offered in its search field. Mathematics, Microengineering and Physics have no blocs in 2025-26.
+- **`requirements.csv`**: the formal pass rules of each program, as `block` or `group` requirements (below), with the credits its rulebook states. Only the ones whose courses match that total exactly are modeled. The others are there too, marked `not modeled`, with the reason. In 2025-26, Mathematics, Microengineering and Physics have none modeled. In 2026-27 no program has any yet, because EPFL's rulebooks ask for a sign-in.
+
+**Study years.** `getProgram`, `getCourseCode` and the two lookups take the year as an optional last argument, 2025-26 when left out. The app never passes it yet, so it shows 2025-26 only. An unknown year gives a program without courses, like an unknown name.
 
 To change a course, edit its line and run `npm test`. The columns are described at the top of `readCourses.ts` and `readRequirements.ts`. The files can use `,` or `;` between columns, since Excel writes `;` with French or Swiss settings.
 
@@ -110,7 +112,7 @@ Guests go through `GuestStorage`, which keeps everything in memory until the pag
 
 ## Tests
 
-Unit tests use Vitest, which reuses `vite.config.ts`, so tests import the code exactly as the app does. Tests live in `tests/`, which mirrors `src/` (`tests/domain/gradeMath.test.ts` tests `src/domain/gradeMath.ts`) and is type-checked by `npm run build` through `tsconfig.app.json`. Each test file imports `describe`, `it` and `expect` from `vitest` explicitly. Tests cover the pure logic in `src/domain/`, `src/lib/` and `src/features/scenarios/`, and the storage classes, the account saver and the save queue in `src/persistence/` (against an in-memory fake of Supabase), through their exported functions, with expected values computed by hand in a comment. `tests/domain/gradeMath.test.ts` uses a small made-up program, so the rules are tested apart from the 2025-26 data. `tests/catalog/catalog.test.ts` checks the real catalog: every course has a code, no course is mandatory in two semesters, and each modeled block adds up to the credit total its rulebook states. The checks on the files themselves (unique names and codes, known semesters...) are in the loader, tested with small made-up files in `tests/catalog/readCatalog.test.ts`. `npm test` runs them once; `npx vitest` re-runs them on every save.
+Unit tests use Vitest, which reuses `vite.config.ts`, so tests import the code exactly as the app does. Tests live in `tests/`, which mirrors `src/` (`tests/domain/gradeMath.test.ts` tests `src/domain/gradeMath.ts`) and is type-checked by `npm run build` through `tsconfig.app.json`. Each test file imports `describe`, `it` and `expect` from `vitest` explicitly. Tests cover the pure logic in `src/domain/`, `src/lib/` and `src/features/scenarios/`, and the storage classes, the account saver and the save queue in `src/persistence/` (against an in-memory fake of Supabase), through their exported functions, with expected values computed by hand in a comment. `tests/domain/gradeMath.test.ts` uses a small made-up program, so the rules are tested apart from the 2025-26 data. `tests/catalog/catalog.test.ts` checks the real catalog: every course has a code, no course is mandatory in two semesters, and each modeled block adds up to the credit total its rulebook states, in both study years. The checks on the files themselves (unique names and codes, known semesters...) are in the loader, tested with small made-up files in `tests/catalog/readCatalog.test.ts`. `npm test` runs them once; `npx vitest` re-runs them on every save.
 
 ## Translations
 
@@ -119,7 +121,7 @@ Unit tests use Vitest, which reuses `vite.config.ts`, so tests import the code e
 ## Hardcoded parts
 
 These are the places that make the app rigid today. Each is a step under "Modularisation" or "Catalog as data" in `.claude/PLAN.md`.
-- The app loads one academic year, 2025-26 (the folder named in `src/catalog/programs.ts`).
+- The app shows one study year, 2025-26 (`DEFAULT_STUDY_YEAR` in `src/catalog/programs.ts`), although the catalog also has 2026-27.
 - The semesters, the lookback pairs and the 60/120 thresholds are one constant shared by every program (`src/catalog/bachelorStructure.ts`).
 - Course identity is the display name in the app and in saved user data, although the catalog now has course codes.
 - Navigation is a `page` state in `App.tsx`, without URLs.

@@ -80,12 +80,14 @@ describe('readCatalog', () => {
       'CS-2,B,2,BA1,,Bloc 2 (Propédeutique),,',
       'CS-3,C,2,BA2,,Bloc 1,,',
       'CS-4,D,2,BA2,,Bloc 1 (Propédeutique),,',
+      'CS-5,E,2,BA4,,Bloc 2 (2nd year),,',
     ]);
     expect(Object.keys(program.blocs)).toEqual([
       'Bloc 1 (Propédeutique)',
       'Bloc 2 (Propédeutique)',
       'Bloc 1',
       'Bloc 2',
+      'Bloc 2 (2nd year)',
     ]);
   });
 

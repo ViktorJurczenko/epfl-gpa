@@ -1,14 +1,18 @@
 import { describe, expect, it } from 'vitest';
-import { getCourseCode, getProgram, programNames } from '../../src/catalog/programs';
+import { getCourseCode, getProgram, programNames, studyYears } from '../../src/catalog/programs';
 import { computeCycleCredits } from '../../src/domain/gradeMath';
 import { addCourse, addSemester } from '../../src/domain/semesterEntries';
 
 /**
- * Checks the real 2025-26 data in src/catalog/data/. That each file is well
+ * Checks the real data in src/catalog/data/, for every study year. That each file is well
  * formed (known semesters, unique names and codes...) is checked by
  * the loader in src/catalog/, and tested in readCatalog.test.ts.
  */
 
+// Every program of every year: [year, program].
+const programsByYear = studyYears.flatMap((year) => programNames.map((name) => [year, name]));
+
+// 2025-26 only: no requirement of 2026-27 is modeled yet.
 const programsWithRequirements = programNames.filter(
   (name) => getProgram(name).requirements.length > 0,
 );
@@ -17,10 +21,11 @@ const programsWithRequirements = programNames.filter(
  * Lists the credits of a program's courses.
  *
  * @param program the program's name
+ * @param year the study year, 2025-26 when left out
  * @returns course name -> ECTS credits
  */
-function creditsByName(program: string): Map<string, number> {
-  const courses = Object.values(getProgram(program).courses).flat();
+function creditsByName(program: string, year?: string): Map<string, number> {
+  const courses = Object.values(getProgram(program, year).courses).flat();
   return new Map(courses.map(({ name, credits }) => [name, credits]));
 }
 
@@ -57,28 +62,28 @@ const SHS_CREDITS = 8;
 
 describe('course codes', () => {
   // The loader guarantees a well-formed code, unique in the program.
-  it.each(programNames)('gives a code to each course of %s', (program) => {
-    const names = [...creditsByName(program).keys()];
+  it.each(programsByYear)('in %s, gives a code to each course of %s', (year, program) => {
+    const names = [...creditsByName(program, year).keys()];
     expect(names.length).toBeGreaterThan(0);
-    expect(names.filter((name) => getCourseCode(program, name) === null)).toEqual([]);
+    expect(names.filter((name) => getCourseCode(program, name, year) === null)).toEqual([]);
   });
 });
 
 describe('courses offered in two semesters', () => {
   // Regression: the Mathematics project was mandatory in both BA5 and BA6, so
   // it loaded twice. A course taken in either semester is an elective of both.
-  it.each(programNames)('makes no course of %s mandatory twice', (program) => {
-    const mandatory = Object.values(getProgram(program).courses)
+  it.each(programsByYear)('in %s, makes no course of %s mandatory twice', (year, program) => {
+    const mandatory = Object.values(getProgram(program, year).courses)
       .flat()
       .filter((course) => !course.optional)
       .map((course) => course.name);
     expect(mandatory.filter((name, i) => mandatory.indexOf(name) !== i)).toEqual([]);
   });
 
-  it.each(['BA5', 'BA6'])(
-    'counts the Mathematics project once, for 12 credits, in %s',
-    (chosen) => {
-      const program = getProgram('Mathematics');
+  it.each(studyYears.flatMap((year) => ['BA5', 'BA6'].map((semester) => [year, semester])))(
+    'in %s, counts the Mathematics project once, for 12 credits, in %s',
+    (year, chosen) => {
+      const program = getProgram('Mathematics', year);
       const name = 'Mathematics project (bachelor)';
       const project = program.courses[chosen].find((course) => course.name === name)!;
       const semesters = addSemester(addSemester([], program, 'BA5'), program, 'BA6');
@@ -93,7 +98,25 @@ describe('courses offered in two semesters', () => {
   );
 });
 
+describe('first year', () => {
+  // EPFL's propedeutic cycle is 60 credits. In 2026-27 its pages list 61 for the
+  // three programs below. Repeated here so that a wrong edit of a file fails.
+  const LISTED_61 = ['Communication Systems', 'Computer Science', 'Mathematics'];
+
+  it.each(programNames)('of %s adds up to the credits of the 2026-27 plan', (name) => {
+    const { courses } = getProgram(name, '2026-27');
+    const mandatory = [...courses.BA1, ...courses.BA2].filter((course) => !course.optional);
+    const total = mandatory.reduce((sum, { credits }) => sum + credits, 0);
+    expect(total).toBe(LISTED_61.includes(name) ? 61 : 60);
+  });
+});
+
 describe('requirements', () => {
+  it('models none in 2026-27, since its rulebooks could not be read', () => {
+    const modeled = programNames.filter((name) => getProgram(name, '2026-27').requirements.length);
+    expect(modeled).toEqual([]);
+  });
+
   it('lists the rulebook figure of every modeled program', () => {
     expect(Object.keys(RULEBOOK_BLOCK_CREDITS).sort()).toEqual(
       [...programsWithRequirements].sort(),
