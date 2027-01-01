@@ -12,7 +12,7 @@ The tools that check the code, on your machine and on GitHub, and where each one
 | SonarQube Cloud | Looks for bugs, security problems and duplicated code, and shows the coverage | [`sonar-project.properties`](sonar-project.properties) |
 | Husky + lint-staged | Run the checks before each commit | [`hooks/`](hooks/), `lint-staged` in `package.json` |
 | GitHub Actions | Runs all the checks on every push and pull request | `.github/workflows/ci.yml` |
-| Supabase CLI | Starts a local Supabase in CI to test the migrations | `supabase/config.toml` |
+| Supabase CLI | Starts a local Supabase database in CI to test the migrations | `supabase/config.toml` |
 
 ## Node.js version
 
@@ -88,7 +88,7 @@ GitHub Actions runs the workflow on GitHub's machines for every push to `main` o
 
 1. **Format, lint, build and test**: `npm ci --ignore-scripts` (a clean install that follows `package-lock.json` exactly), then `npm audit --omit=dev --audit-level=high`, `format:check`, `lint`, `build` and `test:coverage`, the coverage totals written to the run's summary page. The audit step fails on a known high or critical vulnerability in `dependencies`, the packages shipped to the browser. `--omit=dev` leaves out the dev tools (Vite, ESLint, Vitest), which never reach the site: their advisories are fixed by hand with `npm audit fix`, as on 04.12.2026.
 2. **Commit messages**: commitlint on the commits the push or pull request adds, never the older history.
-3. **Migrations**: `supabase start` runs a local Supabase in Docker, which applies every file in `supabase/migrations/` to an empty database. An SQL error, or a migration that depends on something only the live project has, fails the job.
+3. **Migrations**: `supabase db start` runs the database of a local Supabase in Docker, and applies every file in `supabase/migrations/` to it while it is empty. An SQL error, or a migration that depends on something only the live project has, fails the job. **Why only the database.** `supabase start` also runs the mail server, the dashboard and the other services, which the migrations don't use. On 01.01.2027 the job failed because the mail server's port was already taken on GitHub's machine.
 4. **Sonar**: the tests with coverage again, then the [Sonar analysis](#sonarqube-cloud-code-analysis). It runs only on `main` and on pull requests into it. It isn't required for a merge, so a problem at Sonar never blocks one.
 
 **Why `--ignore-scripts` and `--no-install`.** An npm package can declare a script that runs as soon as it is installed, which is a common way for a hijacked package to attack. `--ignore-scripts` refuses them all. No package CI uses needs one (checked on 31.12.2026). If a new one does, it needs its own install step. `npx --no-install` runs only a tool that `npm ci` already installed, where plain `npx` would download the latest version of a missing one.

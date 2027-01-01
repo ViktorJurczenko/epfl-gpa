@@ -81,10 +81,12 @@ jobs:
           cache: npm
       # Installs the Supabase CLI pinned in package.json.
       - run: npm ci --ignore-scripts
-      # Starts a local Supabase in Docker and runs every file in
-      # supabase/migrations/ on its empty database: fails on any SQL error,
-      # or on a migration that relies on something only the live project has.
-      - run: npx --no-install supabase start
+      # Starts only the database of a local Supabase, in Docker, and runs every
+      # file in supabase/migrations/ on it while it is empty: fails on any SQL
+      # error, or on a migration that relies on something only the live project
+      # has. The other services (mail, dashboard, ...) have no part in this, and
+      # each one is one more thing that can fail to start.
+      - run: npx --no-install supabase db start
 
   sonar:
     name: Sonar
