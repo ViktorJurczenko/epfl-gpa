@@ -17,6 +17,7 @@ What is being worked on and what comes next. Finished workstreams move to `.clau
 | [Sonar findings](#sonar-findings) | active | Accept the position as key in `AutoCompleteField` |
 | [Catalog as data](#catalog-as-data) | active | Confirm the uncertain course codes |
 | [Web analytics](#web-analytics) | active | Switch it on in the Vercel dashboard (the user) |
+| [Password reset](#password-reset) | active | Check the email settings in Supabase (the user) |
 | [Semester overview](#semester-overview) | backlog | Design it with the user |
 | [Code comments](#code-comments) | backlog | Trim the narrative comments |
 
@@ -28,7 +29,8 @@ Across workstreams, in the order to do them. The reasons: tests before any refac
 2. Stored-data redesign: safe sync, migrate the existing rows, regenerate the types (*Database*).
 3. The rest: remaining *Modularisation* and *Sonar findings* steps, 2026-27 data, then *Code comments*. Students choose their study year only once the new tables exist, because the current ones can't store it.
 4. *Web analytics* can go in at any time, since it depends on nothing else.
-5. Design the *Semester overview* with the user. It comes last because it is a new feature on top of the new tables.
+5. *Password reset*, once the page addresses (*Modularisation*, "Real URLs") are merged, since the link in the email needs an address to open.
+6. Design the *Semester overview* with the user. It comes last because it is a new feature on top of the new tables.
 
 ## Active
 
@@ -156,6 +158,21 @@ src/
 - [x] Add the `<Analytics />` component of `@vercel/analytics` next to `App`
 - [ ] Switch Web Analytics on in the Vercel dashboard (the user)
   Nothing is recorded without it. The real site counts visits from the next release.
+
+### Password reset
+
+**Goal:** let a student who forgot their password choose a new one. Today the sign-in form has no such link (`src/features/auth/AuthPage.tsx`), so that student can't reach their saved grades any more, and can't create a second account with the same address. Supabase Auth has the two calls it takes. `resetPasswordForEmail` sends an email with a link that works once. Opening the link signs the student in, and `updateUser` then saves the new password. The app needs a form for each.
+
+- [ ] Check the email settings in Supabase (the user)
+  In the dashboard, under Authentication. The Site URL must be `https://epfl-gpa.vercel.app`, and the address of the new page must be in the list of allowed redirect URLs, otherwise Supabase sends the student to the Site URL instead. Check also whether a custom SMTP server (the service that sends the emails) is set up. Supabase's built-in one is meant for testing and sends only a few emails per hour, which limits the sign-up confirmations too.
+- [ ] Decide with the user: a link or a code in the email
+  Some mail systems open every link to scan it, which would use up a link that works once. Test it with a real `@epfl.ch` address. If it happens, the email can hold a 6-digit code to type in the app instead, checked with `verifyOtp`.
+- [ ] Ask for the email
+  A "Forgot password?" link in the sign-in form, and a third mode of `AuthPage.tsx` with the email field only, checked by `parseEpflEmail`. The call goes in `authService.ts`. The message afterwards is the same whether or not the account exists ("If this address has an account, ..."), so the form can't be used to find out who has one. The new texts of both forms go in `en.ts` and `fr.ts`.
+- [ ] Choose the new password
+  A page with its own address, `/reset-password`. It can't be `/sign-in`, because someone signed in is sent from there to the calculator, and the link signs the student in. The address needs its own entry in the list of pages, otherwise it opens the home page. The page shows the form only after Supabase reports the `PASSWORD_RECOVERY` event, and otherwise explains that the link is invalid or expired and offers a new one. The minimum of 8 characters is the one of the sign-up form, so both use the same check.
+- [ ] Test it
+  Unit tests for the page an address leads to and for the password check. By hand, with a real account: a valid link, a link used twice, an expired one, a link opened in another browser, both languages, and the saved grades still there afterwards.
 
 ## Backlog
 
