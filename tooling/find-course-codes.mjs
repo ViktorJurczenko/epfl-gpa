@@ -1,13 +1,15 @@
-// Compares the codes in src/catalog/data/<year>/ with EPFL's public study plan
-// pages (edu.epfl.ch/studyplan), and lists every course to look at by hand.
-// It only reports: a code goes into a CSV file by hand, never from a guess.
-//
-//   node tooling/find-course-codes.mjs --year 2025-26 --cache <folder> [program ...]
-//
-// A program is named after its file, e.g. computer-science. EPFL only shows the
-// current study plan, so for an older year some differences are real changes:
-// the output says which year was read. Pages are kept in the cache folder, so a
-// second run downloads nothing.
+/**
+ * Compares the codes in src/catalog/data/<year>/ with EPFL's public study plan
+ * pages (edu.epfl.ch/studyplan), and lists every course to look at by hand.
+ * It only reports: a code goes into a CSV file by hand, never from a guess.
+ *
+ *   node tooling/find-course-codes.mjs --year 2025-26 --cache <folder> [program ...]
+ *
+ * A program is named after its file, e.g. computer-science. EPFL only shows the
+ * current study plan, so for an older year some differences are real changes:
+ * the output says which year was read. Pages are kept in the cache folder, so a
+ * second run downloads nothing.
+ */
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
@@ -31,6 +33,18 @@ const { values: options, positionals } = parseArgs({
   },
 });
 
+/**
+ * A course as EPFL's page shows it.
+ *
+ * @typedef {{ name: string, code: string, credits: number }} EpflCourse
+ */
+
+/**
+ * Lists the study plan pages of a program.
+ *
+ * @param {string} program the program, named after its file
+ * @returns {string[]} the pages, as paths under STUDY_PLAN_URL
+ */
 function pagesOf(program) {
   if (CHEMISTRY_PROGRAMS.includes(program)) {
     return [
@@ -42,7 +56,13 @@ function pagesOf(program) {
   return [`propedeutics/${program}`, `bachelor/${program}`];
 }
 
-/** The page's HTML, from the cache when it is there. */
+/**
+ * Reads a page from the cache folder, or downloads it there first.
+ *
+ * @param {string} page a path under STUDY_PLAN_URL
+ * @returns {Promise<string>} the page's HTML
+ * @throws when EPFL's site answers with an error
+ */
 async function readPage(page) {
   const cacheFile = join(options.cache, `${page.replace('/', '-')}.html`);
   if (existsSync(cacheFile)) return readFileSync(cacheFile, 'utf8');
@@ -57,13 +77,24 @@ async function readPage(page) {
   return html;
 }
 
-/** The year in the page's heading, e.g. "Computer Science 2026-27". */
+/**
+ * Finds the year in a page's heading, e.g. "Computer Science 2026-27".
+ *
+ * @param {string} html the page's HTML
+ * @returns {string} the year, or "an unknown year"
+ */
 function readYear(html) {
   return /<h2[^>]*>[^<]*(\d{4}-\d{2})\s*<\/h2>/.exec(html)?.[1] ?? 'an unknown year';
 }
 
 const ENTITIES = { amp: '&', quot: '"', apos: "'", lt: '<', gt: '>', nbsp: ' ' };
 
+/**
+ * Turns a piece of HTML into the text a reader sees.
+ *
+ * @param {string} html the HTML, with tags and entities such as `&amp;`
+ * @returns {string} the text on one line, without spaces around it
+ */
 function toText(html) {
   return html
     .replace(/<[^>]*>/g, ' ')
@@ -73,7 +104,12 @@ function toText(html) {
     .trim();
 }
 
-/** Every course line of a page: its name, code and credits, as shown there. */
+/**
+ * Reads every course line of a page.
+ *
+ * @param {string} html the page's HTML
+ * @returns {EpflCourse[]} the courses, with the code "no code" when EPFL shows none
+ */
 function readCourses(html) {
   return html
     .split('<div class="cours-name">')
@@ -87,18 +123,36 @@ function readCourses(html) {
     }));
 }
 
-/** Lowercase words without accents. */
+/**
+ * Splits a name into lowercase words without accents, to compare it with another.
+ *
+ * @param {string} name a course name
+ * @returns {string[]} its words, without punctuation
+ */
 function wordsOf(name) {
   const plain = name.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
   return plain.match(/[a-z0-9]+/g) ?? [];
 }
 
-/** The same name but for spaces, punctuation and capitals: EPFL writes "physics : quanta". */
+/**
+ * Tells whether two names differ only by spaces, accents, punctuation and
+ * capitals: EPFL writes "physics : quanta".
+ *
+ * @param {string} a a course name
+ * @param {string} b another course name
+ * @returns {boolean} true when their words are the same, in the same order
+ */
 function isSameName(a, b) {
   return wordsOf(a).join(' ') === wordsOf(b).join(' ');
 }
 
-/** Share of the words two names have in common, from 0 to 1. */
+/**
+ * Measures how many words two names have in common.
+ *
+ * @param {string} a a course name
+ * @param {string} b another course name
+ * @returns {number} the shared words over the words of the longer name, from 0 to 1
+ */
 function similarity(a, b) {
   const wordsA = new Set(wordsOf(a));
   const wordsB = new Set(wordsOf(b));
@@ -106,12 +160,25 @@ function similarity(a, b) {
   return shared / Math.max(wordsA.size, wordsB.size);
 }
 
+/**
+ * Writes EPFL's courses on one line, for the report.
+ *
+ * @param {EpflCourse[]} courses the courses to show
+ * @returns {string} the courses without repeats, or "nothing similar" when there are none
+ */
 function describe(courses) {
   const lines = courses.map(({ code, name, credits }) => `${code} "${name}" ${credits} cr.`);
   return [...new Set(lines)].join('; ') || 'nothing similar';
 }
 
-/** What to say about one catalog course. */
+/**
+ * Compares a course of the catalog with EPFL's, by name first and then by code.
+ *
+ * @param {Record<string, string>} course the course's line in the CSV file
+ * @param {EpflCourse[]} epflCourses every course of the program's pages
+ * @returns {{ status: string, matches: EpflCourse[] }} "OK" or the difference to
+ * look at, with the courses it was compared with
+ */
 function compare(course, epflCourses) {
   const sameName = epflCourses.filter(({ name }) => isSameName(name, course.name));
   const matches = sameName.filter(({ credits }) => credits === Number(course.credits));
@@ -127,6 +194,14 @@ function compare(course, epflCourses) {
   return { status: 'NOT FOUND', matches: similar };
 }
 
+/**
+ * Compares one program with EPFL's pages, and prints each course to look at.
+ *
+ * @param {string} folder the folder of the study year's CSV files
+ * @param {string} program the program, named after its file
+ * @returns {Promise<void>} once the program is printed
+ * @throws when a page can't be downloaded, or when the CSV file is malformed
+ */
 async function checkProgram(folder, program) {
   const epflCourses = [];
   const years = new Set();

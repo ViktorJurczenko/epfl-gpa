@@ -2,10 +2,23 @@ import { describe, expect, it } from 'vitest';
 import bachelorStructure from '../../src/catalog/bachelorStructure';
 import { fileNameOf, readCatalog } from '../../src/catalog/readCatalog';
 
+/**
+ * Tests the whole loader (readCatalog.ts, readCourses.ts, readRequirements.ts
+ * and catalogLine.ts) through readCatalog, with small made-up files: that is how
+ * the app uses it, and how an error reaches the person editing a file.
+ */
+
 const COURSE_HEADER = 'code,name,credits,semester,optional,bloc,requirement,notes';
 const REQUIREMENT_HEADER = 'program,name,kind,credits,individual_validation,notes';
 
-/** Reads a catalog of one program, "Toy Program", from its lines without the headers. */
+/**
+ * Reads a catalog of one program, "Toy Program".
+ *
+ * @param courseLines the lines of its file, without the header
+ * @param requirementLines the lines of requirements.csv, without the header
+ * @returns the program and its codes
+ * @throws what readCatalog throws on a wrong line
+ */
 function readToy(courseLines: string[], requirementLines: string[] = []) {
   const files = {
     'toy-program.csv': [COURSE_HEADER, ...courseLines].join('\n'),
@@ -24,9 +37,9 @@ describe('readCatalog', () => {
   it('builds the courses, blocs, requirements and codes of a program', () => {
     const { program, codes } = readToy(
       [
-        'ChE-101,Logic,6,BA1,,Propedeutics Block 1,Bloc 1,',
+        'ChE-101,Logic,6,BA1,,Bloc 1 (Propédeutique),Bloc 1,',
         'MATH-101(e),Analysis,4.5,BA1,,,,a note',
-        'LOCAL-PROJECT,Project,3,BA5|BA6,yes,Block 2,Options,',
+        'LOCAL-PROJECT,Project,3,BA5|BA6,yes,Bloc 2,Options,',
       ],
       [
         'Toy Program,Bloc 1,block,6,,',
@@ -41,7 +54,7 @@ describe('readCatalog', () => {
       name: 'Toy Program',
       structure: bachelorStructure,
       courses: { BA1: [logic, analysis], BA5: [project], BA6: [project] },
-      blocs: { 'Propedeutics Block 1': ['Logic'], 'Block 2': ['Project'] },
+      blocs: { 'Bloc 1 (Propédeutique)': ['Logic'], 'Bloc 2': ['Project'] },
       requirements: [
         { kind: 'block', name: 'Bloc 1', courses: ['Logic'] },
         { kind: 'group', name: 'Options', courses: ['Project'], requiredCredits: 3 },
@@ -63,27 +76,27 @@ describe('readCatalog', () => {
 
   it('lists the propedeutic blocs first, then by number, whatever the order of the lines', () => {
     const { program } = readToy([
-      'CS-1,A,2,BA1,,Block 2,,',
-      'CS-2,B,2,BA1,,Propedeutics Block 2,,',
-      'CS-3,C,2,BA2,,Block 1,,',
-      'CS-4,D,2,BA2,,Propedeutics Block 1,,',
+      'CS-1,A,2,BA1,,Bloc 2,,',
+      'CS-2,B,2,BA1,,Bloc 2 (Propédeutique),,',
+      'CS-3,C,2,BA2,,Bloc 1,,',
+      'CS-4,D,2,BA2,,Bloc 1 (Propédeutique),,',
     ]);
     expect(Object.keys(program.blocs)).toEqual([
-      'Propedeutics Block 1',
-      'Propedeutics Block 2',
-      'Block 1',
-      'Block 2',
+      'Bloc 1 (Propédeutique)',
+      'Bloc 2 (Propédeutique)',
+      'Bloc 1',
+      'Bloc 2',
     ]);
   });
 
   it('orders the courses of a bloc or a requirement by their #place', () => {
     const { program } = readToy(
-      ['CS-1,A,2,BA1,,Block 1 #2,Bloc 1 #3,', 'CS-2,B,2,BA1,,Block 1 #1,Bloc 1 #1,'].concat(
-        'CS-3,C,2,BA1,,Block 1 #3,Bloc 1 #2,',
+      ['CS-1,A,2,BA1,,Bloc 1 #2,Bloc 1 #3,', 'CS-2,B,2,BA1,,Bloc 1 #1,Bloc 1 #1,'].concat(
+        'CS-3,C,2,BA1,,Bloc 1 #3,Bloc 1 #2,',
       ),
       ['Toy Program,Bloc 1,block,,,'],
     );
-    expect(program.blocs['Block 1']).toEqual(['B', 'A', 'C']);
+    expect(program.blocs['Bloc 1']).toEqual(['B', 'A', 'C']);
     expect(program.requirements[0].courses).toEqual(['B', 'C', 'A']);
     expect(program.courses.BA1.map(({ name }) => name)).toEqual(['A', 'B', 'C']);
   });
@@ -106,11 +119,12 @@ describe('readCatalog', () => {
     ['a repeated semester', 'CS-2,A,2,BA1|BA1,,,,', 'semester "BA1" is there twice'],
     ['an "optional" other than yes', 'CS-2,A,2,BA1,true,,,', '"optional" must be "yes" or empty'],
     ['a bloc not named like EPFL', 'CS-2,A,2,BA1,,Blok 1,,', 'unknown bloc "Blok 1"'],
+    ['the English "Block"', 'CS-2,A,2,BA1,,Block 1,,', 'unknown bloc "Block 1"'],
     ['an unknown requirement', 'CS-2,A,2,BA1,,,Bloc 7,', '"Bloc 7" is not a requirement of Toy'],
     [
       'a #place that leaves a gap',
-      'CS-2,A,2,BA1,,Block 1 #2,,',
-      'no course of "Block 1" is marked #1',
+      'CS-2,A,2,BA1,,Bloc 1 #2,,',
+      'no course of "Bloc 1" is marked #1',
     ],
     ['a missing field', 'CS-2,A,2,BA1,,,', '7 fields instead of 8'],
   ])('refuses %s, naming the file and line', (_, badLine, message) => {
@@ -119,8 +133,8 @@ describe('readCatalog', () => {
   });
 
   it('refuses a bloc where only some courses have a #place', () => {
-    const lines = ['CS-1,A,2,BA1,,Block 1 #1,,', 'CS-2,B,2,BA1,,Block 1,,'];
-    expect(() => readToy(lines)).toThrow('no course of "Block 1" is marked #2');
+    const lines = ['CS-1,A,2,BA1,,Bloc 1 #1,,', 'CS-2,B,2,BA1,,Bloc 1,,'];
+    expect(() => readToy(lines)).toThrow('no course of "Bloc 1" is marked #2');
   });
 
   it.each([

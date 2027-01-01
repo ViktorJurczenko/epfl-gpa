@@ -3,15 +3,22 @@ import { getCourseCode, getProgram, programNames } from '../../src/catalog/progr
 import { computeCycleCredits } from '../../src/domain/gradeMath';
 import { addCourse, addSemester } from '../../src/domain/semesterEntries';
 
-// Checks the real 2025-26 data in src/catalog/data/. That each file is well
-// formed (known semesters, unique names and codes...) is checked by
-// readCatalog.ts when it loads them, and tested in readCatalog.test.ts.
+/**
+ * Checks the real 2025-26 data in src/catalog/data/. That each file is well
+ * formed (known semesters, unique names and codes...) is checked by
+ * the loader in src/catalog/, and tested in readCatalog.test.ts.
+ */
 
 const programsWithRequirements = programNames.filter(
   (name) => getProgram(name).requirements.length > 0,
 );
 
-/** Credits of each course of a program. */
+/**
+ * Lists the credits of a program's courses.
+ *
+ * @param program the program's name
+ * @returns course name -> ECTS credits
+ */
 function creditsByName(program: string): Map<string, number> {
   const courses = Object.values(getProgram(program).courses).flat();
   return new Map(courses.map(({ name, credits }) => [name, credits]));
@@ -20,9 +27,9 @@ function creditsByName(program: string): Map<string, number> {
 // The credit total each modeled bachelor-cycle block must reach, as cited
 // from the 2025-26 rulebooks in requirements.csv. Repeated here so that a wrong
 // edit of that file, which could change a course and the total together, fails.
-// The propedeutic "Bloc 1"/"Bloc 2" cite no figure, so they are not listed.
+// The blocks of the first year, "(Propédeutique)", cite no figure, so they are not listed.
 const RULEBOOK_BLOCK_CREDITS: Record<string, Record<string, number>> = {
-  'Computer Science': { 'Block A': 22, 'Block B': 22, 'Block C': 18 },
+  'Computer Science': { 'Bloc A': 22, 'Bloc B': 22, 'Bloc C': 18 },
   Architecture: { 'Bloc 1 (Théorie BA3-BA4)': 24, 'Bloc 2 (Pratique BA3-BA4)': 28 },
   'Civil Engineering': {
     'Bloc 1 (Branches de base)': 15,
@@ -103,7 +110,7 @@ describe('requirements', () => {
       };
       const actual: Record<string, number> = {};
       for (const req of getProgram(program).requirements) {
-        if (req.kind !== 'block' || req.name === 'Bloc 1' || req.name === 'Bloc 2') continue;
+        if (req.kind !== 'block' || req.name.endsWith('(Propédeutique)')) continue;
         actual[req.name] = req.courses.reduce((sum, name) => sum + credits.get(name)!, 0);
       }
       expect(actual).toEqual(expected);

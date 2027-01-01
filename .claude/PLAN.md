@@ -141,6 +141,7 @@ src/
 - [x] Rename Mechanical Engineering's second "Bloc 2" to "Bloc 2 (BA3-BA4)"
 - [x] Decide the format with the user
 - [x] Add course codes and convert to CSV
+- [x] Split the loader by file it reads, and name the blocs "Bloc" everywhere
 - [ ] Confirm the uncertain course codes with the user
   73 of the 718 codes don't match EPFL's 2026-27 pages exactly (course gone, renamed, or with other credits), and each has its explanation in the `notes` column. The weakest, seen only in search results: AR-105, AR-106, AR-123, AR-225, AR-241, AR-242, AR-340, AR-341 and MATH-230. Also check PHYS-231, PHYS-109 and EE-346, whose names differ.
 - [ ] Add 2026-27
@@ -192,6 +193,7 @@ On 01.01.2027 the user added a second need: a more personal view that fits any t
 **Done so far:** README, architecture and database docs written (see `.claude/PLAN_ARCHIVE.md`).
 
 **Next:**
-- [ ] Trim the narrative comments
-  Starting with `App.tsx`, `Calculator.tsx`, `gradeMath.ts` and `RequirementsDatabase.ts`; point to the docs instead of repeating them.
+- [ ] Trim the narrative comments, and give every function its full doc
+  The form is in `.claude/skills/write-docs/guides/code-docs.md` since 01.01.2027: what the function does, each `@param`, `@returns`, `@throws`. The catalog and `csv.ts` have it.
+  Starting with `App.tsx`, `Calculator.tsx` and `gradeMath.ts`. Point to the docs instead of repeating them.
 - [ ] A short header comment for every module that lacks one

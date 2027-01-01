@@ -2,7 +2,7 @@ import IncrementField from '../../components/ui/fields/IncrementField';
 import Button from '../../components/ui/buttons/Button';
 import ToggleCourseButton from '../../components/ui/buttons/ToggleCourseButton';
 import { TrashIcon } from '../../components/ui/icons/Icons';
-import { getBlocForCourse, formatBlocChip } from '../../catalog/BlocDatabase';
+import { getBlocForCourse } from '../../catalog/BlocDatabase';
 import { useTranslation } from '../../i18n/i18n';
 import type { CourseWithGrade } from '../../domain/types';
 
@@ -17,8 +17,13 @@ interface CourseRowProps {
   onRemove: () => void;
 }
 
-// One course of a semester card: its name, bloc and credits, and its grade.
-// An elective can be removed, a mandatory course can only be turned off.
+/**
+ * One course of a semester card: its name, bloc and credits, and its grade. An
+ * elective can be removed, a mandatory course can only be turned off.
+ *
+ * @param props described in CourseRowProps
+ * @returns the row
+ */
 function CourseRow({
   bachelor,
   course,
@@ -44,7 +49,7 @@ function CourseRow({
               className="badge rounded-pill bg-body-secondary text-body border"
               style={{ fontSize: '0.7rem', fontWeight: 500, letterSpacing: '0.01em' }}
             >
-              {formatBlocChip(bloc)}
+              {bloc}
             </span>
           )}
           {course.optional && <span className="badge text-bg-info">{t('calc.elective')}</span>}
