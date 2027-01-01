@@ -175,9 +175,22 @@ On 01.01.2027 the user added a second need: a more personal view that fits any t
 
 **Next:**
 - [ ] Design it with the user
-  It covers the ongoing semester and the free order of semesters: a second BA1, an extra semester, a course taken again in a later one. To settle: which cycle the credits of an extra semester count toward.
+  It covers the ongoing semester and the free order of semesters: a second BA1, an extra semester, a course taken again in a later one. The credits of a course passed in an extra semester count (the user, 01.01.2027). Assumed, to confirm: they go to the cycle of the course, not of the semester.
 - [ ] Count only the latest attempt at a course
-  According to the user, the new grade always replaces the old one at EPFL. Check it against EPFL's rules first. The rules in `src/domain/gradeMath.ts` would then use the grade of the latest semester and count the credits once. The Mathematics project needs care: the catalog makes it mandatory in both BA5 and BA6, 6 ECTS credits each, so this rule would drop 6 of them if both count.
+  The rules in `src/domain/gradeMath.ts` would use the grade of the latest semester, even when it is lower, and count the credits once. The Mathematics project, listed in both BA5 and BA6, must be listed once before that.
+- [ ] Follow EPFL's rules on retakes
+  Read on 01.01.2027 on EPFL's pages for the [propedeutic cycle](https://www.epfl.ch/education/studies/en/rules-and-procedures/pass-conditions/propedeutical-pass/) and the [Bachelor cycle](https://www.epfl.ch/education/studies/en/rules-and-procedures/pass-conditions/requirements-passing-bachelor-cycle/), and in the [table on repeating the first year](https://www.epfl.ch/education/studies/wp-content/uploads/2019/01/Rptition-du-cycle-propdeutique.pdf). The ordinance behind them was not read.
+
+  | Question | Propedeutic cycle (BA1-BA2) | Bachelor cycle (BA3-BA6) |
+  |---|---|---|
+  | Attempts at a course | 2, the second in the next academic year | 2, the second in the next academic year |
+  | Grade that counts | the second, even if lower | the second, even if lower |
+  | Course of a passed block or group | can't be retaken, even if failed, except after the MAN | can't be retaken, even if failed |
+  | Failed course of a failed block | must be retaken | may be retaken. An elective can be replaced by another of the same block or group |
+  | Passed course of a failed block | may be retaken on request if it has an exam in the exam session, and the new grade then replaces the old one. Otherwise its grade is kept | can't be retaken |
+  | Longest duration | 2 years, 3 with the MAN | 8 semesters |
+
+  The MAN (*mise à niveau*) is the spring semester of students whose first block averages below 3.50 at the first attempt. Those who pass it retake every first-year course that has an exam in the exam session, even the passed ones, and the courses graded during the semester only if they failed them. A student who completes the first year after a winter session enters the Bachelor cycle in spring, so BA4 can come before BA3.
 
 ### Code comments
 
