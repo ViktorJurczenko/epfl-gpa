@@ -14,8 +14,8 @@ import type { GradeStorage, Result, SavedGrades } from './gradeStorage';
 export class GuestStorage implements GradeStorage {
   private saved: SavedGrades;
 
-  constructor(initial: SavedGrades = { entries: [], scenarios: [] }) {
-    this.saved = structuredClone(initial);
+  constructor(initial?: SavedGrades) {
+    this.saved = structuredClone(initial ?? { entries: [], scenarios: [] });
   }
 
   async load(): Promise<Result<SavedGrades>> {

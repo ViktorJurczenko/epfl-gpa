@@ -121,6 +121,17 @@ export const fr: Record<keyof typeof en, string> = {
     '« {name} » n’a pas pu être supprimé et a été remis dans la liste. Réessayez plus tard.',
   'app.loadFailed':
     "Vos semestres et scénarios enregistrés n'ont pas pu être chargés. Rien n'a été modifié. Vérifiez votre connexion et réessayez.",
+  'app.loading': 'Chargement de vos semestres et scénarios…',
+  'app.sessionCheckFailed':
+    'Impossible de vérifier si vous êtes connecté. Rechargez la page ou connectez-vous à nouveau.',
+  'app.signingOut': 'Déconnexion…',
+  'app.signOutFailed':
+    'La déconnexion a échoué et vous êtes toujours connecté. Vérifiez votre connexion et réessayez.',
+  'app.signOutUnsavedTitle': 'Se déconnecter sans enregistrer ?',
+  'app.signOutUnsavedMessage':
+    "Vos dernières modifications n'ont pas pu être enregistrées dans votre compte. Si vous vous déconnectez maintenant, elles seront perdues.",
+  'app.signOutUnsavedConfirm': 'Se déconnecter quand même',
+  'app.signOutUnsavedCancel': 'Rester connecté',
   'app.retry': 'Réessayer',
   'app.dismiss': 'Fermer',
   'app.welcome': 'Bienvenue,',
