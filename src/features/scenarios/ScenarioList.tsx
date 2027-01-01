@@ -1,10 +1,11 @@
-// The "Saved scenarios" section under the calculator: a card per scenario with
-// its averages, the last failed change, and the buttons to start a new one.
-// It only displays: App.tsx passes the data and handles every action.
+/**
+ * The "Saved scenarios" section under the calculator: a card per scenario with
+ * its averages, the last failed change, and the buttons to start a new one.
+ * It only displays: App.tsx passes the data and handles every action.
+ */
 
 import Button from '../../components/ui/buttons/Button';
 import { TrashIcon, EditIcon } from '../../components/ui/icons/Icons';
-import { formatBlocChip } from '../../catalog/BlocDatabase';
 import { getProgram } from '../../catalog/programs';
 import {
   computeAverageForCourses,
@@ -31,7 +32,10 @@ interface ScenarioListProps {
   onDuplicateCurrent: () => void;
 }
 
-// Shown even without scenarios, so the create buttons are always reachable.
+/**
+ * The list of saved scenarios. It is shown even without any, so the buttons to
+ * create one are always reachable.
+ */
 function ScenarioList({
   scenarios,
   error,
@@ -103,6 +107,10 @@ interface ScenarioCardProps {
   onDelete: (scenario: Scenario) => void;
 }
 
+/**
+ * One saved scenario: its name, program and averages, and the buttons to open
+ * or delete it.
+ */
 function ScenarioCard({ scenario, isLast, onOpen, onDelete }: ScenarioCardProps) {
   const { t } = useTranslation();
   const average = computeAverageForCourses(scenario.semesterEntries.flatMap((e) => e.courses));
@@ -154,7 +162,7 @@ function ScenarioCard({ scenario, isLast, onOpen, onDelete }: ScenarioCardProps)
           )}
           {blocAverages.map((b) => (
             <span key={b.blocName} className="d-flex align-items-center gap-1">
-              <span className="small text-secondary">{formatBlocChip(b.blocName)}</span>
+              <span className="small text-secondary">{b.blocName}</span>
               <span
                 className={`badge rounded-pill ${b.average !== null ? gradeTierBadgeClass(b.average) : 'text-bg-secondary'}`}
                 style={{ fontSize: '0.72rem' }}

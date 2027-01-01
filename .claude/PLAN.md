@@ -12,10 +12,10 @@ What is being worked on and what comes next. Finished workstreams move to `.clau
 
 | Workstream | Status | Next step |
 |---|---|---|
-| [Database review and hardening](#database-review-and-hardening) | active | Create the new tables, after the course codes |
+| [Database review and hardening](#database-review-and-hardening) | active | Create the new tables |
 | [Modularisation](#modularisation) | active | Real URLs |
 | [Sonar findings](#sonar-findings) | active | Accept the position as key in `AutoCompleteField` |
-| [Catalog as data](#catalog-as-data) | active | Add course codes and convert to CSV |
+| [Catalog as data](#catalog-as-data) | active | Confirm the uncertain course codes |
 | [Web analytics](#web-analytics) | active | Switch it on in the Vercel dashboard (the user) |
 | [Semester overview](#semester-overview) | backlog | Design it with the user |
 | [Code comments](#code-comments) | backlog | Trim the narrative comments |
@@ -24,7 +24,7 @@ What is being worked on and what comes next. Finished workstreams move to `.clau
 
 Across workstreams, in the order to do them. The reasons: tests before any refactor; the folder move before new modules are written; the real-data-loss risk before anything cosmetic; CI before the refactors and the first new migration, so every later change is checked automatically; the storage classes before the redesign, so the redesign changes one of them.
 
-1. Catalog as data: course codes and conversion to CSV (*Catalog*). The new tables identify courses by code, so it comes before them.
+1. Confirm the uncertain course codes (*Catalog*). The new tables identify courses by code, so it comes before them.
 2. Stored-data redesign: safe sync, migrate the existing rows, regenerate the types (*Database*).
 3. The rest: remaining *Modularisation* and *Sonar findings* steps, 2026-27 data, then *Code comments*. Students choose their study year only once the new tables exist, because the current ones can't store it.
 4. *Web analytics* can go in at any time, since it depends on nothing else.
@@ -46,7 +46,7 @@ Across workstreams, in the order to do them. The reasons: tests before any refac
 - [x] Check leaked-password protection: it needs Supabase's Pro plan, so it stays off (docs read on 30.12.2026)
 - [x] Decide the stored-data design with the user
 - [ ] Create the new tables
-  Decided on 30.12.2026: typed rows instead of JSON documents, since the shape is fixed and known. `plans` (`id`, `user_id`, `name`, `bachelor`, `academic_year`, `is_main`, `created_at`, `updated_at`, at most one main plan per user) holds the main calculation and the scenarios. `plan_semesters` (`id`, `plan_id`, `position`, `semester`, unique `plan_id, position`) has one row per semester the student did, in the order of `position` (1, 2, ...), and keeps semesters that have no course. `semester` is checked `BA1`-`BA6`, or `NULL` (no value) for an extra semester. `plan_courses` (`plan_semester_id`, `course_code`, `grade numeric(3,2)` checked 1.00-6.00, `disabled`, key `plan_semester_id, course_code`) holds one grade per row. It fixes today's problems: copied `credits` that a catalog fix never reaches, courses identified by display name, a program choice lost on reload when it has no semesters, and values the database doesn't check. Storage size stays about the same. Depends on the course codes from **Catalog as data**.
+  Decided on 30.12.2026: typed rows instead of JSON documents, since the shape is fixed and known. `plans` (`id`, `user_id`, `name`, `bachelor`, `academic_year`, `is_main`, `created_at`, `updated_at`, at most one main plan per user) holds the main calculation and the scenarios. `plan_semesters` (`id`, `plan_id`, `position`, `semester`, unique `plan_id, position`) has one row per semester the student did, in the order of `position` (1, 2, ...), and keeps semesters that have no course. `semester` is checked `BA1`-`BA6`, or `NULL` (no value) for an extra semester. `plan_courses` (`plan_semester_id`, `course_code`, `grade numeric(3,2)` checked 1.00-6.00, `disabled`, key `plan_semester_id, course_code`) holds one grade per row. It fixes today's problems: copied `credits` that a catalog fix never reaches, courses identified by display name, a program choice lost on reload when it has no semesters, and values the database doesn't check. Storage size stays about the same. EPFL reuses codes from one year to the next, so a `course_code` is only meaningful with its plan's `academic_year`: changing a plan's year has to map its courses, not keep their codes.
   Changed on 01.01.2027: the first version allowed each course once per plan and each of `BA1`-`BA6` once. It could not store a retaken course or a second BA1, which the *Semester overview* needs. The app keeps its current screen and rules on top of these tables: it still adds each of `BA1`-`BA6` once, and its search doesn't offer a course already added.
 - [x] Stop-gap: don't report a failed save as saved
 - [ ] Make the main-calculation sync safe
@@ -131,19 +131,21 @@ src/
 - [x] Sort with a comparator in `BlocPanel.tsx` (2 bugs, `S2871`)
 - [x] Mark the false alarms as accepted in Sonar (10)
 - [ ] Reduce the duplicated code
-  19% of the lines on 31.12.2026, not counted in the 74 issues. Nearly all of it is the catalog, which **Catalog as data** replaces. The `en` and `fr` texts were the rest, and are left out of the figure since 01.01.2027 because they have the same shape on purpose. Look at the figure again after the conversion.
+  19% of the lines on 31.12.2026, not counted in the 74 issues. Nearly all of it was the catalog, now in CSV files. The `en` and `fr` texts were the rest, and are left out of the figure since 01.01.2027 because they have the same shape on purpose. Look at the figure again.
 
 ### Catalog as data
 
-**Goal:** turn the hand-written catalog (`BachelorDatabase.tsx`, `BlocDatabase.ts`, `RequirementsDatabase.ts`, ~2500 lines of TS) into data per program and per academic year, with one validated loader, so 2026-27 is a data addition instead of a code edit, and courses get a stable id (the EPFL course code) instead of their display name.
+**Goal:** keep the catalog as data per program and per academic year, with one loader that checks it, so 2026-27 is a data addition instead of a code edit, and courses have an id (the EPFL course code) that doesn't depend on their display name.
 
 - [x] Fix the stale comment on the programs without requirements
 - [x] Rename Mechanical Engineering's second "Bloc 2" to "Bloc 2 (BA3-BA4)"
 - [x] Decide the format with the user
-- [ ] Add course codes and convert to CSV
-  Decided on 30.12.2026: CSV files in the repo, because the catalog must be easy to read and edit (Excel opens them, GitHub shows them as tables) and changes stay reviewed in diffs. One courses file per program and year (`code`, `name`, `credits`, `semester`, `optional`, `bloc`, `requirement`, `notes`), plus one requirements file per year. The loader accepts `,` and `;`, since Excel writes `;` with French or Swiss settings. The catalog integrity test checks the data.
+- [x] Add course codes and convert to CSV
+- [x] Split the loader by file it reads, and name the blocs "Bloc" everywhere
+- [ ] Confirm the uncertain course codes with the user
+  73 of the 718 codes don't match EPFL's 2026-27 pages exactly (course gone, renamed, or with other credits), and each has its explanation in the `notes` column. The weakest, seen only in search results: AR-105, AR-106, AR-123, AR-225, AR-241, AR-242, AR-340, AR-341 and MATH-230. Also check PHYS-231, PHYS-109 and EE-346, whose names differ.
 - [ ] Add 2026-27
-  Decided with the user on 31.12.2026: keep both years. The data comes from EPFL's pages, with pass requirements only where the 2026-27 rulebook confirms the credits.
+  Decided with the user on 31.12.2026: keep both years. The data comes from EPFL's pages, with pass requirements only where the 2026-27 rulebook confirms the credits. Compare codes and names with 2025-26, since EPFL reuses some codes for other courses.
 - [ ] Let students choose their study year
   2026-27 by default, while saved data stays on 2025-26. It needs the `academic_year` column of the new tables (*Database*).
 
@@ -191,6 +193,7 @@ On 01.01.2027 the user added a second need: a more personal view that fits any t
 **Done so far:** README, architecture and database docs written (see `.claude/PLAN_ARCHIVE.md`).
 
 **Next:**
-- [ ] Trim the narrative comments
-  Starting with `App.tsx`, `Calculator.tsx`, `gradeMath.ts` and `RequirementsDatabase.ts`; point to the docs instead of repeating them.
+- [ ] Trim the narrative comments, and give every function its full doc
+  The form is in `.claude/skills/write-docs/guides/code-docs.md` since 01.01.2027: what the function does, each `@param`, `@returns`, `@throws`. A component only needs its summary. The catalog and `csv.ts` have it.
+  Starting with `App.tsx`, `Calculator.tsx` and `gradeMath.ts`. Point to the docs instead of repeating them.
 - [ ] A short header comment for every module that lacks one

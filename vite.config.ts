@@ -14,7 +14,7 @@ export default defineConfig({
         'src/lib/**',
         'src/features/scenarios/*.ts',
         'src/features/auth/epflEmail.ts',
-        'src/catalog/programs.ts',
+        'src/catalog/*.ts',
         'src/persistence/*Storage.ts',
         'src/persistence/accountSaver.ts',
         'src/persistence/saveQueue.ts',

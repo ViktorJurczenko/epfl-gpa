@@ -1,0 +1,52 @@
+code,name,credits,semester,optional,bloc,requirement,notes
+MATH-101(d),Analysis I,6,BA1,,,,
+MICRO-100,Electrotechnics I,3,BA1,,,,
+PHYS-101(e),General physics: mechanics,6,BA1,,,,
+MATH-111(d),Linear Algebra,6,BA1,,,,
+CS-119(c),"Information, Computation, Communication",6,BA1,,,,
+ME-106,Mechanical construction I (for MT),3,BA1,,,,
+MATH-106(c),Analysis II,6,BA2,,,,
+MICRO-101,Electrotechnics II,2,BA2,,,,
+PHYS-106(b),General physics: thermodynamics,6,BA2,,,,
+MSE-101(b),Materials: from chemistry to properties,5,BA2,,,,
+ME-107,Mechanical construction II (for MT),3,BA2,,,,
+MICRO-110,Probability & statistics for engineers,3,BA2,,,,
+COM-112(a),Project oriented programming,3,BA2,,,,
+LOCAL-SUSTAINABILITY-BA2,Sustainability (Propedeutic BA2),2,BA2,,,,EPFL gives no code in the study plan
+MATH-203(a),"Analysis III (for SV, MT)",4,BA3,,,,
+PHYS-201(c),General physics: electromagnetism,6,BA3,,,,
+EE-202,Electronics I,4,BA3,,,,
+EE-110,Logic systems (for MT),3,BA3,,,,
+MSE-214,Materials engineering I,3,BA3,,,,
+MICRO-200,Mechanism Design I,8,BA3,,,,
+LOCAL-SHS-BA3,SHS: Bachelor cycle BA3,2,BA3,,,,"A choice of many SHS courses, so EPFL gives no code"
+MATH-212,Analyse numérique et optimisation,6,BA4,,,,
+MATH-207(a),"Analysis IV (for SV, MT)",4,BA4,,,,
+EE-209,Elements of statistics for data science,3,BA4,,,,
+EE-203(c),Electronics II (for MT),4,BA4,,,,
+MSE-215,Materials engineering II,3,BA4,,,,
+MICRO-201,Mechanism Design II,4,BA4,,,,
+MICRO-210,Microcontrollers,3,BA4,,,,
+LOCAL-SHS-BA4,SHS: Bachelor cycle BA4,2,BA4,,,,"A choice of many SHS courses, so EPFL gives no code"
+MICRO-313,Actuators and Electromagnetic systems I,2,BA5,,,,"EPFL lists the 7 credits of parts I and II together, on part II"
+ME-326,Control systems and discrete-time control,6,BA5,,,,
+MICRO-310(a),Signals and systems I (for MT),4,BA5,,,,
+EE-336,Electronic circuits and systems,3,BA5,,,,
+MICRO-321(a),Optical engineering (for MT),6,BA5,,,,
+MICRO-332,Microfabrication practicals,2,BA5,,,,
+MICRO-331,Microfabrication technologies,4,BA5,,,,Not in the 2026-27 plan. Code from https://graphsearch.epfl.ch/en/course/MICRO-331
+LOCAL-SHS-BA5,SHS: Bachelor cycle BA5,2,BA5,,,,"A choice of many SHS courses, so EPFL gives no code"
+MICRO-312,Physics of semiconductors devices,3,BA5,yes,,,
+MICRO-314,Actuators and Electromagnetic systems II,5,BA6,,,,"EPFL lists the 7 credits of parts I and II together, on part II"
+MICRO-311(a),Signals and systems II (for MT),4,BA6,,,,
+MICRO-315,Embedded Systems and Robotics,6,BA6,,,,
+MICRO-301,Manufacturing technologies,4,BA6,,,,
+MICRO-330,Sensors,5,BA6,,,,
+LOCAL-SHS-BA6,SHS: Bachelor cycle BA6,2,BA6,,,,"A choice of many SHS courses, so EPFL gives no code"
+MICRO-372,Advanced mechanisms for extreme environments,3,BA6,yes,,,
+MICRO-373,Advanced microfabrication practicals,3,BA6,yes,,,
+EE-526,Introduction to bioengineering,3,BA6,yes,,,
+MICRO-444,La science quantique: une vision singulière,3,BA6,yes,,,Not in the 2026-27 plan. Code from https://edu.epfl.ch/coursebook/fr/la-science-quantique-une-vision-singuliere-MICRO-444
+EE-312,Matrix analysis,4,BA6,yes,,,Not in the 2026-27 plan. Code from https://graphsearch.epfl.ch/en/course/EE-312
+MICRO-371,Software architecture,3,BA6,yes,,,
+MICRO-333,Wireless sensor practicals,3,BA6,yes,,,

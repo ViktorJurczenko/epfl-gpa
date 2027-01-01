@@ -8,12 +8,12 @@ The terms of the app and of EPFL's rules, so every doc, comment and UI string sa
 |---|---|---|---|
 | program | `bachelor` (parameter), `Bachelor` (type), `bachelor` (column) | programme | one of EPFL's Bachelor sections, such as Computer Science. The code says "bachelor" for historical reasons. Docs say "program" |
 | semester | `semester`, `'BA1'` ... `'BA6'` | semestre | one of the six Bachelor semesters |
-| course | `Course` (catalog), `CourseWithGrade` (with the user's grade) | cours | identified by its exact display name, the same in the three catalog files |
+| course | `Course` (catalog), `CourseWithGrade` (with the user's grade) | cours | identified by its exact display name, unique in its program |
 | elective | `optional: true` | | a course not loaded with its semester, but offered in the semester's search field |
 | ECTS credits, credits | `credits` | crédits | the course's weight, an integer. Averages are weighted by it |
 | grade | `grade` | note | 1.00-6.00, by 0.25. 4.00 is the pass line |
 | disabled course | `disabled: true` | désactivé | kept on the card but left out of every average and credit total |
-| catalog | `src/catalog/` | | the hand-written programs, courses, blocs and requirements, for 2025-26 |
+| catalog | `src/catalog/` | | the programs, courses, blocs and requirements of 2025-26, in CSV files |
 
 ## The rules
 
@@ -31,7 +31,7 @@ The terms of the app and of EPFL's rules, so every doc, comment and UI string sa
 | weighted average, average | `computeAverageForCourses` | moyenne | the sum of grade times credits over the courses that count, divided by the sum of their credits, rounded to 3 decimals. `null` when nothing counts |
 | elective lookback | `ELECTIVE_LOOKBACK_SEMESTER` | | BA5 also offers the BA3 courses, BA6 the BA4 courses |
 
-**Bloc or block.** The two are different things that EPFL's French calls by the same word. In English docs and code, "bloc" is the informational grouping and "block" the pass rule. Don't mix them.
+**Bloc or block.** The two are different things that EPFL's French calls by the same word. In English docs and code, "bloc" is the informational grouping and "block" the pass rule. Don't mix them. The names shown to the user always say "Bloc" ("Bloc A", "Bloc 1 (Propédeutique)"), for both: it is the word of the rulebooks, which exist in French. EPFL's English pages write "Block".
 
 ## The app
 
