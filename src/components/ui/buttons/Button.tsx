@@ -1,9 +1,9 @@
 import type { CSSProperties, MouseEvent, ReactNode, Ref } from 'react';
 
-// Every plain button in the app renders through this one component, so a
-// single file controls what a button fundamentally looks like. Call sites
-// never write raw <button> markup or className strings -- they just pick a
-// variant/size and supply an onClick.
+// The button to use for anything with Bootstrap's button look: it sets the
+// classes from a variant and a size, and defaults to type="button" so it never
+// submits a form by accident. Use a plain <button> when it should look like
+// something else, such as the grade in IncrementField.
 export type ButtonVariant =
   | 'dark'
   | 'primary' // solid blue -- used for primary CTAs like "Sign In"

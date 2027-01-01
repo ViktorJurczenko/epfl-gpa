@@ -14,7 +14,7 @@ What is being worked on and what comes next. Finished workstreams move to `.clau
 |---|---|---|
 | [Database review and hardening](#database-review-and-hardening) | active | Create the new tables, after the course codes |
 | [Modularisation](#modularisation) | active | Real URLs |
-| [Sonar findings](#sonar-findings) | active | Fix the accessibility ones |
+| [Sonar findings](#sonar-findings) | active | Simplify the three most complex functions |
 | [Catalog as data](#catalog-as-data) | active | Add course codes and convert to CSV |
 | [Web analytics](#web-analytics) | active | Switch it on in the Vercel dashboard (the user) |
 | [Semester overview](#semester-overview) | backlog | Design it with the user |
@@ -24,12 +24,11 @@ What is being worked on and what comes next. Finished workstreams move to `.clau
 
 Across workstreams, in the order to do them. The reasons: tests before any refactor; the folder move before new modules are written; the real-data-loss risk before anything cosmetic; CI before the refactors and the first new migration, so every later change is checked automatically; the storage classes before the redesign, so the redesign changes one of them.
 
-1. The accessibility issues Sonar found (*Sonar findings*).
-2. Catalog as data: course codes and conversion to CSV (*Catalog*). The new tables identify courses by code, so it comes before them.
-3. Stored-data redesign: safe sync, migrate the existing rows, regenerate the types (*Database*).
-4. The rest: remaining *Modularisation* steps, 2026-27 data, then *Code comments*. Students choose their study year only once the new tables exist, because the current ones can't store it.
-5. *Web analytics* can go in at any time, since it depends on nothing else.
-6. Design the *Semester overview* with the user. It comes last because it is a new feature on top of the new tables.
+1. Catalog as data: course codes and conversion to CSV (*Catalog*). The new tables identify courses by code, so it comes before them.
+2. Stored-data redesign: safe sync, migrate the existing rows, regenerate the types (*Database*).
+3. The rest: remaining *Modularisation* and *Sonar findings* steps, 2026-27 data, then *Code comments*. Students choose their study year only once the new tables exist, because the current ones can't store it.
+4. *Web analytics* can go in at any time, since it depends on nothing else.
+5. Design the *Semester overview* with the user. It comes last because it is a new feature on top of the new tables.
 
 ## Active
 
@@ -94,6 +93,8 @@ src/
 - [x] Extract `useAuth` and `useTheme`
 - [ ] Real URLs
   Replace the `page` state with a router (e.g. React Router) so the back button, refresh and links work.
+- [ ] Keep the keyboard focus after a dialog or a typed grade
+  Cancelling or confirming a change of program removes the search field that opened the dialog (`setChangingBachelor(false)` in `Calculator.tsx`), so the focus is lost and a keyboard user starts again from the top of the page. It should go to the "Change" button. In `IncrementField.tsx`, the focus is also lost when typing ends with Enter or Escape, and the text field has no name for a screen reader.
 - [x] Don't list a course twice
 - [x] List the Mathematics project once
 - [x] Split `Calculator.tsx`
@@ -113,8 +114,6 @@ src/
 - [x] Send the test coverage to Sonar
 - [x] Harden the package installs in CI (5 vulnerabilities, `S6505` and `S8543`)
 - [x] Use the browser's own dialog and button elements (3, `S6819`)
-- [ ] Keep the keyboard focus after a dialog or a typed grade
-  Cancelling or confirming a change of program removes the search field that opened the dialog (`setChangingBachelor(false)` in `Calculator.tsx`), so the focus is lost and a keyboard user starts again from the top of the page. It should go to the "Change" button. In `IncrementField.tsx`, the focus is also lost when typing ends with Enter or Escape, and the text field has no name for a screen reader.
 - [x] Remove the unused `autoFocus` option of `AutoCompleteField` (1, `S9379`)
 - [x] Fix the hover contrast of the "New scenario" button (1, `S7924`)
 - [ ] Simplify the three most complex functions (3, `S3776`)
@@ -130,12 +129,7 @@ src/
 - [x] Handle a failed session check (1 bug, `S9383`)
 - [x] Fix the 7 issues found in the new saving code (3 bugs, `S9383`), and leave the hooks of `src/app/` out of the coverage figure
 - [x] Replace the deprecated `FormEvent` type (2, `S1874`)
-- [ ] Mark the false alarms as accepted in Sonar (11)
-  - Sort without a comparator (2 bugs, `S2871`, `BlocPanel.tsx:54` and `62`): the sorted names only build a text to compare two lists, so any consistent order works.
-  - Click without a keyboard equivalent (1 bug, `S1082`, `AutoCompleteField.tsx:217`): the arrows and Enter are handled by the input above the list.
-  - `async` without `await` (4, `S7503`, `guestStorage.ts`): the methods must return promises, like those of `AccountStorage`.
-  - `autoFocus` (2, `S9379`, `AuthPage.tsx:141` and `IncrementField.tsx:87`): used on purpose, to type in the field that just appeared.
-  - Redundant `never` (2, `S6571`, `database.types.ts`): the file is generated by Supabase.
+- [x] Mark the false alarms as accepted in Sonar (12)
 - [ ] Reduce the duplicated code
   19% of the lines on 31.12.2026, not counted in the 74 issues. Nearly all of it is the catalog, which **Catalog as data** replaces. The `en` and `fr` texts were the rest, and are left out of the figure since 01.01.2027 because they have the same shape on purpose. Look at the figure again after the conversion.
 
