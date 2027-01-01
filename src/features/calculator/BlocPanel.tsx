@@ -142,7 +142,6 @@ function requirementChip(status: RequirementStatus, t: Translate): DisplayChip {
  * requirement is passed. It is a wrapping row rather than cards, since a full
  * Bachelor can have a dozen of them.
  *
- * @param props described in BlocPanelProps
  * @returns the strip, or null while there is nothing to show
  */
 function BlocPanel({ program, semesterEntries }: BlocPanelProps) {

@@ -38,7 +38,7 @@ Layout: `src/app/` (`App` and the entry point), `src/features/` (one folder per 
 - State updates are immutable: map/filter to new arrays and objects, never mutate entries in place (saved scenarios share array references with the main state).
 - Grade and credit rules are pure functions in `src/domain/`, not inside components.
 - The catalog is the CSV files in `src/catalog/data/`. Saved grades find their course by its exact display name, so renaming a course there orphans the grades saved under the old name.
-- Named functions are declarations (`function name() {}`) with a full `/** */` doc comment, private ones included: what it does, each `@param`, `@returns` and `@throws` (`.claude/skills/write-docs/guides/code-docs.md`). This also holds inside hooks and components. Arrow functions are for callbacks passed directly to another function. Older files are converted when they are next changed.
+- Named functions are declarations (`function name() {}`) with a full `/** */` doc comment, private ones included: what it does, each `@param`, `@returns` and `@throws` (`.claude/skills/write-docs/guides/code-docs.md`). This also holds for functions inside hooks and components. A component itself only needs a summary, since its props are documented in their interface. Arrow functions are for callbacks passed directly to another function. Older files are converted when they are next changed.
 - Comments explain why, not what.
 
 ## Where to read more

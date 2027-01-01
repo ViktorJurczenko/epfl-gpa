@@ -194,6 +194,6 @@ On 01.01.2027 the user added a second need: a more personal view that fits any t
 
 **Next:**
 - [ ] Trim the narrative comments, and give every function its full doc
-  The form is in `.claude/skills/write-docs/guides/code-docs.md` since 01.01.2027: what the function does, each `@param`, `@returns`, `@throws`. The catalog and `csv.ts` have it.
+  The form is in `.claude/skills/write-docs/guides/code-docs.md` since 01.01.2027: what the function does, each `@param`, `@returns`, `@throws`. A component only needs its summary. The catalog and `csv.ts` have it.
   Starting with `App.tsx`, `Calculator.tsx` and `gradeMath.ts`. Point to the docs instead of repeating them.
 - [ ] A short header comment for every module that lacks one

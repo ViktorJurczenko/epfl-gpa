@@ -35,9 +35,6 @@ interface ScenarioListProps {
 /**
  * The list of saved scenarios. It is shown even without any, so the buttons to
  * create one are always reachable.
- *
- * @param props described in ScenarioListProps
- * @returns the section
  */
 function ScenarioList({
   scenarios,
@@ -113,9 +110,6 @@ interface ScenarioCardProps {
 /**
  * One saved scenario: its name, program and averages, and the buttons to open
  * or delete it.
- *
- * @param props described in ScenarioCardProps
- * @returns the card
  */
 function ScenarioCard({ scenario, isLast, onOpen, onDelete }: ScenarioCardProps) {
   const { t } = useTranslation();

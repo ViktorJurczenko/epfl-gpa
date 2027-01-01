@@ -22,7 +22,7 @@ Keep it to what a reader needs before reading the code. A list of the module's c
 
 ## Functions: a full doc comment
 
-Every named function gets a full `/** */` doc comment: exported or private, a method, a helper in a test, a hook or a component. The editor shows it on hover wherever the function is used:
+Every named function gets a full `/** */` doc comment: exported or private, a method, a helper in a test or a hook. Components have a lighter form (below). The editor shows it on hover wherever the function is used:
 
 ```ts
 /**
@@ -51,7 +51,7 @@ export function computeAverageForCourses(courses: CourseWithGrade[]): number | n
 
 **When a short why belongs in the comment.** When the caller needs it to use the function correctly. A sentence is enough, with a pointer to the doc that has the full reasoning ("see docs/architecture.md, the rules as implemented").
 
-**Components.** The props are documented field by field in their interface, so one `@param props described in <Name>Props` is enough.
+**Components** get a sentence or two on what they show, without `@param`. Their props are documented field by field in the props interface ("Types, interfaces and props" below). `@returns` stays only when it says something, such as "null while there is nothing to show". **Why.** Every component takes props and returns what it displays, so a line saying so tells the reader nothing.
 
 **Callbacks** passed directly to another function (`courses.map(({ name }) => name)`) need no doc.
 
@@ -105,7 +105,7 @@ Don't rewrite comments in a change that only passes by. When you change a file's
 
 ## Checklist
 
-- [ ] Every new or changed module has a `/** */` header, and every new or changed function a full doc comment: summary, `@param`, `@returns`, `@throws`.
+- [ ] Every new or changed module has a `/** */` header, and every new or changed function a full doc comment: summary, `@param`, `@returns`, `@throws`. A component has its summary, and its props are documented in their interface.
 - [ ] Comments state special returns, what counts, units and whether input is changed, where a caller could get them wrong.
 - [ ] No comment repeats a type or narrates history.
 - [ ] Comments explain why and head long blocks.
