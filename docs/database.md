@@ -15,7 +15,7 @@ The browser holds two values from `.env.local`: the project URL and the **anon k
 
 ## Tables
 
-Two tables, both in `public`, both linked to `auth.users`.
+The app uses two tables, both in `public`, both linked to `auth.users`. Three more are written to replace them, see [The next tables](#the-next-tables-plans).
 
 ### `semester_entries`: the main calculation
 
@@ -57,7 +57,33 @@ Every course object stored in `courses` (and inside a scenario's `semester_entri
 
 Note that `credits` is a *copy* of the catalog value at the moment the course was added, and a course is identified only by its display `name`. Both are discussed in `.claude/PLAN.md` ("Database review and hardening").
 
+### The next tables: plans
+
+The migration `create_plan_tables` adds three tables and the function `save_plan`. The app doesn't use them yet: it will be switched over in a later change, and until then the two tables above hold the data.
+
+A **plan** is the main calculation or a scenario. Each level belongs to the one above, and deleting a row deletes what is under it (`on delete cascade`):
+
+| Table | One row per | Columns |
+|---|---|---|
+| `plans` | main calculation or scenario | `id`, `user_id`, `name`, `bachelor`, `academic_year` (`2025-26`), `is_main`, `created_at`, `updated_at` |
+| `plan_semesters` | semester of a plan | `id`, `plan_id`, `position` (1, 2, ...), `semester` (`BA1` ... `BA6`, or `NULL` for an extra semester) |
+| `plan_courses` | course of a semester | `plan_semester_id`, `course_code`, `position`, `grade`, `disabled` |
+
+**Why rows instead of JSON.** The database can check each value: a grade is between 1 and 6 with at most two decimals, and a user has at most one main plan. Credits are no longer copied, since the app looks them up in the catalog by course code. A course appears once per semester, but it can be retaken in another semester, and BA1 can be done twice.
+
+**Saving.** `save_plan` replaces a whole plan in one **transaction**: everything is written, or nothing is. It takes the semesters in the student's order:
+
+```json
+[{ "semester": "BA1", "courses": [{ "course_code": "CS-101", "grade": 4.5, "disabled": false }] }]
+```
+
+If two tabs save the same plan at once, the second waits for the first, then replaces it. The last save wins, even when it comes from a tab that shows older grades.
+
+**Who can use them.** The same two layers as below. The semesters and courses have no `user_id`, so their policies check the owner of their plan. In `plans`, a user can change only `name`, `bachelor`, `academic_year` and `updated_at`, so a main plan can't be turned into a scenario. Only `authenticated` may execute `save_plan`, and it runs with the caller's rights (`security invoker`), so the policies apply inside it too.
+
 ## Who can read and write what
+
+This section describes the two tables in use, `semester_entries` and `scenarios`.
 
 Postgres checks two layers on every request:
 
