@@ -21,7 +21,6 @@ interface AutoCompleteFieldProps<T> {
   maxResults?: number;
   emptyMessage?: string;
   disabled?: boolean;
-  autoFocus?: boolean;
 }
 
 // Builds contiguous matched/unmatched runs so highlighting only wraps the
@@ -73,7 +72,6 @@ function AutoCompleteField<T>({
   maxResults = 8,
   emptyMessage,
   disabled = false,
-  autoFocus = false,
 }: AutoCompleteFieldProps<T>) {
   const { t } = useTranslation();
   // Callers usually pass their own translated copy for these; fall back to
@@ -187,7 +185,6 @@ function AutoCompleteField<T>({
           value={query}
           placeholder={resolvedPlaceholder}
           disabled={disabled}
-          autoFocus={autoFocus}
           onChange={(e) => {
             setQuery(e.target.value);
             setOpen(true);

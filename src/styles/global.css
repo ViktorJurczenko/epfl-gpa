@@ -90,6 +90,24 @@ body {
   border-radius: 0.625rem;
 }
 
+/* === Dialogs === */
+/* ModalDialog puts Bootstrap's modal look on the browser's own <dialog>. Remove
+   the box the browser draws around a dialog (Bootstrap's .modal-content is the
+   visible one), and dim the page as Bootstrap's backdrop does. */
+dialog.modal {
+  max-width: none;
+  max-height: none;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+dialog.modal[open] {
+  display: block;
+}
+dialog.modal::backdrop {
+  background-color: rgba(0, 0, 0, 0.5);
+}
+
 /* === Dividers === */
 hr {
   border-color: var(--app-border);
@@ -102,7 +120,9 @@ hr {
 }
 
 /* === Scenario buttons === */
-/* "New scenario" pill in the top bar: muted gray at rest, white text on hover. */
+/* "New scenario" pill in the top bar: muted gray at rest, white text on hover.
+   The hover gray is the same in both themes: white on it has a contrast of
+   4.83 to 1, above the 4.5 that WCAG asks for. */
 .btn-scenario {
   color: var(--app-muted);
   border-color: var(--app-input-border);
@@ -110,6 +130,6 @@ hr {
 .btn-scenario:hover,
 .btn-scenario:focus {
   color: #fff;
-  background-color: #9ca3af;
-  border-color: #9ca3af;
+  background-color: #6b7280;
+  border-color: #6b7280;
 }

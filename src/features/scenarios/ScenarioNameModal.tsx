@@ -1,6 +1,7 @@
-import { useState } from 'react';
-import type { FormEvent } from 'react';
+import { useRef, useState } from 'react';
+import type { SubmitEvent } from 'react';
 import Button from '../../components/ui/buttons/Button';
+import ModalDialog from '../../components/ui/modals/ModalDialog';
 import { useTranslation } from '../../i18n/i18n';
 
 interface ScenarioNameModalProps {
@@ -16,10 +17,8 @@ interface ScenarioNameModalProps {
   onCancel: () => void;
 }
 
-// Quick popup for naming a scenario before it's saved. Built from Bootstrap's
-// modal markup/classes but shown and hidden purely through conditional
-// rendering rather than Bootstrap's JS — the project doesn't load Bootstrap's
-// JS bundle anywhere else, so this avoids being the one place that needs it.
+// Quick popup for naming a scenario before it's saved. Shown by conditional
+// rendering.
 function ScenarioNameModal({
   defaultName,
   isEditingExisting,
@@ -29,6 +28,7 @@ function ScenarioNameModal({
 }: ScenarioNameModalProps) {
   const { t } = useTranslation();
   const [name, setName] = useState(defaultName);
+  const nameInputRef = useRef<HTMLInputElement>(null);
   const trimmedName = name.trim();
 
   // Enter key inside the input should behave like clicking the primary
@@ -37,61 +37,52 @@ function ScenarioNameModal({
   // wrapping the input in a <form> and giving only that button
   // type="submit" lets the browser's native Enter-submits-the-form
   // behavior drive it, instead of a manual keydown listener.
-  const handleSubmit = (e: FormEvent) => {
+  const handleSubmit = (e: SubmitEvent) => {
     e.preventDefault();
     if (trimmedName) onSaveAsNew(trimmedName);
   };
 
   return (
-    <>
-      <div className="modal-backdrop show" />
-      <div className="modal d-block" role="dialog" aria-modal="true">
-        <div className="modal-dialog modal-dialog-centered">
-          <form className="modal-content" onSubmit={handleSubmit}>
-            <div className="modal-header">
-              <h5 className="modal-title">{t('scenarioModal.title')}</h5>
-              <button
-                type="button"
-                className="btn-close"
-                aria-label={t('scenarioModal.close')}
-                onClick={onCancel}
-              />
-            </div>
-            <div className="modal-body">
-              <label className="form-label" htmlFor="scenario-name-input">
-                {t('scenarioModal.nameLabel')}
-              </label>
-              <input
-                id="scenario-name-input"
-                type="text"
-                className="form-control"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                autoFocus
-              />
-            </div>
-            <div className="modal-footer">
-              <Button type="button" variant="outline-secondary" onClick={onCancel}>
-                {t('scenarioModal.cancel')}
-              </Button>
-              {isEditingExisting && (
-                <Button
-                  type="button"
-                  variant="outline-danger"
-                  disabled={!trimmedName}
-                  onClick={() => onOverwrite(trimmedName)}
-                >
-                  {t('scenarioModal.overwrite')}
-                </Button>
-              )}
-              <Button type="submit" variant="success" disabled={!trimmedName}>
-                {isEditingExisting ? t('scenarioModal.saveAsNew') : t('scenarioModal.save')}
-              </Button>
-            </div>
-          </form>
+    <ModalDialog
+      title={t('scenarioModal.title')}
+      closeLabel={t('scenarioModal.close')}
+      onCancel={onCancel}
+      initialFocusRef={nameInputRef}
+    >
+      <form onSubmit={handleSubmit}>
+        <div className="modal-body">
+          <label className="form-label" htmlFor="scenario-name-input">
+            {t('scenarioModal.nameLabel')}
+          </label>
+          <input
+            ref={nameInputRef}
+            id="scenario-name-input"
+            type="text"
+            className="form-control"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+          />
         </div>
-      </div>
-    </>
+        <div className="modal-footer">
+          <Button type="button" variant="outline-secondary" onClick={onCancel}>
+            {t('scenarioModal.cancel')}
+          </Button>
+          {isEditingExisting && (
+            <Button
+              type="button"
+              variant="outline-danger"
+              disabled={!trimmedName}
+              onClick={() => onOverwrite(trimmedName)}
+            >
+              {t('scenarioModal.overwrite')}
+            </Button>
+          )}
+          <Button type="submit" variant="success" disabled={!trimmedName}>
+            {isEditingExisting ? t('scenarioModal.saveAsNew') : t('scenarioModal.save')}
+          </Button>
+        </div>
+      </form>
+    </ModalDialog>
   );
 }
 
