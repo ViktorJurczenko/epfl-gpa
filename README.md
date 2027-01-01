@@ -62,6 +62,15 @@ To release:
 
 A GitHub ruleset on `production` enforces this: no direct push, the three required CI jobs must pass, merge commits only, no force push and no deletion. **Why merge commits only.** A squash or rebase merge would give `production` commits that `main` doesn't have, and the next release would conflict.
 
+[`vercel.json`](vercel.json) tells Vercel how to serve the files. Besides sending `index.html` for every page address, it sets response headers, the instructions a server sends along with a file:
+
+| Header | Files | Effect |
+|---|---|---|
+| `Cache-Control` | `/assets/` | The browser keeps the file for a year without asking again. Vite puts a hash of the content in these names, so a changed file has a new name. `index.html` is still checked on every visit, and it points to the current names |
+| `Content-Security-Policy: frame-ancestors 'none'`, `X-Frame-Options` | all | No other site can show the app inside its own page and trick a student into clicking on it. The second is for older browsers |
+| `X-Content-Type-Options` | all | The browser trusts the file type Vercel gives, and doesn't guess another one |
+| `Referrer-Policy` | all | A link to another site passes on the site's name only, never the full address |
+
 Database changes are SQL files in [`supabase/migrations/`](supabase/migrations/), applied to the Supabase project; see [`docs/database.md`](docs/database.md#changing-the-schema).
 
 ## Visitor statistics
